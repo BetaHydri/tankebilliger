@@ -54,7 +54,8 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
 | `show_average` | boolean | `true` | Show average and the difference in cent |
 | `show_address` | boolean | `true` | Show the address of the station |
-| `show_map_link` | boolean | `true` | Station name links to a map |
+| `show_map_link` | boolean | `true` | Station name opens a map dialog with the station markers |
+| `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
 At least one of `entities` or `stations` is required.
 
@@ -138,7 +139,22 @@ stations:
 
 ## Prices on the Home Assistant map
 
-The built-in **Map** card can show station prices as markers. No extra setup
+The integration creates a `geo_location` entity with a price badge for the
+cheapest stations and for tracked stations (see the option **Stations on the
+map**). Show them with the built-in **Map** card:
+
+```yaml
+type: map
+auto_fit: true
+geo_location_sources:
+  - tankebilliger
+entities:
+  - zone.home
+```
+
+The badge shows the price of the first selected fuel type in its colour.
+
+You can also show single price sensors. No extra setup
 is needed: all price sensors of the integration carry `latitude` and
 `longitude` attributes, and the map card can show the state of an entity as
 marker label (`label_mode: state`).
@@ -175,8 +191,11 @@ Tips:
   **Devices & services**, **TankeBilliger**, or in **Developer tools**,
   **States** (filter for `cheapest` or `günstigster`).
 - Tap a price to open the history dialog of the sensor.
-- Tap a station name to open its position in a map service. This link is only
-  opened when you click it. Disable it with `show_map_link: false`.
+- Tap a station name to open a map dialog with the price markers (the
+  `geo_location` entities of the integration), centred on that station.
+  **Show all** fits all markers into the view. The dialog contains a link to
+  Google Maps, which is only opened when you click it. Disable the dialog with
+  `show_map_link: false`.
 - The card follows the language of your Home Assistant profile (German or
   English).
 - The source line with the license of the price data (MTS-K via Tankerkönig,

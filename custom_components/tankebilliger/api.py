@@ -130,6 +130,30 @@ class TankData:
     def open_count(self) -> int:
         return sum(1 for s in self.stations.values() if s.in_area and s.is_open)
 
+    def map_stations(
+        self, fuel: str, limit: int, tracked: Collection[str] = ()
+    ) -> list[Station]:
+        """Stations to show as map markers: the cheapest open ones plus all tracked ones."""
+        located = [
+            s for s in self.stations.values() if s.lat is not None and s.lon is not None
+        ]
+        cheapest = sorted(
+            (
+                s
+                for s in located
+                if s.in_area and s.is_open and fuel in s.prices
+            ),
+            key=lambda s: (
+                s.prices[fuel],
+                s.distance_km if s.distance_km is not None else math.inf,
+            ),
+        )[: max(limit, 0)]
+        chosen = {s.id: s for s in cheapest}
+        for station in located:
+            if station.id in tracked:
+                chosen.setdefault(station.id, station)
+        return list(chosen.values())
+
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)

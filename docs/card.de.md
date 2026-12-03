@@ -55,7 +55,8 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
 | `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
-| `show_map_link` | Wahrheitswert | `true` | Stationsname verlinkt auf eine Karte |
+| `show_map_link` | Wahrheitswert | `true` | Stationsname öffnet einen Kartendialog mit den Stationsmarkern |
+| `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
 Mindestens `entities` oder `stations` ist erforderlich.
 
@@ -140,8 +141,23 @@ stations:
 
 ## Preise auf der Home-Assistant-Karte
 
-Die eingebaute **Karten**-Karte (Map) kann Tankstellenpreise als Marker
-anzeigen. Dafür ist nichts weiter einzurichten: Alle Preissensoren der
+Die Integration erzeugt für die günstigsten und für beobachtete Tankstellen
+eine `geo_location`-Entität mit Preis-Button (siehe Option **Tankstellen auf
+der Karte**). Zeige sie mit der eingebauten **Karten**-Karte:
+
+```yaml
+type: map
+auto_fit: true
+geo_location_sources:
+  - tankebilliger
+entities:
+  - zone.home
+```
+
+Der Button zeigt den Preis der zuerst gewählten Kraftstoffart in deren Farbe.
+
+Auch einzelne Preissensoren lassen sich anzeigen. Dafür ist nichts weiter
+einzurichten: Alle Preissensoren der
 Integration haben die Attribute `latitude` und `longitude`, und die
 Karten-Karte kann den Zustand einer Entität als Beschriftung des Markers
 zeigen (`label_mode: state`).
@@ -180,9 +196,11 @@ Tipps:
   **Entwicklerwerkzeugen**, **Zustände** (nach `gunstigster` oder `cheapest`
   filtern).
 - Ein Tipp auf den Preis öffnet den Verlaufsdialog des Sensors.
-- Ein Tipp auf den Stationsnamen öffnet die Position in einem Kartendienst.
-  Der Link wird nur beim Anklicken geöffnet. Mit `show_map_link: false`
-  deaktivierst du ihn.
+- Ein Tipp auf den Stationsnamen öffnet einen Kartendialog mit den
+  Preis-Markern (den `geo_location`-Entitäten der Integration), zentriert auf
+  die Tankstelle. **Alle anzeigen** passt die Ansicht an alle Marker an. Der
+  Dialog enthält einen Link zu Google Maps, der nur beim Anklicken geöffnet
+  wird. Mit `show_map_link: false` deaktivierst du den Dialog.
 - Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
   Englisch).
 - Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,

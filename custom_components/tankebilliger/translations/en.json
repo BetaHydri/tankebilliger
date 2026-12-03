@@ -54,9 +54,11 @@
           "fuels": "Fuel types",
           "radius": "Search radius",
           "scan_interval": "Update interval",
+          "map_stations": "Stations on the map",
           "stations": "Tracked stations"
         },
         "data_description": {
+          "map_stations": "Number of cheapest stations shown as price markers on the map (0 = off). Tracked stations are always shown.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
       }

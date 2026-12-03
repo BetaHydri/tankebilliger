@@ -38,14 +38,17 @@ from .const import (
     CONF_CITY,
     CONF_FUELS,
     CONF_LOCATION,
+    CONF_MAP_STATIONS,
     CONF_PROVIDER,
     CONF_RADIUS,
     CONF_SCAN_INTERVAL,
     CONF_STATIONS,
+    DEFAULT_MAP_STATIONS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FUELS,
+    MAX_MAP_STATIONS,
     MAX_RADIUS,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
@@ -77,6 +80,14 @@ _INTERVAL_SELECTOR = NumberSelector(
         max=MAX_SCAN_INTERVAL,
         step=1,
         unit_of_measurement="min",
+        mode=NumberSelectorMode.BOX,
+    )
+)
+_MAP_STATIONS_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=0,
+        max=MAX_MAP_STATIONS,
+        step=1,
         mode=NumberSelectorMode.BOX,
     )
 )
@@ -248,6 +259,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 errors["base"] = "no_fuel"
             else:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+                user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
                 return self.async_create_entry(data=user_input)
 
         options = entry.options
@@ -266,6 +278,12 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             )
         ] = _INTERVAL_SELECTOR
+        schema[
+            vol.Required(
+                CONF_MAP_STATIONS,
+                default=options.get(CONF_MAP_STATIONS, DEFAULT_MAP_STATIONS),
+            )
+        ] = _MAP_STATIONS_SELECTOR
         schema[
             vol.Optional(CONF_STATIONS, default=options.get(CONF_STATIONS, []))
         ] = SelectSelector(

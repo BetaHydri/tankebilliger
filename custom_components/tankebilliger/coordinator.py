@@ -13,8 +13,10 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api import TankData, TankeBilligerError, TankRateLimitError
 from .const import (
     CONF_FUELS,
+    CONF_MAP_STATIONS,
     CONF_SCAN_INTERVAL,
     CONF_STATIONS,
+    DEFAULT_MAP_STATIONS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FUELS,
@@ -50,6 +52,14 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.client = client
         self.fuels: list[str] = list(entry.options.get(CONF_FUELS, FUELS))
         self.tracked: list[str] = list(entry.options.get(CONF_STATIONS, []))
+        self.map_stations: int = int(
+            entry.options.get(CONF_MAP_STATIONS, DEFAULT_MAP_STATIONS)
+        )
+
+    @property
+    def marker_fuel(self) -> str:
+        """Fuel whose price is drawn on the map marker."""
+        return next((f for f in FUELS if f in self.fuels), FUELS[0])
 
     async def _async_update_data(self) -> TankData:
         try:

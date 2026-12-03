@@ -157,6 +157,7 @@ the entry. You can change:
 | Fuel types | Add or remove types. |
 | Search radius | TankPuls only. |
 | Update interval | Minutes between requests. |
+| Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -211,6 +212,16 @@ station with a price the value is **unknown**.
 If a station reports no price for a type, the matching sensor is
 **unavailable**.
 
+### Map markers (`geo_location`)
+
+For the cheapest stations (number set by **Stations on the map**) and for all
+tracked stations the integration creates a `geo_location` entity. Its picture
+is a round price badge in the fuel colour (E5 red, E10 green, Diesel yellow)
+with the price of the first selected fuel type. The state is the distance in
+km, the attributes contain `price`, `e5`, `e10`, `diesel`, `address`,
+`brand`, `is_open` and `station_id`. Markers appear and disappear as the
+ranking changes.
+
 ## Dashboard card
 
 The integration brings its own Lovelace card, `custom:tankebilliger-card`. It
@@ -241,8 +252,23 @@ Full documentation with all options: [docs/card.md](docs/card.md).
 
 ## Prices on the map
 
-The built-in **Map** card can show station prices as markers, because all price
-sensors carry `latitude` and `longitude` attributes:
+The integration creates map markers (see [Entities](#entities)) that show the
+price as a badge. Add them to a **Map** card with the source `tankebilliger`:
+
+```yaml
+type: map
+auto_fit: true
+geo_location_sources:
+  - tankebilliger
+entities:
+  - zone.home
+```
+
+In the dashboard card, a click on a station name opens a map dialog with these
+markers, centred on the station.
+
+You can also place individual price sensors on a map card, because they carry
+`latitude` and `longitude` attributes:
 
 ```yaml
 type: map

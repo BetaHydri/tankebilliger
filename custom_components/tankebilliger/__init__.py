@@ -26,8 +26,9 @@ from .const import (
     station_device_id,
 )
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
+from .view import MarkerView
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.GEO_LOCATION]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -40,6 +41,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     integration = await async_get_integration(hass, DOMAIN)
     add_extra_js_url(hass, f"{CARD_URL_PATH}/{CARD_FILE}?v={integration.version}")
+    hass.http.register_view(MarkerView())
     return True
 
 

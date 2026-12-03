@@ -25,7 +25,13 @@
 - [x] Brand-Icons `custom_components/tankebilliger/brand/`.
 - [x] LICENSE (MIT), hacs.json, manifest vollständig, GitHub-Workflow
   (hassfest, HACS, pytest, node --check).
-- [x] Tests: 7 pytest bestanden, Live-Smoke-Test, `node --check` der Karte.
+- [x] Tests: 9 pytest bestanden, Live-Smoke-Test, `node --check` der Karte.
+- [x] Auf `ha_home` installiert (HACS): Sensoren liefern Werte, keine Fehler
+  im Log (2026-12-03).
+- [x] Kartenmarker: `geo_location`-Plattform (günstigste N Tankstellen +
+  beobachtete, Option `map_stations`), Marker-Bild als SVG-Preis-Button über
+  `/api/tankebilliger/marker/{fuel}/{thousandths}.svg`. Karte öffnet beim
+  Klick auf den Stationsnamen einen Dialog mit der HA-Karten-Karte.
 
 ## Offen
 
@@ -33,6 +39,8 @@
   HAOS, kein HACS) ist per MCP erreichbar, aber die MCP-Tools schreiben nur
   YAML und sperren `custom_components`. Installation daher über HACS
   (nach dem Push) oder manuelles Kopieren durch den Nutzer.
+- [ ] Kartenmarker und Kartendialog in ha_home prüfen (Bild des Markers,
+  `geo_location_sources`), Screenshot für `images/`.
 - [ ] Release `v0.1.0` auf GitHub (HACS verlangt Releases für die
   Default-Liste).
 - [ ] HACS-Default-PR (hacs/default): Workflows müssen grün sein, Topics und

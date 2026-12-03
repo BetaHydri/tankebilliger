@@ -54,9 +54,11 @@
           "fuels": "Kraftstoffarten",
           "radius": "Suchradius",
           "scan_interval": "Aktualisierungsintervall",
+          "map_stations": "Tankstellen auf der Karte",
           "stations": "Beobachtete Tankstellen"
         },
         "data_description": {
+          "map_stations": "Anzahl der günstigsten Tankstellen, die als Preis-Marker auf der Karte erscheinen (0 = aus). Beobachtete Tankstellen werden immer angezeigt.",
           "stations": "Legt für jede gewählte Tankstelle ein Gerät mit Preisen und Öffnungsstatus an."
         }
       }

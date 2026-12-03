@@ -16,9 +16,12 @@ CONF_RADIUS = "radius"
 CONF_FUELS = "fuels"
 CONF_STATIONS = "stations"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_MAP_STATIONS = "map_stations"
 
 DEFAULT_RADIUS = 5.0
 MAX_RADIUS = 25.0
+DEFAULT_MAP_STATIONS = 10
+MAX_MAP_STATIONS = 50
 DEFAULT_SCAN_INTERVAL = 10
 MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 120
@@ -27,6 +30,7 @@ PRICE_UNIT = "€/L"
 
 CARD_URL_PATH = "/tankebilliger"
 CARD_FILE = "tankebilliger-card.js"
+MARKER_URL = "/api/tankebilliger/marker"
 
 __all__ = ["FUELS", "FUEL_LABELS"]
 

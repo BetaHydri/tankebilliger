@@ -161,6 +161,7 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Kraftstoffarten | Sorten hinzufügen oder entfernen. |
 | Suchradius | Nur bei TankPuls. |
 | Aktualisierungsintervall | Abstand der Abfragen in Minuten. |
+| Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -216,6 +217,17 @@ Gibt es keine geöffnete Tankstelle mit Preis, ist der Wert **unbekannt**.
 Meldet eine Tankstelle für eine Sorte keinen Preis, ist der zugehörige Sensor
 **nicht verfügbar**.
 
+### Kartenmarker (`geo_location`)
+
+Für die günstigsten Tankstellen (Anzahl über **Tankstellen auf der Karte**)
+und für alle beobachteten Tankstellen legt die Integration eine
+`geo_location`-Entität an. Ihr Bild ist ein runder Preis-Button in der
+Kraftstofffarbe (E5 rot, E10 grün, Diesel gelb) mit dem Preis der zuerst
+gewählten Kraftstoffart. Der Zustand ist die Entfernung in km, die Attribute
+enthalten `price`, `e5`, `e10`, `diesel`, `address`, `brand`, `is_open` und
+`station_id`. Marker erscheinen und verschwinden, wenn sich die Rangfolge
+ändert.
+
 ## Dashboard-Karte
 
 Die Integration bringt eine eigene Lovelace-Karte mit, `custom:tankebilliger-card`.
@@ -246,8 +258,24 @@ Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.m
 
 ## Preise auf der Karte
 
-Die eingebaute **Karten**-Karte (Map) kann Tankstellenpreise als Marker zeigen,
-da alle Preissensoren die Attribute `latitude` und `longitude` haben:
+Die Integration erzeugt Kartenmarker (siehe [Entitäten](#entitäten)), die den
+Preis als Button zeigen. Füge sie mit der Quelle `tankebilliger` zu einer
+**Karten**-Karte hinzu:
+
+```yaml
+type: map
+auto_fit: true
+geo_location_sources:
+  - tankebilliger
+entities:
+  - zone.home
+```
+
+In der Dashboard-Karte öffnet ein Klick auf den Stationsnamen einen
+Kartendialog mit diesen Markern, zentriert auf die Tankstelle.
+
+Auch einzelne Preissensoren lassen sich auf einer Karten-Karte platzieren, da
+sie die Attribute `latitude` und `longitude` haben:
 
 ```yaml
 type: map

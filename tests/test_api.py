@@ -5,6 +5,9 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 import sys
+import types
+
+import pytest
 
 _API = Path(__file__).parent.parent / "custom_components" / "tankebilliger" / "api.py"
 _spec = importlib.util.spec_from_file_location("tankebilliger_api", _API)
@@ -126,6 +129,54 @@ def test_infranode_no_data_gives_empty():
         {"data": {"payload": None}, "meta": {"source_status": "no_data"}}
     )
     assert data.stations == {}
+
+
+def _located(sid, e10, **kwargs):
+    st = _station(sid, e10, **kwargs)
+    st.lat, st.lon = 48.1, 11.5
+    return st
+
+
+def test_map_stations_cheapest_plus_tracked():
+    data = api.TankData(
+        stations={
+            "a": _located("a", 1.80),
+            "b": _located("b", 1.70),
+            "c": _located("c", 1.90),
+            "closed": _located("closed", 1.50, is_open=False),
+            "far": _located("far", 1.40, in_area=False),
+            "nopos": _station("nopos", 1.10),
+        }
+    )
+    assert [s.id for s in data.map_stations("e10", 2)] == ["b", "a"]
+    ids = [s.id for s in data.map_stations("e10", 1, tracked=["c", "far", "nopos"])]
+    assert ids == ["b", "c", "far"]
+    assert data.map_stations("e10", 0) == []
+
+
+def _load_marker():
+    # marker.py uses a relative import of api.py, so load both as one package.
+    pkg = types.ModuleType("tbpkg")
+    pkg.__path__ = [str(_API.parent)]
+    sys.modules["tbpkg"] = pkg
+    sys.modules["tbpkg.api"] = api
+    spec = importlib.util.spec_from_file_location(
+        "tbpkg.marker", _API.with_name("marker.py")
+    )
+    marker = importlib.util.module_from_spec(spec)
+    sys.modules["tbpkg.marker"] = marker
+    spec.loader.exec_module(marker)
+    return marker
+
+
+def test_marker_svg():
+    marker = _load_marker()
+    svg = marker.render_marker("e10", 1728)
+    assert svg.startswith("<svg") and svg.endswith("</svg>")
+    assert "1,72" in svg and ">8<" in svg and "E10" in svg
+    assert marker.FUEL_COLORS["e10"][0] in svg
+    with pytest.raises(ValueError):
+        marker.render_marker("lpg", 1000)
 
 
 def test_haversine():
