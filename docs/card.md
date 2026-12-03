@@ -157,10 +157,10 @@ once. To show one fuel type only, list its marker entities under `entities`
 or use the map dialog of the dashboard card, which has buttons to switch the
 fuel type.
 
-You can also show single price sensors. No extra setup
-is needed: all price sensors of the integration carry `latitude` and
-`longitude` attributes, and the map card can show the state of an entity as
-marker label (`label_mode: state`).
+You can also show the price sensors of your favourite stations. No extra
+setup is needed: they carry `latitude` and `longitude` attributes, and the
+map card can show the state of an entity as marker label
+(`label_mode: state`).
 
 ```yaml
 type: map
@@ -173,9 +173,6 @@ entities:
     focus: true
   - entity: sensor.total_holzmarkt_super_e10
     label_mode: state
-  - entity: sensor.home_cheapest_super_e10
-    label_mode: state
-    color: green
   - zone.home
 ```
 
@@ -183,8 +180,11 @@ Tips:
 
 - Use one map card per fuel type. Two sensors of the same station share the
   same position and would be grouped into one bubble.
-- The **Cheapest ...** sensor marks the position of the currently cheapest
-  station. The marker moves when another station becomes the cheapest.
+- The **Cheapest ...** sensor has no map position on purpose. Its station
+  changes, and a map that draws movement paths would connect the stations with
+  lines. Use the markers (`geo_location_sources`) for the cheapest stations.
+  The position of the cheapest station is in the attributes
+  `station_latitude` and `station_longitude`.
 - Add `cluster: false` to the map card to keep all markers separate.
 
 ## How it works

@@ -196,7 +196,7 @@ exact ID in the entity settings.
 
 | Sensor | Value | Attributes |
 | --- | --- | --- |
-| Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `latitude`, `longitude`, `price_since`, `average`, `median`, `stations` |
+| Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `price_since`, `average`, `median`, `stations` |
 | Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
 | Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
 

@@ -225,9 +225,14 @@ class TankeBilligerCard extends HTMLElement {
     return `<span class="tag" style="background:${meta.color};color:${meta.text}">${esc(meta.short)}</span>`;
   }
 
+  _pos(attrs) {
+    const lat = attrs.latitude ?? attrs.station_latitude;
+    const lon = attrs.longitude ?? attrs.station_longitude;
+    return lat == null || lon == null ? null : { lat, lon };
+  }
+
   _mapLink(attrs, label, entityId) {
-    const { latitude, longitude } = attrs;
-    if (!this._config.show_map_link || latitude == null || longitude == null) {
+    if (!this._config.show_map_link || !this._pos(attrs)) {
       return esc(label);
     }
     return `<a href="#" data-map="${esc(entityId)}" title="${esc(
@@ -292,7 +297,8 @@ class TankeBilligerCard extends HTMLElement {
     const fuels = this._mapFuels();
     const chosen = fuels.includes(fuel) ? fuel : fuels.includes(a.fuel) ? a.fuel : fuels[0];
     const title = a.station || a.brand || state.attributes.friendly_name || "";
-    const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.latitude)},${encodeURIComponent(a.longitude)}`;
+    const pos = this._pos(a) || { lat: 0, lon: 0 };
+    const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pos.lat)},${encodeURIComponent(pos.lon)}`;
     const fuelButtons =
       fuels.length > 1
         ? `<div class="dfuels">${fuels

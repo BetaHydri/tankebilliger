@@ -159,11 +159,10 @@ Kraftstoffarten gleichzeitig. Für nur eine Sorte trage ihre Marker-Entitäten
 unter `entities` ein oder nutze den Kartendialog der Dashboard-Karte, der
 Schaltflächen zum Wechseln der Kraftstoffart hat.
 
-Auch einzelne Preissensoren lassen sich anzeigen. Dafür ist nichts weiter
-einzurichten: Alle Preissensoren der
-Integration haben die Attribute `latitude` und `longitude`, und die
-Karten-Karte kann den Zustand einer Entität als Beschriftung des Markers
-zeigen (`label_mode: state`).
+Auch die Preissensoren deiner Lieblingstankstellen lassen sich anzeigen.
+Dafür ist nichts weiter einzurichten: Sie haben die Attribute `latitude` und
+`longitude`, und die Karten-Karte kann den Zustand einer Entität als
+Beschriftung des Markers zeigen (`label_mode: state`).
 
 ```yaml
 type: map
@@ -176,9 +175,6 @@ entities:
     focus: true
   - entity: sensor.total_holzmarkt_super_e10
     label_mode: state
-  - entity: sensor.zuhause_gunstigster_super_e10
-    label_mode: state
-    color: green
   - zone.home
 ```
 
@@ -186,9 +182,11 @@ Tipps:
 
 - Nutze eine Karten-Karte je Kraftstoffart. Zwei Sensoren derselben
   Tankstelle haben dieselbe Position und würden zu einer Blase zusammengefasst.
-- Der Sensor **Günstigster ...** markiert die Position der aktuell
-  günstigsten Tankstelle. Der Marker wandert, wenn eine andere Tankstelle die
-  günstigste wird.
+- Der Sensor **Günstigster ...** hat absichtlich keine Kartenposition. Seine
+  Tankstelle wechselt, und eine Karte, die Bewegungspfade zeichnet, würde die
+  Tankstellen mit Linien verbinden. Nutze für die günstigsten Tankstellen die
+  Marker (`geo_location_sources`). Die Position steht in den Attributen
+  `station_latitude` und `station_longitude`.
 - Mit `cluster: false` in der Karten-Karte bleiben alle Marker einzeln.
 
 ## Funktionsweise
