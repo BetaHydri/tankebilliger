@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-03
+
+### Changed
+
+- Card: the markers in the map dialog (prices and charging stations) now grow
+  when you zoom in. The map card of Home Assistant itself draws markers in a
+  fixed size, this cannot be changed from the integration.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

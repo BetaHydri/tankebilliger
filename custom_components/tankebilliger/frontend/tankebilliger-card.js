@@ -626,9 +626,33 @@ class TankeBilligerCard extends HTMLElement {
       this._mapCard = card;
       const host = this._dialog.querySelector("#dmap");
       if (host) host.appendChild(card);
+      this._scaleMarkers(card);
     } catch (err) {
       this._closeMap();
       window.open(external, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  // The HA map card draws fixed size markers; grow them with the zoom level of its Leaflet map.
+  async _scaleMarkers(card) {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      if (this._mapCard !== card) return;
+      const haMap = card.shadowRoot && card.shadowRoot.querySelector("ha-map");
+      const leaflet = haMap && haMap.leafletMap;
+      if (!leaflet || !haMap.shadowRoot) continue;
+      const style = document.createElement("style");
+      style.textContent =
+        "ha-entity-marker:not([floating]){display:block}" +
+        "ha-entity-marker{transform:scale(var(--tb-marker-scale,1));transform-origin:center}";
+      haMap.shadowRoot.appendChild(style);
+      const apply = () => {
+        const scale = Math.min(2.5, Math.max(0.9, 1 + (leaflet.getZoom() - 14) * 0.25));
+        haMap.style.setProperty("--tb-marker-scale", String(scale));
+      };
+      leaflet.on("zoomend", apply);
+      apply();
+      return;
     }
   }
 
