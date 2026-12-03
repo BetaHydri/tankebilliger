@@ -50,6 +50,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger options",
+        "description": "**Charging stations (optional):** The API key is only needed if you switch on *Show charging stations*. Get a free key at [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications): sign in (a free account is enough), look under *My API Keys*, click *Register an Application*, fill in the form and copy the API key.",
         "data": {
           "fuels": "Fuel types",
           "radius": "Search radius",
@@ -57,18 +58,27 @@
           "map_stations": "Stations on the map",
           "nearby_tracker": "Tracker for the nearby search",
           "nearby_radius": "Nearby search radius",
+          "show_chargers": "Show charging stations",
+          "ocm_api_key": "Open Charge Map API key",
           "stations": "Tracked stations"
         },
         "data_description": {
           "map_stations": "Number of cheapest stations shown as price markers on the map (0 = off). Tracked stations are always shown.",
           "nearby_tracker": "Optional. A device tracker or person, e.g. your car or phone. The cheapest stations within the nearby radius around it are searched dynamically and follow the tracker.",
           "nearby_radius": "Radius around the tracker in km. Only used when a tracker is selected.",
+          "show_chargers": "Optional. Shows electric vehicle charging stations around the tracker, without prices. Needs a tracker and a free Open Charge Map API key.",
+          "ocm_api_key": "Only needed when charging stations are switched on. Free key: sign in at openchargemap.org/profile/applications, click Register an Application under My API Keys, then copy the API key here.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
       }
     },
     "error": {
-      "no_fuel": "Select at least one fuel type."
+      "no_fuel": "Select at least one fuel type.",
+      "tracker_required": "Select a tracker for the nearby search to show charging stations.",
+      "ocm_key_required": "Enter your Open Charge Map API key.",
+      "invalid_ocm_key": "Open Charge Map rejected the API key.",
+      "cannot_connect": "Failed to connect to the service.",
+      "rate_limited": "Rate limit reached, please try again later."
     }
   },
   "selector": {
@@ -85,6 +95,7 @@
       "cheapest_price": { "name": "Cheapest {fuel}" },
       "average_price": { "name": "Average {fuel}" },
       "nearby_cheapest_price": { "name": "Cheapest {fuel} nearby" },
+      "nearby_chargers": { "name": "Charging stations nearby" },
       "open_stations": { "name": "Open stations" },
       "station_price": { "name": "{fuel}" }
     },

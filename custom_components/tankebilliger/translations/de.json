@@ -50,6 +50,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger-Optionen",
+        "description": "**Ladestationen (optional):** Der API-Key wird nur benötigt, wenn du *Ladestationen anzeigen* einschaltest. Einen kostenlosen Key bekommst du auf [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications): anmelden (ein kostenloses Konto genügt), unter *My API Keys* auf *Register an Application* klicken, das Formular ausfüllen und den API-Key kopieren.",
         "data": {
           "fuels": "Kraftstoffarten",
           "radius": "Suchradius",
@@ -57,18 +58,27 @@
           "map_stations": "Tankstellen auf der Karte",
           "nearby_tracker": "Tracker für die Umkreissuche",
           "nearby_radius": "Umkreis der Suche",
+          "show_chargers": "Ladestationen anzeigen",
+          "ocm_api_key": "Open-Charge-Map-API-Key",
           "stations": "Beobachtete Tankstellen"
         },
         "data_description": {
           "map_stations": "Anzahl der günstigsten Tankstellen, die als Preis-Marker auf der Karte erscheinen (0 = aus). Beobachtete Tankstellen werden immer angezeigt.",
           "nearby_tracker": "Optional. Ein Device-Tracker oder eine Person, z. B. dein Auto oder Handy. Die günstigsten Tankstellen im Umkreis werden dynamisch gesucht und folgen dem Tracker.",
           "nearby_radius": "Umkreis um den Tracker in km. Wird nur verwendet, wenn ein Tracker gewählt ist.",
+          "show_chargers": "Optional. Zeigt Ladestationen für Elektroautos rund um den Tracker, ohne Preise. Braucht einen Tracker und einen kostenlosen Open-Charge-Map-API-Key.",
+          "ocm_api_key": "Wird nur benötigt, wenn Ladestationen eingeschaltet sind. Kostenloser Key: auf openchargemap.org/profile/applications anmelden, unter My API Keys auf Register an Application klicken und den API-Key hier einfügen.",
           "stations": "Legt für jede gewählte Tankstelle ein Gerät mit Preisen und Öffnungsstatus an."
         }
       }
     },
     "error": {
-      "no_fuel": "Bitte mindestens eine Kraftstoffart wählen."
+      "no_fuel": "Bitte mindestens eine Kraftstoffart wählen.",
+      "tracker_required": "Für Ladestationen einen Tracker für die Umkreissuche wählen.",
+      "ocm_key_required": "Bitte deinen Open-Charge-Map-API-Key eingeben.",
+      "invalid_ocm_key": "Open Charge Map hat den API-Key abgelehnt.",
+      "cannot_connect": "Verbindung zum Dienst fehlgeschlagen.",
+      "rate_limited": "Anfragelimit erreicht, bitte später erneut versuchen."
     }
   },
   "selector": {
@@ -85,6 +95,7 @@
       "cheapest_price": { "name": "Günstigster {fuel}" },
       "average_price": { "name": "Durchschnitt {fuel}" },
       "nearby_cheapest_price": { "name": "Günstigster {fuel} in der Nähe" },
+      "nearby_chargers": { "name": "Ladestationen in der Nähe" },
       "open_stations": { "name": "Geöffnete Tankstellen" },
       "station_price": { "name": "{fuel}" }
     },

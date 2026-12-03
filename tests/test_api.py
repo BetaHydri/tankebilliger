@@ -256,3 +256,121 @@ def test_infranode_nearby_filters_by_radius():
     assert list(found) == ["near"]
     assert found["near"].distance_km < 0.2
     assert area.stations["near"].distance_km == 1.0
+
+
+_POI = {
+    "ID": 148527,
+    "AddressInfo": {
+        "Title": "Ladepark",
+        "AddressLine1": "Frankfurter Ring 200",
+        "Town": "München",
+        "Postcode": "80807",
+        "Latitude": 48.19,
+        "Longitude": 11.6,
+    },
+    "OperatorInfo": {"Title": "EnBW"},
+    "UsageType": {"Title": "Public"},
+    "UsageCost": "0.59 EUR/kWh",
+    "StatusType": {"IsOperational": True},
+    "NumberOfPoints": 8,
+    "Connections": [
+        {
+            "ConnectionType": {"Title": "CCS (Type 2)"},
+            "PowerKW": 150,
+            "CurrentType": {"Title": "DC"},
+            "Quantity": 4,
+        },
+        {"ConnectionType": {"Title": "Type 2"}, "PowerKW": 22.0},
+    ],
+}
+
+
+def test_parse_ocm_poi():
+    charger = api.parse_ocm_poi(_POI)
+    assert charger.id == "148527" and charger.name == "Ladepark"
+    assert charger.operator == "EnBW" and charger.points == 8
+    assert charger.max_power_kw == 150.0
+    assert charger.address == "Frankfurter Ring 200, 80807 München"
+    assert charger.cost == "0.59 EUR/kWh"
+    assert [c["type"] for c in charger.connectors] == ["CCS (Type 2)", "Type 2"]
+    assert charger.connectors[1]["quantity"] == 1
+
+
+def test_parse_ocm_poi_skips_unusable():
+    broken = {**_POI, "StatusType": {"IsOperational": False}}
+    assert api.parse_ocm_poi(broken) is None
+    assert api.parse_ocm_poi({**_POI, "AddressInfo": {"Title": "x"}}) is None
+    unknown = {**_POI, "StatusType": None, "Connections": None}
+    assert api.parse_ocm_poi(unknown).max_power_kw is None
+
+
+def test_nearest_chargers_sorted_by_distance():
+    def make(cid, km, kw):
+        return api.Charger(
+            id=cid, name=cid, operator=None, street=None, postcode=None,
+            city=None, lat=48.0, lon=11.0, distance_km=km, max_power_kw=kw,
+        )
+
+    data = api.TankData(
+        stations={},
+        chargers={"a": make("a", 2.0, 50), "b": make("b", 1.0, 22), "c": make("c", 1.0, 150)},
+    )
+    assert [c.id for c in data.nearest_chargers(2)] == ["c", "b"]
+    assert data.nearest_chargers(0) == []
+
+
+class _Resp:
+    def __init__(self, status, body):
+        self.status, self._body = status, body
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    def raise_for_status(self):
+        pass
+
+    async def json(self, content_type=None):
+        return self._body
+
+
+class _Session:
+    def __init__(self, status, body):
+        self._resp, self.calls = _Resp(status, body), []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append((url, params, headers))
+        return self._resp
+
+
+def test_open_charge_map_client_sends_key_as_header():
+    import asyncio
+
+    session = _Session(200, [_POI, {**_POI, "ID": 2, "StatusType": {"IsOperational": False}}])
+    client = api.OpenChargeMapClient(session, "secret")
+    found = asyncio.run(client.async_fetch(48.19, 11.6, 5.0))
+    url, params, headers = session.calls[0]
+    assert headers["X-API-Key"] == "secret"
+    assert "secret" not in str(params) and "secret" not in url
+    assert params["distanceunit"] == "km" and params["distance"] == "5.0"
+    assert params["client"] == "tankebilliger"
+    assert list(found) == ["148527"]
+    assert found["148527"].distance_km == 0.0
+
+
+def test_open_charge_map_client_rejects_bad_key():
+    import asyncio
+
+    for status in (401, 403):
+        client = api.OpenChargeMapClient(_Session(status, None), "bad")
+        with pytest.raises(api.TankAuthError):
+            asyncio.run(client.async_validate())
+
+
+def test_charger_marker_svg():
+    marker = _load_marker()
+    svg = marker.render_charger_marker(150)
+    assert svg.startswith("<svg") and "150 kW" in svg
+    assert "kW" not in marker.render_charger_marker(0)

@@ -19,11 +19,15 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_MAP_STATIONS = "map_stations"
 CONF_NEARBY_TRACKER = "nearby_tracker"
 CONF_NEARBY_RADIUS = "nearby_radius"
+CONF_SHOW_CHARGERS = "show_chargers"
+CONF_OCM_KEY = "ocm_api_key"
 
 DEFAULT_RADIUS = 5.0
 MAX_RADIUS = 25.0
 DEFAULT_NEARBY_RADIUS = 5.0
 NEARBY_LIST_SIZE = 5
+CHARGER_LIST_SIZE = 5
+CHARGER_MARKERS = 10
 NEARBY_MOVE_KM = 1.0
 NEARBY_MIN_INTERVAL = 120
 DEFAULT_MAP_STATIONS = 10
@@ -37,6 +41,7 @@ PRICE_UNIT = "€/L"
 CARD_URL_PATH = "/tankebilliger"
 CARD_FILE = "tankebilliger-card.js"
 MARKER_URL = "/api/tankebilliger/marker"
+CHARGER_MARKER_URL = "/api/tankebilliger/charger"
 
 __all__ = ["FUELS", "FUEL_LABELS"]
 

@@ -12,6 +12,28 @@ FUEL_COLORS = {
 _SHORT = {"e5": "E5", "e10": "E10", "diesel": "Diesel"}
 
 
+def render_charger_marker(kw: int) -> str:
+    """Blue round badge with a lightning bolt and the power, e.g. `150 kW`."""
+    kw = max(int(kw), 0)
+    font = "Arial,Helvetica,sans-serif"
+    label = (
+        f'<text x="48" y="81" text-anchor="middle" font-family="{font}" '
+        f'font-size="17" font-weight="700" fill="#ffffff">{kw} kW</text>'
+        if kw
+        else ""
+    )
+    bolt_y = 0 if kw else 6
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+        "<title>Ladestation</title>"
+        '<circle cx="48" cy="48" r="45" fill="#1e88e5" stroke="#ffffff" stroke-width="4"/>'
+        f'<polygon transform="translate(0 {bolt_y})" fill="#ffffff" '
+        'points="54,10 31,45 45,45 40,64 65,29 51,29"/>'
+        f"{label}"
+        "</svg>"
+    )
+
+
 def render_marker(fuel: str, thousandths: int) -> str:
     """Round badge in the fuel colour showing e.g. `1,72` with a superscript `8`."""
     if fuel not in FUELS:

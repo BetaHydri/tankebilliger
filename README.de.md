@@ -20,6 +20,13 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 > Siehe
 > [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker).
 
+> **Ebenfalls neu: Ladestationen für Elektroautos (optional).** Die
+> Umkreissuche kann auch öffentliche Ladestationen rund um den Tracker
+> anzeigen, mit Leistung in kW und Steckertypen. Dafür brauchst du einen
+> kostenlosen Open-Charge-Map-API-Key, aber nur, wenn du die Funktion
+> einschaltest. Siehe [Ladestationen](#ladestationen-optional), dort steht auch,
+> wie du den Key bekommst.
+
 ![TankeBilliger-Karte](images/card-pylon-de.png)
 
 ## Inhaltsverzeichnis
@@ -31,6 +38,7 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - [Einrichtung](#einrichtung)
 - [Optionen nachträglich ändern](#optionen-nachträglich-ändern)
 - [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker)
+- [Ladestationen (optional)](#ladestationen-optional)
 - [Entitäten](#entitäten)
 - [Dashboard-Karte](#dashboard-karte)
 - [Preise auf der Karte](#preise-auf-der-karte)
@@ -46,6 +54,9 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
   einen Umkreis, und die günstigsten Tankstellen rund um die aktuelle Position
   werden dynamisch gesucht. Sie erscheinen in einem eigenen Bereich der Karte,
   als Kartenmarker und als Sensoren.
+- **Optional: Ladestationen für Elektroautos** rund um den Tracker von Open
+  Charge Map, mit Leistung und Steckertypen (ohne Preise). Ein kostenloser
+  API-Key wird nur benötigt, wenn du das einschaltest.
 - Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
   **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
 - Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
@@ -179,6 +190,8 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
 | Tracker für die Umkreissuche | Optional. Ein Device-Tracker oder eine Person. Schaltet die [Umkreissuche](#umkreissuche-rund-um-einen-tracker) ein. |
 | Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
+| Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker und einen API-Key. |
+| Open-Charge-Map-API-Key | Nur nötig, wenn Ladestationen eingeschaltet sind. Siehe [so bekommst du den Key](#so-bekommst-du-den-kostenlosen-api-key). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -274,6 +287,95 @@ ist die Umkreissuche wieder aus.
   TankPuls gesendet, auf etwa 100 Meter gerundet. Sonst wird nichts gesendet.
   Wähle keinen Tracker, wenn du das nicht möchtest.
 
+## Ladestationen (optional)
+
+Die Umkreissuche kann auch öffentliche Ladestationen für Elektroautos rund um
+den Tracker anzeigen. Die Daten kommen von
+[Open Charge Map](https://openchargemap.org), einer Community-Datenbank. Du
+siehst Standort, Betreiber, Steckertypen, Leistung in kW und die Anzahl der
+Ladepunkte. **Es gibt keine Preise und keine Live-Verfügbarkeit:** Die Preise
+hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie,
+einheitliche Quelle.
+
+![Karte mit Spritpreisen und Ladestationen](images/card-chargers-de.png)
+
+### Einen Key brauchst du nur, wenn du es einschaltest
+
+Ladestationen sind **standardmäßig aus**. Solange sie aus sind, braucht die
+Integration weder ein Open-Charge-Map-Konto noch einen Key. Erst wenn du in den
+Optionen **Ladestationen anzeigen** einschaltest, fragt sie nach einem
+kostenlosen API-Key.
+
+### So bekommst du den kostenlosen API-Key
+
+1. Öffne
+   [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications)
+   und melde dich an. Ein kostenloses Konto genügt, du kannst dich dort
+   registrieren.
+2. Klicke unter **My API Keys** auf **Register an Application**.
+3. Fülle das Formular aus (der Name ist dir überlassen, zum Beispiel *Home
+   Assistant*) und speichere.
+4. Der neue Key erscheint in der Liste in der Spalte **API Key**. Kopiere ihn.
+
+### Einschalten
+
+1. **Einstellungen**, **Geräte & Dienste**, **TankeBilliger**,
+   **Konfigurieren** öffnen.
+2. Einen **Tracker für die Umkreissuche** wählen (Ladestationen brauchen ihn)
+   und den **Umkreis der Suche** festlegen.
+3. **Ladestationen anzeigen** einschalten und den Key in **Open-Charge-Map-API-Key**
+   einfügen.
+4. Speichern. Die Integration prüft den Key bei Open Charge Map. Wird er
+   abgelehnt, bleibst du im Formular und siehst eine Fehlermeldung.
+
+Der Eintrag lädt sich neu und legt den Sensor **Ladestationen in der Nähe** an,
+zum Beispiel `sensor.zuhause_ladestationen_in_der_nahe`. Füge ihn im neuen
+Bereich `chargers` zur Karte hinzu:
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise und Laden unterwegs
+show_navigation: true
+nearby:
+  - sensor.zuhause_gunstigster_diesel_in_der_nahe
+chargers:
+  - sensor.zuhause_ladestationen_in_der_nahe
+charger_count: 3
+```
+
+### Was du bekommst
+
+- Den Sensor **Ladestationen in der Nähe**. Sein Wert ist die Anzahl der
+  Ladestandorte im Umkreis. Die Attribute `chargers` (die fünf nächsten
+  Standorte mit Name, Betreiber, Adresse, Entfernung, `max_power_kw`,
+  Anschlüssen und Anzahl der Ladepunkte), `tracker`, `radius_km` und
+  `nearest_distance_km` kannst du in Automatisierungen nutzen.
+- Blaue Kartenmarker mit Blitz und Leistung, zum Beispiel "150 kW", für die
+  zehn nächsten Standorte, in der Quelle `tankebilliger` der Karten-Karte. Der
+  Kartendialog der Karte zeigt sie auch.
+- In der Karte den Bereich **Ladestationen in der Nähe von *Name des
+  Trackers*** mit Entfernung, Leistung (AC oder DC), Steckertypen, Anzahl der
+  Ladepunkte und einem Navigations-Symbol. `charger_count` legt fest, wie viele
+  Standorte erscheinen (1 bis 5, Standard 3).
+
+### Gut zu wissen
+
+- Die Ladestationen werden zusammen mit den Tankstellen der Umkreissuche
+  gesucht, es gelten also dieselben Regeln: eine neue Suche, nachdem sich der
+  Tracker mindestens 1 km bewegt hat, höchstens alle 2 Minuten, dazu das
+  normale Aktualisierungsintervall.
+- Es werden nur Standorte gelistet, die nicht als außer Betrieb gemeldet sind.
+  Ob ein Ladepunkt gerade frei ist, gehört nicht zu den Daten.
+- **Datenschutz:** Wie bei den Tankstellen wird die Position des Trackers, auf
+  etwa 100 Meter gerundet, an Open Charge Map gesendet, zusammen mit deinem
+  API-Key. Solange die Option aus ist, wird nichts gesendet.
+- Der Key wird in der Home-Assistant-Konfiguration der Integration gespeichert.
+  Gib Sicherungen deiner Konfiguration nicht an andere weiter.
+- Die Daten von Open Charge Map haben gemischte Lizenzen, je nach Datenanbieter,
+  zum Beispiel CC BY-SA 4.0. Die Quelle steht in den Attributen und auf der
+  Karte. Open Charge Map ist ein kostenloser Dienst mit einer Fair-Use-Regel,
+  wähle also keine sehr kurzen Aktualisierungsintervalle.
+
 ## Entitäten
 
 Die Namen hängen von der Sprache ab. Die Entitäts-IDs entstehen aus dem Namen
@@ -289,6 +391,7 @@ Entitätseinstellungen.
 | Durchschnitt *Sorte* | Mittelwert in €/L unter den geöffneten Tankstellen | `fuel`, `median`, `stations` (Anzahl der berücksichtigten Tankstellen) |
 | Geöffnete Tankstellen | Anzahl der aktuell geöffneten Tankstellen (Diagnose) | `total_stations`, `retrieved_at` |
 | Günstigster *Sorte* in der Nähe | Niedrigster Preis in €/L rund um den Tracker (nur mit Tracker, siehe [Umkreissuche](#umkreissuche-rund-um-einen-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
+| Ladestationen in der Nähe | Anzahl der Ladestandorte rund um den Tracker (nur mit eingeschalteten [Ladestationen](#ladestationen-optional)) | `chargers`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `nearest_distance_km`, `max_power_kw` |
 
 Geschlossene Tankstellen gehen nicht in Günstigster und Durchschnitt ein.
 Gibt es keine geöffnete Tankstelle mit Preis, ist der Wert **unbekannt**.
@@ -454,6 +557,16 @@ Wähle in den Optionen dein Auto oder Handy als Tracker, siehe
 [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker). Die
 Tankstellen rund um die aktuelle Position werden dynamisch gesucht.
 
+**Kann ich Ladestationen für Elektroautos und deren Preise sehen?**
+Ladestationen ja, Preise nein. Siehe [Ladestationen](#ladestationen-optional).
+Die Preise hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie,
+einheitliche Quelle.
+
+**Brauche ich für die Ladestationen ein Konto?**
+Nur wenn du sie einschaltest. Dann brauchst du einen kostenlosen
+Open-Charge-Map-API-Key, siehe
+[so bekommst du den Key](#so-bekommst-du-den-kostenlosen-api-key).
+
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
 Anzeige in Home Assistant können einige Minuten liegen.
@@ -481,6 +594,8 @@ Registrierung.
 | Sensor "Günstigster" ist unbekannt | Im Gebiet gibt es keine geöffnete Tankstelle mit Preis für die Sorte. Radius vergrößern. |
 | Beobachtete Tankstelle nicht verfügbar | Die Tankstelle meldet für die Sorte keinen Preis, oder sie liegt bei InfraNode nicht in der Stadtliste. |
 | Die Auswahl der Tankstellen ist leer | Der Eintrag ist noch nicht geladen. Einige Sekunden warten und die Optionen erneut öffnen. |
+| "Open Charge Map hat den API-Key abgelehnt" | Prüfe, ob du den ganzen Key von [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications) kopiert hast. Registriere dort bei Bedarf eine neue Anwendung. |
+| "Für Ladestationen einen Tracker wählen" | Ladestationen brauchen einen Tracker. Wähle in den Optionen einen aus. |
 | Die Karte wird nicht gefunden | Home Assistant neu starten und die Seite mit `Strg+F5` neu laden, siehe [docs/card.de.md](docs/card.de.md#installation). |
 
 Fehlermeldungen findest du unter **Einstellungen**, **System**, **Protokolle**.
@@ -510,6 +625,11 @@ logger:
   dauerhafte Speicherung der Preise". Eine regelmäßige Aktualisierung in
   Home Assistant lässt sich damit streng genommen nicht vereinbaren. Nutze
   InfraNode daher mit einem langen Intervall oder bevorzuge TankPuls.
+- **Open Charge Map (optional, Ladestationen):** Wird nur genutzt, wenn du
+  Ladestationen einschaltest. Die Daten haben je nach Datenanbieter gemischte
+  Lizenzen, zum Beispiel CC BY-SA 4.0. Für den API-Key gelten die
+  [Nutzungsbedingungen von Open Charge Map](https://openchargemap.org/site/about/terms)
+  und die Fair-Use-Regel.
 - **Dieses Projekt:** MIT-Lizenz, siehe [LICENSE](LICENSE).
 
 Die Integration ist ein inoffizielles Projekt und steht in keiner Verbindung
@@ -541,3 +661,4 @@ Screenshots gehören in den Ordner [images/](images/README.md).
 - [TankPuls API](https://api.tankpuls.de/docs)
 - [InfraNode Spritpreise-API](https://infranode.dev/daten/spritpreise-api/)
 - [Tankerkönig](https://www.tankerkoenig.de)
+- [Open Charge Map API](https://openchargemap.io/develop/api)

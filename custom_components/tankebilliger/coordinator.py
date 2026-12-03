@@ -13,9 +13,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE, STATE_HOME
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
+    Charger,
+    OpenChargeMapClient,
     Station,
     TankData,
     TankeBilligerError,
@@ -27,7 +30,9 @@ from .const import (
     CONF_MAP_STATIONS,
     CONF_NEARBY_RADIUS,
     CONF_NEARBY_TRACKER,
+    CONF_OCM_KEY,
     CONF_SCAN_INTERVAL,
+    CONF_SHOW_CHARGERS,
     CONF_STATIONS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
@@ -86,8 +91,20 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         )
         self.nearby_origin: tuple[float, float] | None = None
         self._nearby: dict[str, Station] = {}
+        self._chargers: dict[str, Charger] = {}
+        # Charging sites are optional and only need the key when switched on.
+        key = str(entry.options.get(CONF_OCM_KEY) or "").strip()
+        self._charger_client: OpenChargeMapClient | None = (
+            OpenChargeMapClient(async_get_clientsession(hass), key)
+            if self.nearby_tracker and key and entry.options.get(CONF_SHOW_CHARGERS)
+            else None
+        )
         self._nearby_fetched = 0.0
         self._nearby_timer: CALLBACK_TYPE | None = None
+
+    @property
+    def chargers_enabled(self) -> bool:
+        return self._charger_client is not None
 
     @property
     def map_fuels(self) -> list[str]:
@@ -102,7 +119,9 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         except TankeBilligerError as err:
             raise UpdateFailed(str(err)) from err
         if self.nearby_tracker:
-            data.nearby = await self._async_load_nearby(data)
+            await self._async_load_nearby(data)
+            data.nearby = self._nearby
+            data.chargers = self._chargers
         return data
 
     def tracker_position(self) -> tuple[float, float] | None:
@@ -125,22 +144,30 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         except (TypeError, ValueError):
             return None
 
-    async def _async_load_nearby(self, area: TankData) -> dict[str, Station]:
-        """Stations around the tracker; keeps the last result if the lookup fails."""
+    async def _async_load_nearby(self, area: TankData) -> None:
+        """Stations and charging sites around the tracker; failures keep the last result."""
         position = self.tracker_position()
         if position is None:
-            return self._nearby
+            return
+        updated = False
         try:
-            nearby = await self.client.async_fetch_nearby(
+            self._nearby = await self.client.async_fetch_nearby(
                 self.fuels, *position, self.nearby_radius, area
             )
+            updated = True
         except TankeBilligerError as err:
             _LOGGER.debug("Nearby stations not updated: %s", err)
-            return self._nearby
-        self._nearby = nearby
-        self.nearby_origin = position
-        self._nearby_fetched = time.monotonic()
-        return nearby
+        if self._charger_client is not None:
+            try:
+                self._chargers = await self._charger_client.async_fetch(
+                    *position, self.nearby_radius
+                )
+                updated = True
+            except TankeBilligerError as err:
+                _LOGGER.debug("Charging sites not updated: %s", err)
+        if updated:
+            self.nearby_origin = position
+            self._nearby_fetched = time.monotonic()
 
     @callback
     def async_track_tracker(self) -> CALLBACK_TYPE:
@@ -184,5 +211,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self._nearby_timer = None
         if self.data is None:
             return
-        nearby = await self._async_load_nearby(self.data)
-        self.async_set_updated_data(replace(self.data, nearby=nearby))
+        await self._async_load_nearby(self.data)
+        self.async_set_updated_data(
+            replace(self.data, nearby=self._nearby, chargers=self._chargers)
+        )

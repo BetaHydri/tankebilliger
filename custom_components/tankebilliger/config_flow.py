@@ -16,6 +16,7 @@ from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     LocationSelector,
@@ -26,10 +27,15 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .api import (
     InfraNodeClient,
+    OpenChargeMapClient,
+    TankAuthError,
     TankNotFoundError,
     TankeBilligerError,
     TankPulsClient,
@@ -43,9 +49,11 @@ from .const import (
     CONF_MAP_STATIONS,
     CONF_NEARBY_RADIUS,
     CONF_NEARBY_TRACKER,
+    CONF_OCM_KEY,
     CONF_PROVIDER,
     CONF_RADIUS,
     CONF_SCAN_INTERVAL,
+    CONF_SHOW_CHARGERS,
     CONF_STATIONS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
@@ -99,6 +107,7 @@ _MAP_STATIONS_SELECTOR = NumberSelector(
 _TRACKER_SELECTOR = EntitySelector(
     EntitySelectorConfig(domain=["device_tracker", "person"])
 )
+_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -263,15 +272,34 @@ class TankeBilligerOptionsFlow(OptionsFlow):
         entry: TankeBilligerConfigEntry = self.config_entry
         errors: dict[str, str] = {}
         if user_input is not None:
+            key = str(user_input.get(CONF_OCM_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
-            else:
+            elif user_input.get(CONF_SHOW_CHARGERS):
+                # The key is only needed (and only checked) when charging stations are on.
+                if not user_input.get(CONF_NEARBY_TRACKER):
+                    errors["base"] = "tracker_required"
+                elif not key:
+                    errors[CONF_OCM_KEY] = "ocm_key_required"
+                else:
+                    try:
+                        await OpenChargeMapClient(
+                            async_get_clientsession(self.hass), key
+                        ).async_validate()
+                    except TankAuthError:
+                        errors[CONF_OCM_KEY] = "invalid_ocm_key"
+                    except TankRateLimitError:
+                        errors["base"] = "rate_limited"
+                    except TankeBilligerError:
+                        errors["base"] = "cannot_connect"
+            if not errors:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
                 user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
+                user_input[CONF_OCM_KEY] = key
                 return self.async_create_entry(data=user_input)
 
-        options = entry.options
+        options = user_input if user_input is not None else entry.options
         schema: dict[Any, Any] = {
             vol.Required(
                 CONF_FUELS, default=options.get(CONF_FUELS, ["e10"])
@@ -305,6 +333,18 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=options.get(CONF_NEARBY_RADIUS, DEFAULT_NEARBY_RADIUS),
             )
         ] = _RADIUS_SELECTOR
+        schema[
+            vol.Optional(
+                CONF_SHOW_CHARGERS,
+                default=bool(options.get(CONF_SHOW_CHARGERS, False)),
+            )
+        ] = BooleanSelector()
+        schema[
+            vol.Optional(
+                CONF_OCM_KEY,
+                description={"suggested_value": options.get(CONF_OCM_KEY)},
+            )
+        ] = _KEY_SELECTOR
         schema[
             vol.Optional(CONF_STATIONS, default=options.get(CONF_STATIONS, []))
         ] = SelectSelector(

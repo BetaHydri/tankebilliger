@@ -9,8 +9,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import Station
-from .const import FUEL_LABELS, NEARBY_LIST_SIZE, PRICE_UNIT
+from .api import Charger, OpenChargeMapClient, Station
+from .const import CHARGER_LIST_SIZE, FUEL_LABELS, NEARBY_LIST_SIZE, PRICE_UNIT
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
 from .entity import TankeBilligerAreaEntity, TankeBilligerStationEntity
 
@@ -22,6 +22,8 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     entities: list[SensorEntity] = [OpenStationsSensor(coordinator)]
+    if coordinator.chargers_enabled:
+        entities.append(NearbyChargersSensor(coordinator))
     for fuel in coordinator.fuels:
         entities.append(CheapestPriceSensor(coordinator, fuel))
         entities.append(AveragePriceSensor(coordinator, fuel))
@@ -163,6 +165,57 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
                 _station_attributes(s, self._fuel)
                 for s in data.nearby_top(self._fuel, NEARBY_LIST_SIZE)
             ],
+        }
+
+
+def charger_attributes(charger: Charger) -> dict[str, Any]:
+    return {
+        "id": charger.id,
+        "name": charger.name,
+        "operator": charger.operator,
+        "address": charger.address,
+        "distance_km": charger.distance_km,
+        "latitude": charger.lat,
+        "longitude": charger.lon,
+        "max_power_kw": charger.max_power_kw,
+        "points": charger.points,
+        "usage": charger.usage,
+        "cost": charger.cost,
+        "connectors": charger.connectors,
+    }
+
+
+class NearbyChargersSensor(TankeBilligerAreaEntity, SensorEntity):
+    """Number of charging sites around the tracker; the list is an attribute."""
+
+    _attr_translation_key = "nearby_chargers"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:ev-station"
+
+    def __init__(self, coordinator: TankeBilligerCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_attribution = OpenChargeMapClient.attribution
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_nearby_chargers"
+
+    @property
+    def native_value(self) -> int:
+        return len(self.coordinator.data.chargers)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        coordinator = self.coordinator
+        tracker = coordinator.hass.states.get(coordinator.nearby_tracker or "")
+        nearest = coordinator.data.nearest_chargers(CHARGER_LIST_SIZE)
+        powers = [c.max_power_kw for c in coordinator.data.chargers.values() if c.max_power_kw]
+        return {
+            "charger_list": True,
+            "tracker": coordinator.nearby_tracker,
+            "tracker_name": tracker.name if tracker else None,
+            "tracker_located": coordinator.tracker_position() is not None,
+            "radius_km": coordinator.nearby_radius,
+            "nearest_distance_km": nearest[0].distance_km if nearest else None,
+            "max_power_kw": max(powers) if powers else None,
+            "chargers": [charger_attributes(c) for c in nearest],
         }
 
 

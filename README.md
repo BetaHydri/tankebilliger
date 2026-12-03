@@ -16,6 +16,12 @@ works with the built-in map card.
 > as sensors. The search follows you wherever you drive.
 > See [Nearby search around a tracker](#nearby-search-around-a-tracker).
 
+> **Also new: charging stations for electric cars (optional).** The nearby
+> search can show public charging stations around the tracker as well, with
+> power in kW and connector types. This needs a free Open Charge Map API key,
+> but only if you switch it on. See [Charging stations](#charging-stations-optional)
+> for how to get the key.
+
 ![TankeBilliger card](images/card-pylon-en.png)
 
 ## Contents
@@ -27,6 +33,7 @@ works with the built-in map card.
 - [Setup](#setup)
 - [Changing options later](#changing-options-later)
 - [Nearby search around a tracker](#nearby-search-around-a-tracker)
+- [Charging stations (optional)](#charging-stations-optional)
 - [Entities](#entities)
 - [Dashboard card](#dashboard-card)
 - [Prices on the map](#prices-on-the-map)
@@ -42,6 +49,9 @@ works with the built-in map card.
   radius, and the cheapest stations around its current position are searched
   dynamically. They show up in their own section of the card, as map markers
   and as sensors.
+- **Optional: charging stations for electric cars** around the tracker from
+  Open Charge Map, with power and connector types (no prices). A free API key
+  is only needed if you switch this on.
 - Two data sources to choose from: **TankPuls** (location and radius) or
   **InfraNode** (city). Neither needs a registration or an API key.
 - Any combination of **Super E5**, **Super E10** and **Diesel**, for example
@@ -172,6 +182,8 @@ the entry. You can change:
 | Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
 | Tracker for the nearby search | Optional. A device tracker or person. Switches the [nearby search](#nearby-search-around-a-tracker) on. |
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
+| Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker and an API key. |
+| Open Charge Map API key | Only needed when charging stations are switched on. See [how to get the key](#how-to-get-the-free-api-key). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -261,6 +273,90 @@ address, distance from the tracker, opening hours and a navigation icon.
   of the search, rounded to about 100 metres. Nothing else is sent. Do not
   select a tracker if you do not want this.
 
+## Charging stations (optional)
+
+The nearby search can also show public charging stations for electric cars
+around the tracker. The data comes from
+[Open Charge Map](https://openchargemap.org), a community database. You see the
+location, operator, connector types, power in kW and the number of charging
+points. **There are no prices and no live availability:** prices depend on the
+provider and the tariff, and there is no free, uniform source for them.
+
+![Card with fuel prices and charging stations](images/card-chargers-en.png)
+
+### You only need a key if you switch it on
+
+Charging stations are **off by default**. As long as they are off, the
+integration needs no Open Charge Map account and no key. Only when you switch
+on **Show charging stations** in the options does it ask for a free API key.
+
+### How to get the free API key
+
+1. Open
+   [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications)
+   and sign in. A free account is enough, you can register there.
+2. Under **My API Keys** click **Register an Application**.
+3. Fill in the form (the name is up to you, for example *Home Assistant*) and
+   save.
+4. The new key appears in the list in the column **API Key**. Copy it.
+
+### Switch it on
+
+1. Open **Settings**, **Devices & services**, **TankeBilliger**, **Configure**.
+2. Select a **Tracker for the nearby search** (charging stations need it) and
+   set the **Nearby search radius**.
+3. Switch on **Show charging stations** and paste the key into **Open Charge
+   Map API key**.
+4. Save. The integration checks the key with Open Charge Map. If the key is
+   rejected you stay in the form and see an error.
+
+The entry reloads and creates the sensor **Charging stations nearby**, for
+example `sensor.home_charging_stations_nearby`. Add it to the card in the new
+section `chargers`:
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices and charging on the road
+show_navigation: true
+nearby:
+  - sensor.home_cheapest_diesel_nearby
+chargers:
+  - sensor.home_charging_stations_nearby
+charger_count: 3
+```
+
+### What you get
+
+- The sensor **Charging stations nearby**. Its value is the number of charging
+  sites within the radius. The attributes `chargers` (the five closest sites
+  with name, operator, address, distance, `max_power_kw`, connectors and number
+  of points), `tracker`, `radius_km` and `nearest_distance_km` can be used in
+  automations.
+- Blue map markers with a lightning bolt and the power, for example
+  "150 kW", for the ten closest sites, in the `tankebilliger` source of the
+  map card. The map dialog of the card shows them too.
+- In the card, the section **Charging stations near *name of the tracker***
+  with distance, power (AC or DC), connector types, number of points and a
+  navigation icon. `charger_count` sets how many sites are shown (1 to 5,
+  default 3).
+
+### Good to know
+
+- Charging stations are searched together with the stations of the nearby
+  search, so the same rules apply: a new search after the tracker moved at
+  least 1 km, at most once every 2 minutes, plus the normal update interval.
+- Only sites that are not reported as out of service are listed. Whether a
+  charging point is free right now is not part of the data.
+- **Privacy:** like for the fuel stations, the position of the tracker, rounded
+  to about 100 metres, is sent to Open Charge Map, together with your API key.
+  Nothing is sent as long as the option is off.
+- The key is stored in the Home Assistant configuration of the integration. Do
+  not share backups of your configuration with others.
+- The data of Open Charge Map has mixed licenses, depending on the data
+  provider, for example CC BY-SA 4.0. The source is named in the attributes and
+  on the card. Open Charge Map is a free service with a fair use policy, so do
+  not set very short update intervals.
+
 ## Entities
 
 Names depend on the language. Entity IDs are built from the name of the entry
@@ -275,6 +371,7 @@ exact ID in the entity settings.
 | Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
 | Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
 | Cheapest *type* nearby | Lowest price in €/L around the tracker (only with a tracker, see [nearby search](#nearby-search-around-a-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
+| Charging stations nearby | Number of charging sites around the tracker (only with [charging stations](#charging-stations-optional) switched on) | `chargers`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `nearest_distance_km`, `max_power_kw` |
 
 Closed stations are not part of Cheapest and Average. If there is no open
 station with a price the value is **unknown**.
@@ -434,6 +531,15 @@ Select your car or phone as tracker in the options, see
 [Nearby search around a tracker](#nearby-search-around-a-tracker). The
 stations around the current position are searched dynamically.
 
+**Can I see charging stations for electric cars and their prices?**
+Charging stations yes, prices no. See
+[Charging stations](#charging-stations-optional). Prices differ by provider and
+tariff, and there is no free, uniform source.
+
+**Do I need an account for the charging stations?**
+Only if you switch them on. Then you need a free Open Charge Map API key, see
+[how to get the key](#how-to-get-the-free-api-key).
+
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a
 price change and its display in Home Assistant.
@@ -460,6 +566,8 @@ here.
 | Sensor "Cheapest" is unknown | No open station in the area reports a price for the type. Increase the radius. |
 | Tracked station unavailable | The station reports no price for the type, or with InfraNode it is not in the city list. |
 | The list of stations is empty | The entry is not loaded yet. Wait a few seconds and open the options again. |
+| "Open Charge Map rejected the API key" | Check that you copied the whole key from [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications). Register a new application there if needed. |
+| "Select a tracker for the nearby search" | Charging stations need a tracker. Select one in the options. |
 | The card is not found | Restart Home Assistant and reload the page with `Ctrl+F5`, see [docs/card.md](docs/card.md#installation). |
 
 Error messages are under **Settings**, **System**, **Logs**. For more detail
@@ -489,6 +597,11 @@ logger:
   no automated permanent retrieval in the background and no permanent storage
   of the prices". Regular updates in Home Assistant strictly speaking do not
   fit this. Use InfraNode with a long interval or prefer TankPuls.
+- **Open Charge Map (optional, charging stations):** Only used when you switch
+  on charging stations. The data has mixed licenses depending on the data
+  provider, for example CC BY-SA 4.0, and the
+  [terms of Open Charge Map](https://openchargemap.org/site/about/terms) and
+  its fair use policy apply to the API key.
 - **This project:** MIT license, see [LICENSE](LICENSE).
 
 The integration is an unofficial project and is not affiliated with the named
@@ -519,3 +632,4 @@ Screenshots go into [images/](images/README.md).
 - [TankPuls API](https://api.tankpuls.de/docs)
 - [InfraNode fuel price API](https://infranode.dev/daten/spritpreise-api/)
 - [Tankerkönig](https://www.tankerkoenig.de)
+- [Open Charge Map API](https://openchargemap.io/develop/api)

@@ -55,6 +55,8 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `stations` | Liste | | Preissensoren beobachteter Tankstellen (siehe unten) |
 | `nearby` | Liste | | Sensoren "Günstigster ... in der Nähe", einer je Kraftstoff (siehe unten) |
 | `nearby_count` | Zahl | `3` | Tankstellen je Kraftstoff im Bereich Umkreis (1 bis 5) |
+| `chargers` | Liste | | Sensor "Ladestationen in der Nähe" (optionale Funktion, braucht einen Open-Charge-Map-Key) |
+| `charger_count` | Zahl | `3` | Angezeigte Ladestandorte im Bereich Laden (1 bis 5) |
 | `title` | Text | "Spritpreise" | Titel der Karte |
 | `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
@@ -125,6 +127,35 @@ sagt der Bereich das. Der Kartendialog zeigt auch den Tracker.
 
 Weitere Einzelheiten stehen in der
 [README](../README.de.md#umkreissuche-rund-um-einen-tracker).
+
+### chargers
+
+Optional: öffentliche Ladestationen für Elektroautos rund um denselben Tracker,
+von Open Charge Map. Sie sind standardmäßig aus und brauchen einen kostenlosen
+API-Key, der erst abgefragt wird, wenn du sie einschaltest. Wie du den Key
+bekommst und die Funktion einschaltest, steht in der
+[README](../README.de.md#ladestationen-optional). Füge dann den Sensor
+**Ladestationen in der Nähe** unter `chargers` ein:
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise und Laden unterwegs
+show_navigation: true
+nearby:
+  - sensor.zuhause_gunstigster_diesel_in_der_nahe
+chargers:
+  - sensor.zuhause_ladestationen_in_der_nahe
+charger_count: 3
+```
+
+![Karte mit Spritpreisen und Ladestationen](../images/card-chargers-de.png)
+
+Der Bereich trägt die Überschrift **Ladestationen in der Nähe von *Name des
+Trackers*** mit dem Umkreis. Jeder Standort zeigt die Entfernung vom Tracker,
+die maximale Leistung in kW (AC oder DC), die Steckertypen, die Anzahl der
+Ladepunkte und mit `show_navigation` ein Navigations-Symbol. Es gibt keine
+Preise und keine Live-Verfügbarkeit, weil es dafür keine freie, einheitliche
+Quelle gibt. Der Kartendialog zeigt die Ladestandorte auch als blaue Marker.
 
 ## Beispiele
 

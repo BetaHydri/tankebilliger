@@ -9,10 +9,11 @@ from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import FUEL_LABELS, Station
-from .const import DOMAIN, MARKER_URL
+from .api import FUEL_LABELS, Charger, OpenChargeMapClient, Station
+from .const import CHARGER_MARKER_URL, CHARGER_MARKERS, DOMAIN, MARKER_URL
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
 from .entity import TankeBilligerEntity
+from .sensor import charger_attributes
 
 
 async def async_setup_entry(
@@ -22,9 +23,28 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     entities: dict[tuple[str, str], StationGeoLocation] = {}
+    chargers: dict[str, ChargerGeoLocation] = {}
 
     @callback
     def _sync() -> None:
+        wanted_chargers = (
+            {c.id for c in coordinator.data.nearest_chargers(CHARGER_MARKERS)}
+            if coordinator.chargers_enabled
+            else set()
+        )
+        for charger_id in [k for k in chargers if k not in wanted_chargers]:
+            charger_entity = chargers.pop(charger_id)
+            if charger_entity.hass is not None:
+                entry.async_create_task(hass, charger_entity.async_remove())
+        new_chargers = [
+            ChargerGeoLocation(coordinator, charger_id)
+            for charger_id in wanted_chargers
+            if charger_id not in chargers
+        ]
+        if new_chargers:
+            chargers.update({e.charger_id: e for e in new_chargers})
+            async_add_entities(new_chargers)
+
         wanted = {
             (station.id, fuel)
             for fuel in coordinator.map_fuels
@@ -123,3 +143,59 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
             "price_since": station.price_since.get(self.fuel),
             **station.prices,
         }
+
+
+class ChargerGeoLocation(TankeBilligerEntity, GeolocationEvent):
+    """A charging site around the tracker; the picture is a power badge."""
+
+    _attr_icon = "mdi:ev-station"
+    _attr_source = DOMAIN
+    _attr_unit_of_measurement = UnitOfLength.KILOMETERS
+    _attr_should_poll = False
+
+    def __init__(self, coordinator: TankeBilligerCoordinator, charger_id: str) -> None:
+        super().__init__(coordinator)
+        self.charger_id = charger_id
+        self._attr_attribution = OpenChargeMapClient.attribution
+        self._attr_unique_id = (
+            f"{coordinator.config_entry.entry_id}_{charger_id}_charger_marker"
+        )
+        charger = self.charger
+        self._attr_name = charger.name if charger else f"OCM-{charger_id}"
+
+    @property
+    def charger(self) -> Charger | None:
+        return self.coordinator.data.chargers.get(self.charger_id)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.charger is not None
+
+    @property
+    def latitude(self) -> float | None:
+        charger = self.charger
+        return charger.lat if charger else None
+
+    @property
+    def longitude(self) -> float | None:
+        charger = self.charger
+        return charger.lon if charger else None
+
+    @property
+    def distance(self) -> float | None:
+        charger = self.charger
+        return charger.distance_km if charger else None
+
+    @property
+    def entity_picture(self) -> str | None:
+        charger = self.charger
+        if charger is None:
+            return None
+        return f"{CHARGER_MARKER_URL}/{round(charger.max_power_kw or 0)}.svg"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        charger = self.charger
+        if charger is None:
+            return None
+        return {"charger": True, **charger_attributes(charger)}

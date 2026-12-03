@@ -19,6 +19,7 @@ like. Keep the file names so the documentation keeps working.
 | `map-markers-en.png`, `map-markers-de.png` | Map dialog with price markers (Cologne sample) |
 | `card-navigation-en.png`, `card-navigation-de.png` | Card with navigation icons (`show_navigation`) |
 | `card-nearby-en.png`, `card-nearby-de.png` | Card with the nearby search around a tracker (`nearby`) |
+| `card-chargers-en.png`, `card-chargers-de.png` | Card with fuel prices and charging stations (`chargers`) |
 
 ## Suggested screenshots to add
 

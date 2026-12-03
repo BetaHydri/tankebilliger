@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- Add optional charging stations for electric cars around the tracker of the
+  nearby search, from Open Charge Map. Switch them on with the new option
+  "Show charging stations". A free Open Charge Map API key is only needed (and
+  only checked) when the option is on; the README explains how to get it.
+- Add the sensor "Charging stations nearby" with the attributes `chargers`,
+  `tracker`, `radius_km`, `nearest_distance_km` and `max_power_kw`.
+- Add blue map markers with the power for the closest charging sites.
+- Add the card option `chargers` with a section for the charging sites, and
+  `charger_count` (1 to 5, default 3).
+
+### Notes
+
+- There are no prices and no live availability for charging stations.
+- The position of the tracker, rounded to about 100 metres, is sent to Open
+  Charge Map together with the API key, but only while the option is on.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

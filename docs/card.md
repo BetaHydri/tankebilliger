@@ -54,6 +54,8 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `stations` | list | | Price sensors of tracked stations (see below) |
 | `nearby` | list | | "Cheapest ... nearby" sensors, one per fuel type (see below) |
 | `nearby_count` | number | `3` | Stations per fuel type in the nearby section (1 to 5) |
+| `chargers` | list | | "Charging stations nearby" sensor (optional feature, needs an Open Charge Map key) |
+| `charger_count` | number | `3` | Charging sites shown in the charging section (1 to 5) |
 | `title` | string | "Fuel prices" | Card title |
 | `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
 | `show_average` | boolean | `true` | Show average and the difference in cent |
@@ -121,6 +123,35 @@ unknown the section says so. The map dialog also shows the tracker.
 
 Further details are in the
 [README](../README.md#nearby-search-around-a-tracker).
+
+### chargers
+
+Optional: public charging stations for electric cars around the same tracker,
+from Open Charge Map. They are off by default and need a free API key, which is
+only asked for when you switch them on. How to get the key and how to switch
+them on is described in the
+[README](../README.md#charging-stations-optional). Then add the sensor
+**Charging stations nearby** to `chargers`:
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices and charging on the road
+show_navigation: true
+nearby:
+  - sensor.home_cheapest_diesel_nearby
+chargers:
+  - sensor.home_charging_stations_nearby
+charger_count: 3
+```
+
+![Card with fuel prices and charging stations](../images/card-chargers-en.png)
+
+The section is headed **Charging stations near *name of the tracker*** with the
+radius. Each site shows its distance from the tracker, the maximum power in kW
+(AC or DC), the connector types, the number of charging points and, with
+`show_navigation`, a navigation icon. There are no prices and no live
+availability, because there is no free, uniform source for them. The map
+dialog also shows the charging sites as blue markers.
 
 ## Examples
 

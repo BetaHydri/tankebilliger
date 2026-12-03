@@ -17,6 +17,8 @@ FUEL_LABELS = {"e5": "Super E5", "e10": "Super E10", "diesel": "Diesel"}
 
 TANKPULS_URL = "https://api.tankpuls.de"
 INFRANODE_URL = "https://infranode.dev/api/v1"
+OCM_URL = "https://api.openchargemap.io/v3/poi"
+OCM_LIMIT = 40
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 HEADERS = {"Accept": "application/json", "User-Agent": "HomeAssistant-TankeBilliger/0.1"}
 
@@ -54,6 +56,36 @@ class TankNotFoundError(TankeBilligerError):
 
 class TankDataError(TankeBilligerError):
     """Response has an unexpected shape or the source is disabled."""
+
+
+class TankAuthError(TankeBilligerError):
+    """HTTP 401 or 403 (invalid API key)."""
+
+
+@dataclass(slots=True)
+class Charger:
+    """A public charging site from Open Charge Map; there are no prices."""
+
+    id: str
+    name: str
+    operator: str | None
+    street: str | None
+    postcode: str | None
+    city: str | None
+    lat: float
+    lon: float
+    distance_km: float | None = None
+    max_power_kw: float | None = None
+    points: int | None = None
+    usage: str | None = None
+    cost: str | None = None
+    connectors: list[dict[str, Any]] = field(default_factory=list)
+    updated: str | None = None
+
+    @property
+    def address(self) -> str:
+        town = " ".join(p for p in (self.postcode, self.city) if p)
+        return ", ".join(p for p in (self.street, town) if p)
 
 
 @dataclass(slots=True)
@@ -107,6 +139,8 @@ class TankData:
     retrieved_at: str | None = None
     # Stations around the tracker; their distance_km is measured from the tracker.
     nearby: dict[str, Station] = field(default_factory=dict)
+    # Charging sites around the tracker (optional, Open Charge Map).
+    chargers: dict[str, Charger] = field(default_factory=dict)
 
     def find_station(self, station_id: str) -> Station | None:
         return self.stations.get(station_id) or self.nearby.get(station_id)
@@ -139,6 +173,16 @@ class TankData:
         return sorted(
             (s for s in self.nearby.values() if s.is_open and fuel in s.prices),
             key=_cheapest_first(fuel),
+        )[: max(count, 0)]
+
+    def nearest_chargers(self, count: int) -> list[Charger]:
+        """The charging sites closest to the tracker."""
+        return sorted(
+            self.chargers.values(),
+            key=lambda c: (
+                c.distance_km if c.distance_km is not None else math.inf,
+                -(c.max_power_kw or 0),
+            ),
         )[: max(count, 0)]
 
     @property
@@ -186,12 +230,20 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 async def _get_json(
-    session: aiohttp.ClientSession, url: str, params: dict[str, str] | None = None
+    session: aiohttp.ClientSession,
+    url: str,
+    params: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> Any:
     try:
         async with session.get(
-            url, params=params, headers=HEADERS, timeout=REQUEST_TIMEOUT
+            url,
+            params=params,
+            headers={**HEADERS, **(headers or {})},
+            timeout=REQUEST_TIMEOUT,
         ) as resp:
+            if resp.status in (401, 403):
+                raise TankAuthError(url)
             if resp.status == 404:
                 raise TankNotFoundError(url)
             if resp.status == 429:
@@ -437,3 +489,85 @@ async def async_get_infranode_cities(
     body = await _get_json(session, f"{INFRANODE_URL}/cities")
     cities = [(c["slug"], c.get("name_de") or c["slug"]) for c in body.get("data", [])]
     return sorted(cities, key=lambda c: c[1])
+
+
+def parse_ocm_poi(raw: dict[str, Any]) -> Charger | None:
+    """Convert an Open Charge Map site; None for unusable or non-operational sites."""
+    address = raw.get("AddressInfo") or {}
+    lat, lon = address.get("Latitude"), address.get("Longitude")
+    if raw.get("ID") is None or lat is None or lon is None:
+        return None
+    if (raw.get("StatusType") or {}).get("IsOperational") is False:
+        return None
+
+    connectors: list[dict[str, Any]] = []
+    for conn in raw.get("Connections") or []:
+        power = conn.get("PowerKW")
+        connectors.append(
+            {
+                "type": (conn.get("ConnectionType") or {}).get("Title"),
+                "power_kw": float(power) if power else None,
+                "current": (conn.get("CurrentType") or {}).get("Title"),
+                "quantity": conn.get("Quantity") or 1,
+            }
+        )
+    powers = [c["power_kw"] for c in connectors if c["power_kw"]]
+    operator = (raw.get("OperatorInfo") or {}).get("Title")
+    return Charger(
+        id=str(raw["ID"]),
+        name=address.get("Title") or operator or f"OCM-{raw['ID']}",
+        operator=operator,
+        street=address.get("AddressLine1"),
+        postcode=address.get("Postcode"),
+        city=address.get("Town"),
+        lat=float(lat),
+        lon=float(lon),
+        max_power_kw=max(powers) if powers else None,
+        points=raw.get("NumberOfPoints") or None,
+        usage=(raw.get("UsageType") or {}).get("Title"),
+        cost=raw.get("UsageCost") or None,
+        connectors=connectors,
+        updated=raw.get("DateLastStatusUpdate"),
+    )
+
+
+class OpenChargeMapClient:
+    """Open Charge Map: charging sites around a point; needs a free API key."""
+
+    attribution = "Ladestationen: Open Charge Map (Daten je nach Datenanbieter, z. B. CC BY-SA 4.0)"
+
+    def __init__(self, session: aiohttp.ClientSession, api_key: str) -> None:
+        self._session = session
+        self._key = api_key
+
+    async def async_validate(self) -> None:
+        await self.async_fetch(52.52, 13.405, 1.0, limit=1)
+
+    async def async_fetch(
+        self, lat: float, lon: float, radius_km: float, limit: int = OCM_LIMIT
+    ) -> dict[str, Charger]:
+        body = await _get_json(
+            self._session,
+            OCM_URL,
+            {
+                "output": "json",
+                "latitude": str(lat),
+                "longitude": str(lon),
+                "distance": str(radius_km),
+                "distanceunit": "km",
+                "maxresults": str(limit),
+                "client": "tankebilliger",
+            },
+            headers={"X-API-Key": self._key},
+        )
+        if not isinstance(body, list):
+            raise TankDataError("Unexpected Open Charge Map response")
+        chargers: dict[str, Charger] = {}
+        for raw in body:
+            charger = parse_ocm_poi(raw)
+            if charger is not None:
+                charger.distance_km = round(
+                    haversine_km(lat, lon, charger.lat, charger.lon), 2
+                )
+                chargers[charger.id] = charger
+        return chargers
