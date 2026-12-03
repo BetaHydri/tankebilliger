@@ -122,13 +122,13 @@
     },
     "country": {
       "options": {
-        "AT": "Austria",
-        "DK": "Denmark",
-        "ES": "Spain",
-        "FR": "France",
-        "HR": "Croatia",
-        "IT": "Italy",
-        "PT": "Portugal"
+        "at": "Austria",
+        "dk": "Denmark",
+        "es": "Spain",
+        "fr": "France",
+        "hr": "Croatia",
+        "it": "Italy",
+        "pt": "Portugal"
       }
     }
   },

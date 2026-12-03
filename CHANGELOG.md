@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.2] - 2026-12-03
+
+### Fixed
+
+- The hassfest check failed because the country names in the translations
+  used upper-case keys such as `AT`. The keys are now lower case (`at`). The
+  country list in the setup looks the same, and existing entries are not
+  affected.
+
 ## [0.8.1] - 2026-12-03
 
 ### Fixed

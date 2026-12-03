@@ -225,7 +225,7 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            self._country = user_input[CONF_COUNTRY]
+            self._country = user_input[CONF_COUNTRY].upper()
             return await self.async_step_country_search()
         return self.async_show_form(
             step_id=PROVIDER_COUNTRY,
@@ -233,7 +233,8 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_COUNTRY): SelectSelector(
                         SelectSelectorConfig(
-                            options=list(COUNTRY_CLIENTS),
+                            # Translation keys must be lower case.
+                            options=[code.lower() for code in COUNTRY_CLIENTS],
                             mode=SelectSelectorMode.DROPDOWN,
                             translation_key="country",
                         )
