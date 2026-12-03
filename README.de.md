@@ -121,6 +121,11 @@ Registrierung, nur Dänemark hat einen optionalen Key:
   also an, solange die Tankstelle einen Preis hat.
 - **Kein Erdgas:** Es wird pro Kilogramm statt pro Liter bepreist und fehlt
   deshalb.
+- **Eingabefehler:** In den landesweiten Dateien (alle Länder außer
+  Frankreich und Österreich) wird ein Preis unter der Hälfte oder über dem
+  Doppelten des landesweiten Medians seiner Sorte ignoriert, zum Beispiel ein
+  Dieselpreis von genau 1,000 in der italienischen Datei. Alles andere wird so
+  gezeigt, wie die Quelle es liefert.
 - **Dänemark:** Nur OK, Shell und OIL! veröffentlichen ihre Preise mit
   Koordinaten. Q8, F24, Circle K und INGO tun das nicht, ihre Tankstellen
   fehlen daher. Ein kostenloser Go'on-Key ergänzt die Go'on-Tankstellen
@@ -347,6 +352,14 @@ ist die Umkreissuche wieder aus.
   Hauptgebiet. **InfraNode** hat keine Radiussuche: Es werden nur die
   Tankstellen der gewählten Stadt gefiltert, der Tracker muss also in dieser
   Stadt sein.
+- **Andere Länder** suchen um den Tracker nur im Land des Eintrags. Ist der
+  Tracker in einem anderen Land, wird nichts gefunden. Lege dafür je Land
+  einen Eintrag an. Österreich wählt den Umkreis selbst und liefert höchstens
+  die 10 nächsten Tankstellen je Sorte, der Umkreis ist dort also nicht exakt.
+- **Zwei getrennte Suchen:** Die Sensoren **Günstigster *Sorte*** und
+  **Durchschnitt *Sorte*** nutzen immer den festen Standort des Eintrags und
+  den **Suchradius**. Nur die Sensoren **Günstigster *Sorte* in der Nähe**
+  folgen dem Tracker und nutzen den **Umkreis der Suche**.
 - Ein Tracker ohne GPS (zum Beispiel ein Router-Tracker), der zu Hause ist,
   nutzt den Standort deiner Home-Assistant-Installation. Solange die Position
   unbekannt ist, sagt die Karte das.

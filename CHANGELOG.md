@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-03
+
+### Fixed
+
+- Obvious entry errors in the country price files no longer show up as the
+  cheapest price. A price below half or above twice the national median of its
+  fuel is ignored. In the Italian file, for example, premium diesel and HVO
+  stations listed a price of exactly 1.000 per litre.
+
+### Notes
+
+- All country sources except Spain were tested along a route of cities, coast,
+  mountain and rural areas with the nearby search. The Spanish ministry
+  service answered with HTTP 503 during the whole test, so Spain is still not
+  checked against live data. Its parser is covered by a test with the
+  documented record format.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

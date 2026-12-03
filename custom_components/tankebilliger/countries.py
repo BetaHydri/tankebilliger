@@ -16,6 +16,7 @@ from functools import lru_cache
 import json
 import logging
 import re
+from statistics import median
 import time
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -166,6 +167,37 @@ def _located(lat: Any, lon: Any, box: tuple[float, float, float, float]) -> tupl
     return None
 
 
+def drop_implausible(stations: list[Station]) -> list[Station]:
+    """Remove prices below half or above twice the national median of their fuel.
+
+    The feeds contain entry errors such as a diesel price of exactly 1.000 that
+    would otherwise show up as the cheapest station.
+    """
+    by_fuel: dict[str, list[float]] = {}
+    for station in stations:
+        for fuel, price in station.prices.items():
+            by_fuel.setdefault(fuel, []).append(price)
+    limits = {
+        fuel: (median(prices) * 0.5, median(prices) * 2)
+        for fuel, prices in by_fuel.items()
+        if len(prices) >= 20
+    }
+    kept: list[Station] = []
+    dropped = 0
+    for station in stations:
+        for fuel in list(station.prices):
+            low, high = limits.get(fuel, (0.0, float("inf")))
+            if not low <= station.prices[fuel] <= high:
+                del station.prices[fuel]
+                station.price_since.pop(fuel, None)
+                dropped += 1
+        if station.prices:
+            kept.append(station)
+    if dropped:
+        _LOGGER.debug("Ignored %d implausible prices", dropped)
+    return kept
+
+
 @dataclass(frozen=True, slots=True)
 class Country:
     code: str
@@ -305,6 +337,7 @@ class _BulkClient(CountryClient):
         if cache and cache[0] == key and time.monotonic() - cache[1] < BULK_TTL:
             return cache[2]
         stations = await self._load_all(fuels)
+        stations = drop_implausible(stations)
         self._cache = (key, time.monotonic(), stations)
         return stations
 

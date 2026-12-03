@@ -200,3 +200,80 @@ def test_parser_bug_becomes_data_error():
     client.error = KeyError("price")
     with pytest.raises(api.TankDataError):
         _run(client.async_fetch(("diesel",), []))
+
+
+ES_BODY = {
+    "Fecha": "03/12/2026 20:00:00",
+    "ListaEESSPrecio": [
+        {
+            "IDEESS": "4500",
+            "Rótulo": "REPSOL",
+            "Dirección": "CALLE MAYOR 1",
+            "C.P.": "28013",
+            "Municipio": "Madrid",
+            "Horario": "L-D: 24H",
+            "Latitud": "40,416775",
+            "Longitud (WGS84)": "-3,703790",
+            "Precio Gasolina 95 E5": "1,589",
+            "Precio Gasolina 95 E10": "",
+            "Precio Gasoleo A": "1,529",
+            "Tipo Venta": "P",
+        },
+        {
+            "IDEESS": "4501",
+            "Rótulo": "COOPERATIVA",
+            "Latitud": "40,5",
+            "Longitud (WGS84)": "-3,7",
+            "Precio Gasoleo A": "1,400",
+            "Tipo Venta": "R",
+        },
+        {
+            "IDEESS": "4502",
+            "Rótulo": "BROKEN",
+            "Latitud": "0",
+            "Longitud (WGS84)": "0",
+            "Precio Gasoleo A": "1,500",
+            "Tipo Venta": "P",
+        },
+    ],
+}
+
+
+def test_spain_parser():
+    stations = countries.SpainClient.parse(ES_BODY)
+    assert [s.id for s in stations] == ["4500"]
+    station = stations[0]
+    assert station.prices == {"e5": 1.589, "diesel": 1.529}
+    assert station.open_24h is True
+    assert (station.lat, station.lon) == (40.416775, -3.70379)
+
+
+def test_spain_unexpected_body():
+    with pytest.raises(api.TankDataError):
+        countries.SpainClient.parse({"foo": []})
+
+
+def _station(sid, **prices):
+    station = api.Station(
+        id=sid, name=sid, brand=None, street=None, postcode=None, city=None,
+        lat=45.0, lon=9.0, is_open=True,
+    )
+    station.prices.update(prices)
+    station.price_since.update({fuel: "x" for fuel in prices})
+    return station
+
+
+def test_implausible_prices_are_dropped():
+    stations = [_station(f"s{i}", diesel=2.0 + i / 1000) for i in range(30)]
+    stations.append(_station("placeholder", diesel=1.0))
+    stations.append(_station("typo", diesel=21.0, petrol95=1.9))
+    kept = {s.id: s for s in countries.drop_implausible(stations)}
+    assert "placeholder" not in kept
+    assert "diesel" not in kept["typo"].prices
+    assert kept["typo"].prices == {"petrol95": 1.9}
+    assert "diesel" not in kept["typo"].price_since
+
+
+def test_few_samples_are_kept():
+    stations = [_station(f"s{i}", diesel=2.0) for i in range(5)] + [_station("odd", diesel=1.0)]
+    assert len(countries.drop_implausible(stations)) == 6

@@ -113,6 +113,10 @@ registration, only Denmark has an optional key:
   station with a price counts as open, so the **Open** sensor is on whenever
   the station has a price.
 - **No CNG:** it is priced per kilogram, not per litre, so it is left out.
+- **Entry errors:** in the national files (all countries except France and
+  Austria) a price below half or above twice the national median of its fuel
+  is ignored, for example a diesel price of exactly 1.000 in the Italian
+  file. Everything else is shown as the source gives it.
 - **Denmark:** only OK, Shell and OIL! publish their prices with coordinates.
   Q8, F24, Circle K and INGO do not, so their stations are missing. A free
   Go'on key adds the Go'on stations (about 200). Request it by e-mail at
@@ -330,6 +334,14 @@ address, distance from the tracker, opening hours and a navigation icon.
 - **TankPuls** searches directly around the tracker, even far away from your
   main search area. **InfraNode** has no radius search: it only filters the
   stations of the chosen city, so the tracker has to be inside that city.
+- **Other countries** search around the tracker in the country of the entry
+  only. If the tracker is in another country, nothing is found. Add one entry
+  per country for that. Austria chooses the area itself and returns at most
+  the 10 nearest stations per fuel type, so the nearby radius is not exact.
+- **Two separate searches:** the sensors **Cheapest *type*** and **Average
+  *type*** always use the fixed location of the entry and the **Search
+  radius**. Only the sensors **Cheapest *type* nearby** follow the tracker and
+  use the **Nearby search radius**.
 - A tracker without GPS (for example a router based tracker) that is at home
   uses the home location of Home Assistant. While the position is unknown the
   card says so.
