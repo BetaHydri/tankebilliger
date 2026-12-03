@@ -534,7 +534,9 @@ Entfernung, Öffnungszeiten, die Zeit seit dem Preis und einen
 Navigationslink. Bei einem Ladestandort enthält es Betreiber, Adresse,
 Entfernung, Leistung (AC und DC), Anzahl der Ladepunkte, Anschlüsse,
 Kosten und Zugang. Der Name eines Ladestandorts in der Kartenliste öffnet
-eine Karte, die auf diesen Standort zentriert ist. Das Detailfeld gibt es
+eine Karte, die auf diesen Standort zentriert ist. Listen die Ladestandorte
+AC- und DC-Anschlüsse, filtern Buttons über dieser Karte die Marker (AC + DC,
+DC oder AC), wie die Kraftstoff-Buttons. Das Detailfeld gibt es
 nur im Dialog der Karte, nicht in einer normalen Karten-Karte.
 
 Marker, die nah beieinander liegen, fasst die Karte zu Gruppen zusammen

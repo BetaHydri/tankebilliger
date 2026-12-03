@@ -359,7 +359,9 @@ sie installiert ist, sonst die Google-Maps-Webseite.
   Öffnungszeiten, Navigation; Ladestandort: Betreiber, Adresse,
   Entfernung, Leistung, Ladepunkte, Anschlüsse, Kosten, Zugang).
 - Ein Tipp auf den Namen eines Ladestandorts öffnet eine Karte, die auf
-  diesen Standort zentriert ist.
+  diesen Standort zentriert ist. Listen die Ladestandorte AC- und
+  DC-Anschlüsse, filtern Buttons über der Karte die Marker: AC + DC, DC oder
+  AC (wie die Kraftstoff-Buttons).
 - Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
   Englisch).
 - Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,

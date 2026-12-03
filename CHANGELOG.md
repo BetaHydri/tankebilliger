@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- Card: the map of a charging site has AC + DC, DC and AC buttons, like the
+  fuel buttons. They filter the charging markers by the connector current in
+  the data and only show up when both AC and DC connectors are listed.
+
 ## [0.6.0] - 2026-12-03
 
 ### Changed

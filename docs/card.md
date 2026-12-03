@@ -346,7 +346,9 @@ otherwise the Google Maps website.
   shows a details panel (station: prices, address, distance, hours,
   navigation; charging site: operator, address, distance, power, points,
   connectors, cost, access).
-- Tap the name of a charging site to open a map centred on that site.
+- Tap the name of a charging site to open a map centred on that site. If the
+  charging sites list both AC and DC connectors, buttons above the map
+  filter the markers: AC + DC, DC or AC (like the fuel buttons).
 - The card follows the language of your Home Assistant profile (German or
   English).
 - The source line with the license of the price data (MTS-K via Tankerkönig,

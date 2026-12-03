@@ -662,16 +662,33 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   /** Map of one charging site: all charging markers, the clicked one in focus. */
-  async _openChargerMap(chargerId) {
+  async _openChargerMap(chargerId, current = "") {
     const states = this._hass.states;
     const t = STRINGS[this._lang];
-    const geo = this._geoIds().filter((id) => states[id].attributes.charger);
-    const focusId = geo.find((id) => states[id].attributes.id === chargerId);
+    const allGeo = this._geoIds().filter((id) => states[id].attributes.charger);
+    const focusId = allGeo.find((id) => states[id].attributes.id === chargerId);
     if (!focusId) return;
+    const hasCurrent = (id, cur) =>
+      (states[id].attributes.connectors || []).some((x) => (x.current || "").toUpperCase().startsWith(cur));
+    const kinds = ["DC", "AC"].filter((cur) => allGeo.some((id) => hasCurrent(id, cur)));
+    const chosen = kinds.includes(current) ? current : "";
+    const geo = chosen ? allGeo.filter((id) => id === focusId || hasCurrent(id, chosen)) : allGeo;
     const a = states[focusId].attributes;
     const title = a.name || a.operator || "";
     const pos = this._pos(a) || { lat: 0, lon: 0 };
     const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pos.lat)},${encodeURIComponent(pos.lon)}`;
+    // Only offered when the data lists both AC and DC connectors.
+    const currentButtons =
+      kinds.length > 1
+        ? `<div class="dfuels">${["", ...kinds]
+            .map(
+              (k) =>
+                `<button class="fbtn${k === chosen ? " active" : ""}" data-current="${k}">${
+                  k || "AC + DC"
+                }</button>`
+            )
+            .join("")}</div>`
+        : "";
     this._dialog.innerHTML = `
       <div class="backdrop" data-close>
         <div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -682,13 +699,19 @@ class TankeBilligerCard extends HTMLElement {
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
           </div>
+          ${currentButtons}
           <div class="dmap" id="dmap"></div>
           <div class="dfoot"><a href="${external}" target="_blank" rel="noopener noreferrer">${esc(t.externalMap)}</a></div>
         </div>
       </div>`;
     const backdrop = this._dialog.querySelector(".backdrop");
     backdrop.addEventListener("click", (ev) => {
-      if (ev.target === backdrop || ev.target.closest("button[data-close]")) this._closeMap();
+      const btn = ev.target.closest("[data-current]");
+      if (btn) {
+        this._openChargerMap(chargerId, btn.dataset.current);
+      } else if (ev.target === backdrop || ev.target.closest("button[data-close]")) {
+        this._closeMap();
+      }
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
@@ -1407,6 +1430,7 @@ const CARD_CSS = `
     padding: 3px 14px; background: transparent; color: var(--primary-text-color);
     font: inherit; font-size: 0.8em; font-weight: 700;
   }
+  .fbtn.active { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
   .dmap > * { display: block; }
   .detail {
     position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; max-height: 60%;
