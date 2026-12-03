@@ -11,7 +11,8 @@ import asyncio
 import csv
 from collections.abc import Collection
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from functools import lru_cache
 import json
 import logging
@@ -24,6 +25,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import aiohttp
 
 from .api import (
+    REQUEST_TIMEOUT,
     Station,
     TankData,
     TankDataError,
@@ -213,6 +215,8 @@ class CountryClient:
 
     provider = "country"
     country: Country
+    # Date of the data file when the source states one (Italy, Croatia).
+    source_date: str | None = None
 
     def __init__(
         self,
@@ -548,6 +552,12 @@ class ItalyClient(_BulkClient):
         reader = csv.DictReader(lines[1:], delimiter="|", quoting=csv.QUOTE_NONE)
         return list(reader)
 
+    @staticmethod
+    def extraction_date(text: str) -> str | None:
+        """Date of the first line `Estrazione del <date>`."""
+        found = re.match(r"Estrazione del (\d{4}-\d{2}-\d{2})", text.lstrip("\ufeff").lstrip())
+        return found.group(1) if found else None
+
     @classmethod
     def parse_sites(cls, text: str) -> dict[str, dict[str, str]]:
         return {row["idImpianto"]: row for row in cls._rows(text) if row.get("idImpianto")}
@@ -607,6 +617,7 @@ class ItalyClient(_BulkClient):
                 # Station master data changes rarely; the old list is still good.
                 _LOGGER.debug("Italian station list not refreshed: %s", err)
         text = await _get_text(self._session, IT_PRICES_URL, timeout=BULK_TIMEOUT)
+        self.source_date = self.extraction_date(text)
         return await asyncio.to_thread(self.parse, self._sites[1], text)
 
 
@@ -797,8 +808,25 @@ class CroatiaClient(_BulkClient):
                 stations.append(station)
         return stations
 
+    @staticmethod
+    def last_modified(value: str | None) -> str | None:
+        """ISO 8601 time (UTC) of an HTTP `Last-Modified` header."""
+        try:
+            stamp = parsedate_to_datetime(value or "")
+        except (TypeError, ValueError):
+            return None
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        return stamp.astimezone(timezone.utc).isoformat()
+
     async def _load_all(self, fuels: Collection[str]) -> list[Station]:
         body = await _get_json(self._session, HR_URL, timeout=BULK_TIMEOUT)
+        # The feed has no dates of its own; the age of the file is all there is.
+        try:
+            async with self._session.head(HR_URL, timeout=REQUEST_TIMEOUT) as response:
+                self.source_date = self.last_modified(response.headers.get("Last-Modified"))
+        except (aiohttp.ClientError, TimeoutError):
+            self.source_date = None
         return await asyncio.to_thread(self.parse, body)
 
 

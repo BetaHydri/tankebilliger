@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.2] - 2026-12-03
+
+### Added
+
+- The sensors **Cheapest *type*** and **Cheapest *type* nearby** have a new
+  attribute `source_date`. For Italy it holds the date of the daily price file
+  (`Estrazione del`), for Croatia the change time of the file on the server.
+  Both sources deliver no usable time per price. It is empty for the other
+  sources.
+
+### Notes
+
+- Live check of all sources: Germany, France, Portugal and Denmark deliver
+  prices with times of today, Italy the file of the previous day. Austria and
+  Croatia deliver no times, and the Spanish service could not be reached.
+
 ## [0.9.1] - 2026-12-03
 
 ### Fixed

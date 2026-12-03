@@ -277,3 +277,17 @@ def test_implausible_prices_are_dropped():
 def test_few_samples_are_kept():
     stations = [_station(f"s{i}", diesel=2.0) for i in range(5)] + [_station("odd", diesel=1.0)]
     assert len(countries.drop_implausible(stations)) == 6
+
+
+def test_italian_extraction_date():
+    extraction = countries.ItalyClient.extraction_date
+    assert extraction("Estrazione del 2026-12-02\nidImpianto|descCarburante") == "2026-12-02"
+    assert extraction("\ufeffEstrazione del 2026-12-02\n") == "2026-12-02"
+    assert extraction("something else") is None
+
+
+def test_croatian_last_modified():
+    modified = countries.CroatiaClient.last_modified
+    assert modified("Thu, 22 Oct 2026 09:08:33 GMT") == "2026-10-22T09:08:33+00:00"
+    assert modified(None) is None
+    assert modified("not a date") is None

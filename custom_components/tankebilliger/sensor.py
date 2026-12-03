@@ -84,6 +84,7 @@ class CheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEntity):
             "average": summary.average,
             "median": summary.median,
             "stations": summary.count,
+            "source_date": getattr(self.coordinator.client, "source_date", None),
         }
 
 
@@ -167,6 +168,7 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
             "country": coordinator.nearby_country,
             "home_country": coordinator.home_country,
             "roaming": coordinator.nearby_country not in (None, coordinator.home_country),
+            "source_date": coordinator.nearby_source_date,
             "nearby_stations": [],
         }
         summary = data.nearby_summary(self._fuel)

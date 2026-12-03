@@ -148,6 +148,13 @@ registration, only Denmark has an optional key:
 - **Open status:** these sources do not say whether a station is open. A
   station with a price counts as open, so the **Open** sensor is on whenever
   the station has a price.
+- **Freshness:** The `price_since` attributes show since when a price is
+  valid. France, Portugal and Denmark deliver it per price, Italy delivers a
+  daily file of the previous day (attribute `source_date` with the date of the
+  file). Austria is a live service without timestamps. Croatia delivers
+  regulated prices without a date, there `source_date` shows the change time
+  of the file on the server. Spain could not be checked against the live
+  service yet.
 - **No CNG:** it is priced per kilogram, not per litre, so it is left out.
 - **Entry errors:** in the national files (all countries except France and
   Austria) a price below half or above twice the national median of its fuel

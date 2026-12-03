@@ -97,6 +97,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.travel_fuels: list[str] = list(entry.options.get(CONF_TRAVEL_FUELS, []))
         self.nearby_origin: tuple[float, float] | None = None
         self.nearby_country: str | None = None
+        self.nearby_source_date: str | None = None
         self.nearby_unit: str = getattr(client, "price_unit", PRICE_UNIT)
         self.nearby_decimals: int = getattr(client, "price_decimals", 3)
         self._roamer = Roamer(
@@ -194,6 +195,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             )
             self._nearby = result.stations
             self.nearby_country = result.country
+            self.nearby_source_date = result.source_date
             if result.country is not None:
                 self.nearby_unit = result.unit
                 self.nearby_decimals = result.decimals

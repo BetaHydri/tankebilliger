@@ -70,6 +70,7 @@ class NearbyResult:
     stations: dict[str, Station] = field(default_factory=dict)
     unit: str = PRICE_UNIT
     decimals: int = 3
+    source_date: str | None = None
 
 
 class Roamer:
@@ -119,6 +120,7 @@ class Roamer:
             stations=stations,
             unit=getattr(client, "price_unit", PRICE_UNIT),
             decimals=getattr(client, "price_decimals", 3),
+            source_date=getattr(client, "source_date", None),
         )
 
     async def async_fetch_nearby(

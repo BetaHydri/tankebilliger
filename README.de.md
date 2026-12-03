@@ -157,6 +157,13 @@ Registrierung, nur Dänemark hat einen optionalen Key:
 - **Öffnungsstatus:** Diese Quellen sagen nicht, ob eine Tankstelle geöffnet
   ist. Eine Tankstelle mit Preis gilt als geöffnet, der Sensor **Geöffnet** ist
   also an, solange die Tankstelle einen Preis hat.
+- **Aktualität:** Die Attribute `price_since` zeigen, seit wann ein Preis gilt.
+  Frankreich, Portugal und Dänemark liefern sie je Preis, Italien liefert
+  eine Tagesdatei vom Vortag (Attribut `source_date` mit dem Datum der
+  Datei). Österreich ist ein Live-Dienst ohne Zeitstempel. Kroatien liefert
+  regulierte Preise ohne Datum, `source_date` zeigt dort die
+  Änderungszeit der Datei auf dem Server. Spanien konnte noch nicht gegen den
+  Live-Dienst geprüft werden.
 - **Kein Erdgas:** Es wird pro Kilogramm statt pro Liter bepreist und fehlt
   deshalb.
 - **Eingabefehler:** In den landesweiten Dateien (alle Länder außer
