@@ -1,4 +1,4 @@
-# TankeBilliger
+# TankeBilliger mit EV Ladestationen
 
 English | [Deutsch](README.de.md)
 
