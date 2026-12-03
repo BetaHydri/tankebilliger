@@ -418,9 +418,7 @@ python -m venv $env:TEMP\tankebilliger-venv
 previewed offline with `tests/card-preview.html` (serve the folder with
 `python -m http.server` and open the page, `?lang=de` switches the language).
 
-Project status and decisions are kept in
-[memory-bank/](memory-bank/progress.md). Screenshots go into
-[images/](images/README.md).
+Screenshots go into [images/](images/README.md).
 
 ## See Also
 

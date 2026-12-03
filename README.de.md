@@ -432,9 +432,7 @@ Karte lässt sich offline mit `tests/card-preview.html` ansehen (Ordner mit
 `python -m http.server` bereitstellen und die Seite öffnen, `?lang=de` wechselt
 die Sprache).
 
-Den Projektstand und die Entscheidungen findest du in
-[memory-bank/](memory-bank/progress.md). Screenshots gehören in den Ordner
-[images/](images/README.md).
+Screenshots gehören in den Ordner [images/](images/README.md).
 
 ## See Also
 
