@@ -782,10 +782,11 @@ const CARD_CSS = `
   .badge.open { background: rgba(67, 160, 71, 0.22); color: #66bb6a; }
   .badge.closed { background: rgba(229, 57, 53, 0.22); color: #ef5350; }
   .badge.open24 { background: rgba(253, 216, 53, 0.22); color: #fdd835; }
-  .trend { font-size: 0.45em; margin-right: 6px; vertical-align: middle; cursor: help; }
+  .trend { font-size: 0.8em; margin-right: 6px; vertical-align: middle; cursor: help; }
   .trend.up { color: #ef5350; }
   .trend.down { color: #66bb6a; }
-  .sprice-value .trend { font-size: 0.6em; margin-right: 4px; }
+  .price .trend { font-size: 1.6em; margin-right: 6px; }
+  .sprice-value .trend { font-size: 1em; margin-right: 4px; }
   .sprices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .sprice {
     display: flex; align-items: center; gap: 6px; cursor: pointer;
