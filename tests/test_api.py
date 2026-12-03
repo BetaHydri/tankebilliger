@@ -386,6 +386,27 @@ def _charger(cid, lat, power=None, source="osm"):
     )
 
 
+def test_merge_chargers_does_not_overwrite_listed_power():
+    osm = _charger("osm", 48.19, power=22)
+    osm.connectors = [{"type": "Type 2", "power_kw": 22, "current": "AC", "quantity": 2}]
+    bnetza = _charger("bn", 48.19, power=150, source="bnetza")
+    bnetza.connectors = [{"type": "CCS", "power_kw": 150, "current": "DC", "quantity": 1}]
+    merged = api.merge_chargers({"osm": osm}, {"bn": bnetza})
+    assert list(merged) == ["osm"]
+    assert merged["osm"].max_power_kw == 22
+    assert merged["osm"].connectors[0]["current"] == "AC"
+
+
+def test_merge_chargers_fills_missing_power():
+    osm = _charger("osm", 48.19)
+    osm.connectors = [{"type": "Type 2", "power_kw": None, "current": "", "quantity": 1}]
+    bnetza = _charger("bn", 48.19, power=150, source="bnetza")
+    bnetza.connectors = [{"type": "CCS", "power_kw": 150, "current": "DC", "quantity": 1}]
+    merged = api.merge_chargers({"osm": osm}, {"bn": bnetza})
+    assert merged["osm"].max_power_kw == 150
+    assert merged["osm"].connectors[0]["current"] == "DC"
+
+
 def test_charger_client_survives_failing_sources(caplog):
     import asyncio
 

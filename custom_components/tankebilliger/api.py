@@ -844,7 +844,7 @@ class BnetzaChargerClient:
 def merge_chargers(
     primary: dict[str, Charger], secondary: dict[str, Charger]
 ) -> dict[str, Charger]:
-    """Add the secondary sites; one next to a primary site only fills in missing power data."""
+    """Add the secondary sites; one next to a primary site only fills gaps in the power data."""
     merged = dict(primary)
     for charger in secondary.values():
         twin = next(
@@ -857,7 +857,8 @@ def merge_chargers(
         )
         if twin is None:
             merged[charger.id] = charger
-        elif (charger.max_power_kw or 0) > (twin.max_power_kw or 0):
+        elif not any(c.get("power_kw") for c in twin.connectors) and not twin.max_power_kw:
+            # Never overwrite what the primary source lists; take over only when it has no power at all.
             twin.max_power_kw = charger.max_power_kw
             twin.connectors = charger.connectors or twin.connectors
     return merged

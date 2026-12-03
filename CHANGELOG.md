@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-03
+
+### Fixed
+
+- When the same charging site comes from several sources, the first source
+  now keeps its power and connectors. Before, the source with the higher
+  power replaced the connector list of the other. A later source only fills
+  in the power data when the first one lists none.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
