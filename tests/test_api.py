@@ -407,6 +407,21 @@ def test_merge_chargers_fills_missing_power():
     assert merged["osm"].connectors[0]["current"] == "DC"
 
 
+def test_merge_chargers_fills_missing_text_fields():
+    bnetza = _charger("bn", 48.19, power=150, source="bnetza")
+    bnetza.operator = "EnBW"
+    bnetza.name = "EnBW"
+    osm = _charger("osm", 48.19)
+    osm.name = "Schnellladepark Nord"
+    osm.street = "Hauptstr. 1"
+    merged = api.merge_chargers({"bn": bnetza}, {"osm": osm})
+    site = merged["bn"]
+    assert site.max_power_kw == 150
+    assert site.name == "Schnellladepark Nord"
+    assert site.street == "Hauptstr. 1"
+    assert site.operator == "EnBW"
+
+
 def test_charger_client_survives_failing_sources(caplog):
     import asyncio
 

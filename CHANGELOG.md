@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.2] - 2026-12-03
+
+### Changed
+
+- The Bundesnetzagentur register now ranks before OpenStreetMap when the
+  same charging site comes from both, because it lists the power per
+  connector. OpenStreetMap only adds what is missing, such as the street, the
+  site name or cost and access.
+
 ## [0.7.1] - 2026-12-03
 
 ### Fixed

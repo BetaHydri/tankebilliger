@@ -861,6 +861,15 @@ def merge_chargers(
             # Never overwrite what the primary source lists; take over only when it has no power at all.
             twin.max_power_kw = charger.max_power_kw
             twin.connectors = charger.connectors or twin.connectors
+        if twin is not None:
+            for attr in ("street", "postcode", "city", "operator", "usage", "cost"):
+                if not getattr(twin, attr) and getattr(charger, attr):
+                    setattr(twin, attr, getattr(charger, attr))
+            if twin.name in (twin.operator, "Ladestation") and charger.name not in (
+                charger.operator,
+                "Ladestation",
+            ):
+                twin.name = charger.name
     return merged
 
 
@@ -871,15 +880,16 @@ class ChargerClient:
     """
 
     def __init__(self, session: aiohttp.ClientSession, ocm_key: str | None = None) -> None:
-        # Order is the merge priority: the first source wins names and details.
+        # Order is the merge priority: the first source keeps its values, later ones only fill gaps.
+        # The register comes before OpenStreetMap because it lists the power per connector.
         self._sources: list[tuple[str, Any]] = []
         names = []
         if ocm_key:
             self._sources.append(("Open Charge Map", OpenChargeMapClient(session, ocm_key)))
             names.append(OpenChargeMapClient.attribution)
+        self._sources.append(("Bundesnetzagentur", BnetzaChargerClient(session)))
         self._sources.append(("OpenStreetMap", OverpassChargerClient(session)))
         names.append(OverpassChargerClient.attribution)
-        self._sources.append(("Bundesnetzagentur", BnetzaChargerClient(session)))
         names.append(BnetzaChargerClient.attribution)
         self.attribution = "Ladestationen: " + " \u00b7 ".join(names)
         self._last: dict[str, dict[str, Charger]] = {}
