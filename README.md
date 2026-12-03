@@ -291,6 +291,10 @@ You see the
 location, operator, connector types, power in kW and the number of charging
 points. **There are no prices and no live availability:** prices depend on the
 provider and the tariff, and there is no free, uniform source for them.
+Whether a charging point is free or in use is published only per operator
+(via the Mobilithek, with an account and a machine certificate), which is too
+complicated for an integration without registration. If an easier method
+becomes available, it may be added later.
 
 ![Card with fuel prices and charging stations](images/card-chargers-en.png)
 
@@ -560,6 +564,11 @@ stations around the current position are searched dynamically.
 Charging stations yes, prices no. See
 [Charging stations](#charging-stations-optional). Prices differ by provider and
 tariff, and there is no free, uniform source.
+
+**Can I see whether a charging point is free?**
+No. The data sources only know location, power and connectors. Live status
+exists only per operator and needs a registration, so it is not included. It
+may be added if an easier method becomes available.
 
 **Do I need an account for the charging stations?**
 No. OpenStreetMap and the Bundesnetzagentur need neither an account nor a key.

@@ -304,7 +304,11 @@ Du
 siehst Standort, Betreiber, Steckertypen, Leistung in kW und die Anzahl der
 Ladepunkte. **Es gibt keine Preise und keine Live-Verfügbarkeit:** Die Preise
 hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie,
-einheitliche Quelle.
+einheitliche Quelle. Ob ein Ladepunkt frei oder belegt ist, veröffentlichen
+nur die einzelnen Betreiber (über die Mobilithek, mit Konto und
+Maschinenzertifikat). Das ist für eine Integration ohne Registrierung zu
+aufwendig. Falls es eine einfachere Methode gibt, kann es später ergänzt
+werden.
 
 ![Karte mit Spritpreisen und Ladestationen](images/card-chargers-de.png)
 
@@ -586,6 +590,12 @@ Tankstellen rund um die aktuelle Position werden dynamisch gesucht.
 Ladestationen ja, Preise nein. Siehe [Ladestationen](#ladestationen-optional).
 Die Preise hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie,
 einheitliche Quelle.
+
+**Kann ich sehen, ob ein Ladepunkt frei ist?**
+Nein. Die Datenquellen kennen nur Standort, Leistung und Anschlüsse. Den
+Live-Status gibt es nur pro Betreiber und mit Registrierung, deshalb ist er
+nicht enthalten. Falls es eine einfachere Methode gibt, kann er später
+ergänzt werden.
 
 **Brauche ich für die Ladestationen ein Konto?**
 Nein. OpenStreetMap und die Bundesnetzagentur brauchen weder Konto noch Key.
