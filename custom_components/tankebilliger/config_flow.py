@@ -43,7 +43,9 @@ from .api import (
     async_get_infranode_cities,
 )
 from .const import (
+    CONF_API_KEY,
     CONF_CITY,
+    CONF_COUNTRY,
     CONF_FUELS,
     CONF_LOCATION,
     CONF_MAP_STATIONS,
@@ -59,25 +61,37 @@ from .const import (
     DEFAULT_NEARBY_RADIUS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
+    DE_FUELS,
     DOMAIN,
-    FUELS,
     MAX_MAP_STATIONS,
     MAX_RADIUS,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
+    PROVIDER_COUNTRY,
     PROVIDER_INFRANODE,
     PROVIDER_TANKPULS,
 )
 from .coordinator import TankeBilligerConfigEntry
-
-_FUEL_SELECTOR = SelectSelector(
-    SelectSelectorConfig(
-        options=list(FUELS),
-        multiple=True,
-        mode=SelectSelectorMode.LIST,
-        translation_key="fuel",
-    )
+from .countries import (
+    COUNTRY_CLIENTS,
+    KEYED_COUNTRIES,
+    async_fetch_goon,
+    create_country_client,
 )
+
+
+def _fuel_selector(fuels: tuple[str, ...]) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=list(fuels),
+            multiple=True,
+            mode=SelectSelectorMode.LIST,
+            translation_key="fuel",
+        )
+    )
+
+
+_FUEL_SELECTOR = _fuel_selector(DE_FUELS)
 _RADIUS_SELECTOR = NumberSelector(
     NumberSelectorConfig(
         min=1,
@@ -115,12 +129,14 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._cities: list[tuple[str, str]] | None = None
+        self._country = ""
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="user", menu_options=[PROVIDER_TANKPULS, PROVIDER_INFRANODE]
+            step_id="user",
+            menu_options=[PROVIDER_TANKPULS, PROVIDER_INFRANODE, PROVIDER_COUNTRY],
         )
 
     async def async_step_tankpuls(
@@ -164,7 +180,19 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
 
         defaults = user_input or {}
-        schema = vol.Schema(
+        return self.async_show_form(
+            step_id=PROVIDER_TANKPULS,
+            data_schema=self._search_schema(defaults, _FUEL_SELECTOR, "e10"),
+            errors=errors,
+        )
+
+    def _search_schema(
+        self,
+        defaults: dict[str, Any],
+        fuel_selector: SelectSelector,
+        default_fuel: str,
+    ) -> vol.Schema:
+        return vol.Schema(
             {
                 vol.Required(
                     CONF_NAME,
@@ -184,16 +212,87 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_RADIUS, default=defaults.get(CONF_RADIUS, DEFAULT_RADIUS)
                 ): _RADIUS_SELECTOR,
                 vol.Required(
-                    CONF_FUELS, default=defaults.get(CONF_FUELS, ["e10"])
-                ): _FUEL_SELECTOR,
+                    CONF_FUELS, default=defaults.get(CONF_FUELS, [default_fuel])
+                ): fuel_selector,
                 vol.Required(
                     CONF_SCAN_INTERVAL,
                     default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
                 ): _INTERVAL_SELECTOR,
             }
         )
+
+    async def async_step_country(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            self._country = user_input[CONF_COUNTRY]
+            return await self.async_step_country_search()
         return self.async_show_form(
-            step_id=PROVIDER_TANKPULS, data_schema=schema, errors=errors
+            step_id=PROVIDER_COUNTRY,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_COUNTRY): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(COUNTRY_CLIENTS),
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key="country",
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_country_search(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        code = self._country
+        fuels = COUNTRY_CLIENTS[code].country.fuels
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            lat = user_input[CONF_LOCATION][CONF_LATITUDE]
+            lon = user_input[CONF_LOCATION][CONF_LONGITUDE]
+            radius = float(user_input[CONF_RADIUS])
+            if not user_input[CONF_FUELS]:
+                errors["base"] = "no_fuel"
+            else:
+                await self.async_set_unique_id(
+                    f"{PROVIDER_COUNTRY}_{code}_{lat:.3f}_{lon:.3f}"
+                )
+                self._abort_if_unique_id_configured()
+                client = create_country_client(
+                    async_get_clientsession(self.hass), code, lat, lon, radius
+                )
+                try:
+                    await client.async_validate()
+                except TankNotFoundError:
+                    errors["base"] = "no_stations"
+                except TankRateLimitError:
+                    errors["base"] = "rate_limited"
+                except TankeBilligerError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data={
+                            CONF_PROVIDER: PROVIDER_COUNTRY,
+                            CONF_COUNTRY: code,
+                            CONF_LATITUDE: lat,
+                            CONF_LONGITUDE: lon,
+                        },
+                        options={
+                            CONF_FUELS: user_input[CONF_FUELS],
+                            CONF_RADIUS: radius,
+                            CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                            CONF_STATIONS: [],
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id="country_search",
+            data_schema=self._search_schema(
+                user_input or {}, _fuel_selector(fuels), fuels[0]
+            ),
+            errors=errors,
         )
 
     async def async_step_infranode(
@@ -271,8 +370,10 @@ class TankeBilligerOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         entry: TankeBilligerConfigEntry = self.config_entry
         errors: dict[str, str] = {}
+        has_key_source = entry.data.get(CONF_COUNTRY) in KEYED_COUNTRIES
         if user_input is not None:
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
+            api_key = str(user_input.get(CONF_API_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
             elif user_input.get(CONF_SHOW_CHARGERS):
@@ -290,23 +391,46 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                         errors["base"] = "rate_limited"
                     except TankeBilligerError:
                         errors["base"] = "cannot_connect"
+            if has_key_source and api_key and not errors:
+                try:
+                    await async_fetch_goon(async_get_clientsession(self.hass), api_key)
+                except TankAuthError:
+                    errors[CONF_API_KEY] = "invalid_api_key"
+                except TankRateLimitError:
+                    errors["base"] = "rate_limited"
+                except TankeBilligerError:
+                    errors["base"] = "cannot_connect"
             if not errors:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
                 user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
                 user_input[CONF_OCM_KEY] = key
+                user_input[CONF_API_KEY] = api_key
                 return self.async_create_entry(data=user_input)
 
         options = user_input if user_input is not None else entry.options
+        provider = entry.data[CONF_PROVIDER]
+        fuels = (
+            COUNTRY_CLIENTS[entry.data[CONF_COUNTRY]].country.fuels
+            if provider == PROVIDER_COUNTRY
+            else DE_FUELS
+        )
         schema: dict[Any, Any] = {
             vol.Required(
-                CONF_FUELS, default=options.get(CONF_FUELS, ["e10"])
-            ): _FUEL_SELECTOR,
+                CONF_FUELS, default=options.get(CONF_FUELS, [fuels[0]])
+            ): _fuel_selector(fuels),
         }
-        if entry.data[CONF_PROVIDER] == PROVIDER_TANKPULS:
+        if provider in (PROVIDER_TANKPULS, PROVIDER_COUNTRY):
             schema[
                 vol.Required(CONF_RADIUS, default=options.get(CONF_RADIUS, DEFAULT_RADIUS))
             ] = _RADIUS_SELECTOR
+        if has_key_source:
+            schema[
+                vol.Optional(
+                    CONF_API_KEY,
+                    description={"suggested_value": options.get(CONF_API_KEY)},
+                )
+            ] = _KEY_SELECTOR
         schema[
             vol.Required(
                 CONF_SCAN_INTERVAL,

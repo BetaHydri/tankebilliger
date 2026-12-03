@@ -1,0 +1,202 @@
+"""Offline tests of the country clients: parsers and behaviour when sources fail."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import pytest
+
+_PACKAGE = Path(__file__).parent.parent / "custom_components" / "tankebilliger"
+if "tankebilliger" not in sys.modules:
+    _pkg = types.ModuleType("tankebilliger")
+    _pkg.__path__ = [str(_PACKAGE)]
+    sys.modules["tankebilliger"] = _pkg
+countries = importlib.import_module("tankebilliger.countries")
+api = importlib.import_module("tankebilliger.api")
+
+COPENHAGEN = (55.6761, 12.5683)
+
+OK_BODY = {
+    "items": [
+        {
+            "facility_number": 969,
+            "street": "Englandsvej",
+            "house_number": "230",
+            "postal_code": "2300",
+            "city": "Koebenhavn S",
+            "coordinates": {"latitude": 55.638155, "longitude": 12.599495},
+            "last_updated_time": "2026-12-03T20:30:53.694859123+01:00",
+            "prices": [
+                {"product_name": "Blyfri 95", "price": 13.59},
+                {"product_name": "Svovlfri Diesel", "price": 15.19},
+                {"product_name": "Oktan 100", "price": 17.0},
+            ],
+        },
+        {"facility_number": 1, "coordinates": {}, "prices": []},
+    ]
+}
+SHELL_BODY = [
+    {
+        "stationId": 7,
+        "street": "Vasbygade",
+        "houseNumber": "13",
+        "postalCode": "2450",
+        "city": "Koebenhavn SV",
+        "brand": "Shell",
+        "coordinates": {"latitude": 55.65, "longitude": 12.54},
+        "prices": [
+            {
+                "productName": "V-Power Diesel",
+                "price": 16.19,
+                "lastUpdated": "2026-12-03T10:55:03.123",
+            },
+            {"productName": "V-Power", "price": 18.0},
+        ],
+    }
+]
+OIL_BODY = {
+    "95E10": [
+        {
+            "station_id": 5,
+            "station_name": "OIL! Test",
+            "address": "Testvej 1, 2100 Koebenhavn",
+            "gps": "55.70 N, 12.60 E",
+            "95E10": 13.5,
+            "updated": "2026-12-03 10:00:00",
+        }
+    ],
+    "DieselB7": [],
+}
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+def _denmark(api_key=None):
+    return countries.DenmarkClient(None, *COPENHAGEN, 10, api_key)
+
+
+def _patch_dk(monkeypatch, *, ok=OK_BODY, shell=SHELL_BODY, oil=OIL_BODY):
+    async def fake_get_json(session, url, params=None, **kwargs):
+        if url == countries.DK_OK_URL:
+            body = ok
+        elif url == countries.DK_SHELL_URL:
+            body = shell
+        else:
+            body = oil[params["fuelType"]]
+        if isinstance(body, Exception):
+            raise body
+        return body
+
+    monkeypatch.setattr(countries, "_get_json", fake_get_json)
+
+
+def test_num_and_located():
+    assert countries._num("1,459") == pytest.approx(1.459)
+    assert countries._num("1,699 EUR") == pytest.approx(1.699)
+    assert countries._num(True) is None
+    assert countries._num(None) is None
+    box = countries._DK_BOX
+    assert countries._located(55.6, 12.5, box) == (55.6, 12.5)
+    assert countries._located(48.0, 2.0, box) is None
+    assert countries._located("x", 12.5, box) is None
+
+
+def test_denmark_parsers():
+    ok = countries.DenmarkClient.parse_ok(OK_BODY)
+    assert [s.id for s in ok] == ["ok-969"]
+    assert ok[0].prices == {"petrol95": 13.59, "diesel": 15.19}
+    shell = countries.DenmarkClient.parse_shell(SHELL_BODY)
+    assert shell[0].prices == {"diesel_premium": 16.19}
+    oil = countries.DenmarkClient.parse_oil(OIL_BODY)
+    assert oil[0].prices == {"petrol95": 13.5}
+    assert (oil[0].lat, oil[0].lon) == (55.70, 12.60)
+
+
+def test_denmark_all_chains(monkeypatch):
+    _patch_dk(monkeypatch)
+    data = _run(_denmark().async_fetch(("petrol95", "diesel", "diesel_premium"), []))
+    assert set(data.stations) == {"ok-969", "shell-7", "oil-5"}
+
+
+def test_denmark_one_chain_down_keeps_others(monkeypatch):
+    _patch_dk(monkeypatch, shell=api.TankConnectionError("down"))
+    data = _run(_denmark().async_fetch(("petrol95", "diesel"), []))
+    assert set(data.stations) == {"ok-969", "oil-5"}
+
+
+def test_denmark_unreadable_chain_keeps_others(monkeypatch):
+    _patch_dk(monkeypatch, ok={"unexpected": True})
+    data = _run(_denmark().async_fetch(("petrol95", "diesel"), []))
+    assert set(data.stations) == {"oil-5"}
+
+
+def test_denmark_chain_reuses_last_data(monkeypatch):
+    client = _denmark()
+    fuels = ("petrol95", "diesel")
+    _patch_dk(monkeypatch)
+    _run(client.async_fetch(fuels, []))
+    client._cache = None  # force a reload
+    _patch_dk(monkeypatch, oil=api.TankConnectionError("down"))
+    data = _run(client.async_fetch(fuels, []))
+    assert "oil-5" in data.stations
+
+
+def test_denmark_all_down_raises(monkeypatch):
+    down = api.TankConnectionError("down")
+    _patch_dk(monkeypatch, ok=down, shell=down, oil=down)
+    with pytest.raises(api.TankeBilligerError):
+        _run(_denmark().async_fetch(("petrol95",), []))
+
+
+class _Flaky(countries.CountryClient):
+    country = countries.Country("XX", ("diesel",), "test", "test")
+
+    def __init__(self):
+        super().__init__(None, 50.0, 10.0, 5)
+        self.error: Exception | None = None
+
+    async def _around(self, fuels, lat, lon, radius_km):
+        if self.error:
+            raise self.error
+        station = api.Station(
+            id="1", name="s", brand=None, street=None, postcode=None, city=None,
+            lat=50.0, lon=10.0, is_open=True,
+        )
+        station.prices["diesel"] = 1.5
+        return {"1": station}
+
+
+def test_last_data_is_kept_while_source_fails():
+    client = _Flaky()
+    assert "1" in _run(client.async_fetch(("diesel",), [])).stations
+    client.error = api.TankConnectionError("down")
+    assert "1" in _run(client.async_fetch(("diesel",), [])).stations
+
+
+def test_failure_without_earlier_data_raises():
+    client = _Flaky()
+    client.error = api.TankConnectionError("down")
+    with pytest.raises(api.TankConnectionError):
+        _run(client.async_fetch(("diesel",), []))
+
+
+def test_old_data_is_dropped(monkeypatch):
+    client = _Flaky()
+    _run(client.async_fetch(("diesel",), []))
+    client._last = (client._last[0] - countries.STALE_MAX - 1, client._last[1])
+    client.error = api.TankConnectionError("down")
+    with pytest.raises(api.TankConnectionError):
+        _run(client.async_fetch(("diesel",), []))
+
+
+def test_parser_bug_becomes_data_error():
+    client = _Flaky()
+    client.error = KeyError("price")
+    with pytest.raises(api.TankDataError):
+        _run(client.async_fetch(("diesel",), []))

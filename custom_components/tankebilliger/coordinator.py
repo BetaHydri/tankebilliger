@@ -122,6 +122,8 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             raise UpdateFailed("Rate limit exceeded, retrying at next interval") from err
         except TankeBilligerError as err:
             raise UpdateFailed(str(err)) from err
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError) as err:
+            raise UpdateFailed(f"Unreadable data from the source: {err!r}") from err
         if self.nearby_tracker:
             await self._async_load_nearby(data)
             data.nearby = self._nearby
@@ -159,7 +161,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
                 self.fuels, *position, self.nearby_radius, area
             )
             updated = True
-        except TankeBilligerError as err:
+        except Exception as err:  # noqa: BLE001 - optional data must not break the update
             _LOGGER.debug("Nearby stations not updated: %s", err)
         if self._charger_client is not None:
             try:
@@ -167,7 +169,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
                     *position, self.nearby_radius
                 )
                 updated = True
-            except TankeBilligerError as err:
+            except Exception as err:  # noqa: BLE001 - optional data must not break the update
                 _LOGGER.debug("Charging sites not updated: %s", err)
         if updated:
             self.nearby_origin = position

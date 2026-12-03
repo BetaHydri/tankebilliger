@@ -5,10 +5,16 @@ English | [Deutsch](README.de.md)
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BetaHydri&repository=tankebilliger&category=integration)
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tankebilliger)
 
-Current fuel prices (E5, E10, Diesel) for Germany directly in Home Assistant.
-The integration shows the cheapest station near you, the average price and the
-prices of your favourite stations. It includes a ready-made dashboard card and
-works with the built-in map card.
+Current fuel prices for Germany and seven more European countries directly in
+Home Assistant. The integration shows the cheapest station near you, the
+average price and the prices of your favourite stations. It includes a
+ready-made dashboard card and works with the built-in map card.
+
+> **New: France, Austria, Italy, Portugal, Spain, Croatia and Denmark.**
+> Choose **Other European countries** when you add the integration. The prices
+> come from the official price registers of these countries, without any key.
+> Italy also lists HVO diesel. See
+> [Countries and data sources](#countries-and-data-sources).
 
 > **New: nearby search around your car or phone.** Pick a device tracker or a
 > person and a radius. The integration then searches the stations around the
@@ -28,7 +34,7 @@ works with the built-in map card.
 ## Contents
 
 - [Features](#features)
-- [Important: Germany only](#important-germany-only)
+- [Countries and data sources](#countries-and-data-sources)
 - [Data sources compared](#data-sources-compared)
 - [Installation](#installation)
 - [Setup](#setup)
@@ -53,12 +59,14 @@ works with the built-in map card.
 - **Optional: charging stations for electric cars** around the tracker from
   OpenStreetMap and the Bundesnetzagentur (no key), plus Open Charge Map with
   an optional free key. With power and connector types, no prices.
-- Two data sources to choose from: **TankPuls** (location and radius) or
+- Two data sources for Germany: **TankPuls** (location and radius) or
   **InfraNode** (city). Neither needs a registration or an API key.
-- Any combination of **Super E5**, **Super E10** and **Diesel**, for example
-  if you own several vehicles. Other types such as Super Plus, premium
-  diesel or LPG are not available, see the
-  [FAQ](#frequently-asked-questions).
+- **Seven more countries** from their official price registers: France,
+  Austria, Italy, Portugal, Spain, Croatia and Denmark, see
+  [Countries and data sources](#countries-and-data-sources).
+- Any combination of **Super E5**, **Super E10** and **Diesel** for Germany,
+  for example if you own several vehicles. The other countries add Super 95,
+  Super 98, premium diesel, HVO, LPG and E85 where their source lists them.
 - Per fuel type: cheapest price in the area with name, address and distance of
   the station, plus the average price.
 - Track **favourite stations**, each as its own device with prices and opening
@@ -69,18 +77,55 @@ works with the built-in map card.
   dialog in the dashboard card that switches between fuel types.
 - German and English user interface and documentation.
 
-## Important: Germany only
+## Countries and data sources
 
-Both data sources get their prices from the **Markttransparenzstelle für
-Kraftstoffe (MTS-K)** of the German Federal Cartel Office, delivered by
-Tankerkönig. The MTS-K only covers stations in Germany.
+**Germany** uses the TankPuls or InfraNode data sources. Both get their
+prices from the **Markttransparenzstelle für Kraftstoffe (MTS-K)** of the
+German Federal Cartel Office, delivered by Tankerkönig. The MTS-K only covers
+stations in Germany.
 
 - A location abroad (for example Vienna, Zurich, Paris) returns **no
-  stations**.
+  stations** with TankPuls or InfraNode. Use **Other European countries**
+  instead.
 - Locations near the border work, but only stations on the German side are
   listed.
 - InfraNode only knows German cities (84 large cities). A city like Vienna is
   rejected.
+
+**Other countries** come from their own official sources. None needs a
+registration, only Denmark has an optional key:
+
+| Country | Source | Fuel types | Notes |
+| --- | --- | --- | --- |
+| France | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, LPG, E85 | |
+| Austria | E-Control Spritpreisrechner | Super 95, Diesel | At most the 10 nearest stations per fuel, the service chooses the area |
+| Italy | MIMIT Osservaprezzi | Super 95, Diesel, Premium diesel, HVO, LPG | Daily file, so prices are not live. The self-service price is used |
+| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium diesel, LPG | |
+| Spain | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium diesel, LPG, E85 | Not tested against the live service yet |
+| Croatia | Ministry of Economy (mzoe-gor.hr) | Super 95, Diesel, LPG | Regulated prices. The lowest price counts when a station lists several variants |
+| Denmark | OK, Shell, OIL! (optional Go'on) | Super 95, Diesel, Premium diesel | Prices in DKK. See below |
+
+- **Set up:** choose **Other European countries**, the country and the
+  location, see [Fields for other countries](#fields-for-other-countries).
+- **Currency:** prices are shown in the unit of the country, as the source
+  gives them. Denmark uses DKK per litre, the others € per litre.
+- **Open status:** these sources do not say whether a station is open. A
+  station with a price counts as open, so the **Open** sensor is on whenever
+  the station has a price.
+- **No CNG:** it is priced per kilogram, not per litre, so it is left out.
+- **Denmark:** only OK, Shell and OIL! publish their prices with coordinates.
+  Q8, F24, Circle K and INGO do not, so their stations are missing. A free
+  Go'on key adds the Go'on stations (about 200). Request it by e-mail at
+  [goon.nu/faa-adgang-til-api](https://goon.nu/faa-adgang-til-api) and enter
+  it in the options of the entry.
+- **If a source fails:** the last data stays available for up to 6 hours, so
+  a short outage does not make the sensors unavailable. A Danish chain that
+  fails is skipped while the others keep working.
+
+**Not available:** Sweden, Norway and Finland have no official open price
+source, only prices reported by users without a clear license. Slovenia
+needs credentials from the ministry, and the United Kingdom needs an OAuth
+registration. They are not included.
 
 ## Data sources compared
 
@@ -124,7 +169,8 @@ Or do it by hand in the user interface:
 
 1. **Settings**, **Devices & services**, **Add integration**.
 2. Search for **TankeBilliger**.
-3. Choose the data source: **TankPuls** or **InfraNode**.
+3. Choose the data source: **TankPuls**, **InfraNode** or **Other European
+   countries**.
 4. Fill in the fields (see below) and submit.
 
 <!-- screenshot: images/config-flow-source.png (choose the data source) -->
@@ -154,6 +200,20 @@ an error you stay in the form and can correct your input.
 
 <!-- screenshot: images/config-flow-infranode.png (InfraNode form) -->
 
+### Fields for other countries
+
+First choose the country, then fill in:
+
+| Field | Meaning |
+| --- | --- |
+| Name | Title of the entry and name of the device. |
+| Location | Centre of the search. It must be in the chosen country. |
+| Search radius | Radius in kilometres (1 to 25). Austria chooses the area itself. |
+| Fuel types | Only the types the source of this country lists. |
+| Update interval | As for TankPuls. |
+
+If no station is found around the location, the form shows an error.
+
 ### Several vehicles with different fuels
 
 Select all needed types, for example **Super E10** and **Diesel**. The
@@ -180,13 +240,14 @@ the entry. You can change:
 | Option | Meaning |
 | --- | --- |
 | Fuel types | Add or remove types. |
-| Search radius | TankPuls only. |
+| Search radius | TankPuls and other countries. |
 | Update interval | Minutes between requests. |
 | Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
 | Tracker for the nearby search | Optional. A device tracker or person. Switches the [nearby search](#nearby-search-around-a-tracker) on. |
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
 | Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker, no key. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](#how-to-get-the-optional-api-key). |
+| Go'on API key | Denmark only, optional. Adds the Go'on stations, see [Countries and data sources](#countries-and-data-sources). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -565,7 +626,18 @@ Adjust the entity IDs to your installation.
 ## Frequently asked questions
 
 **Does the integration work abroad?**
-No, see [Germany only](#important-germany-only).
+Yes, in France, Austria, Italy, Portugal, Spain, Croatia and Denmark, see
+[Countries and data sources](#countries-and-data-sources). TankPuls and
+InfraNode only cover Germany.
+
+**Is there HVO diesel?**
+Only in Italy. The Italian file lists HVO, so it is offered as a fuel type
+there. No other country source lists it.
+
+**Do charging stations work abroad?**
+OpenStreetMap and Open Charge Map cover other countries as well. The register
+of the Bundesnetzagentur only covers Germany, and no country-specific
+register is added. Abroad this has not been tested yet.
 
 **How do I find stations while I am travelling?**
 Select your car or phone as tracker in the options, see
@@ -594,10 +666,11 @@ increase `charger_count` and the radius. Unreachable sources are named in the
 log as a warning, see [Troubleshooting](#troubleshooting).
 
 **Can I see Super Plus, premium diesel, LPG or CNG?**
-No. By law, stations only report Super E5, Super E10 and Diesel to the MTS-K,
-so all data sources used here contain only these three types. There is no
-free, uniform source for the other fuels. Premium prices are only on the
-websites and apps of the brands.
+In Germany no. By law, stations only report Super E5, Super E10 and Diesel to
+the MTS-K, so TankPuls and InfraNode contain only these three types. The
+sources of the other countries add Super 98, premium diesel, LPG, E85 and (in
+Italy) HVO where they list them. CNG is not offered anywhere, because it is
+priced per kilogram.
 
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a
@@ -623,6 +696,7 @@ here.
 | "Rate limit reached" | Too many requests from your IP address. Increase the interval. |
 | "Unknown city" | The city is not available at InfraNode. Pick one from the list or use TankPuls. |
 | Sensor "Cheapest" is unknown | No open station in the area reports a price for the type. Increase the radius. |
+| "No stations found around this location in the chosen country." | The chosen country has no station with a price around the location. Check that the location is in that country or increase the radius. |
 | Tracked station unavailable | The station reports no price for the type, or with InfraNode it is not in the city list. |
 | The list of stations is empty | The entry is not loaded yet. Wait a few seconds and open the options again. |
 | "Open Charge Map rejected the API key" | Check that you copied the whole key from [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications). Register a new application there if needed. |
@@ -656,6 +730,13 @@ logger:
   no automated permanent retrieval in the background and no permanent storage
   of the prices". Regular updates in Home Assistant strictly speaking do not
   fit this. Use InfraNode with a long interval or prefer TankPuls.
+- **Other countries:** The prices come from the services named in
+  [Countries and data sources](#countries-and-data-sources). France uses the
+  Licence Ouverte 2.0 and Italy the IODL 2.0. The source is named in the
+  sensor attributes and the card. For the other countries the terms of the
+  respective service apply. The integration only requests the data in the
+  update interval you set. In Denmark the prices are those the chains must
+  publish by law, plus Go'on if you enter a key.
 - **Charging stations (optional):** Only used when you switch them on.
   OpenStreetMap data is licensed under the ODbL, the register of the
   Bundesnetzagentur under CC BY 4.0 (delivered by InfraNode). Open Charge Map
@@ -676,11 +757,14 @@ tested on its own.
 ```powershell
 python -m venv $env:TEMP\tankebilliger-venv
 & $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pip install aiohttp pytest
-& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests/test_api.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests
 & $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_live.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_countries.py FR AT
 ```
 
-`smoke_live.py` calls the real services and prints sample data. The card can be
+`smoke_live.py` calls the real services and prints sample data.
+`smoke_countries.py` does the same for the country sources, optionally for
+selected country codes. The card can be
 previewed offline with `tests/card-preview.html` (serve the folder with
 `python -m http.server` and open the page, `?lang=de` switches the language).
 

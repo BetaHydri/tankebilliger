@@ -14,8 +14,31 @@ from typing import Any
 
 import aiohttp
 
-FUELS = ("e5", "e10", "diesel")
-FUEL_LABELS = {"e5": "Super E5", "e10": "Super E10", "diesel": "Diesel"}
+# Fuels the German sources (MTS-K) report.
+DE_FUELS = ("e5", "e10", "diesel")
+# All fuel keys; other countries add the ones their official feeds list.
+FUELS = (
+    "e5",
+    "e10",
+    "petrol95",
+    "petrol98",
+    "diesel",
+    "diesel_premium",
+    "hvo",
+    "lpg",
+    "e85",
+)
+FUEL_LABELS = {
+    "e5": "Super E5",
+    "e10": "Super E10",
+    "petrol95": "Super 95",
+    "petrol98": "Super 98",
+    "diesel": "Diesel",
+    "diesel_premium": "Premium diesel",
+    "hvo": "HVO",
+    "lpg": "LPG",
+    "e85": "E85",
+}
 
 TANKPULS_URL = "https://api.tankpuls.de"
 INFRANODE_URL = "https://infranode.dev/api/v1"
@@ -244,18 +267,20 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371.0088 * math.asin(math.sqrt(a))
 
 
-async def _get_json(
+async def _fetch(
     session: aiohttp.ClientSession,
     url: str,
-    params: dict[str, str] | None = None,
-    headers: dict[str, str] | None = None,
+    params: dict[str, str] | None,
+    headers: dict[str, str] | None,
+    timeout: aiohttp.ClientTimeout,
+    as_text: bool,
 ) -> Any:
     try:
         async with session.get(
             url,
             params=params,
             headers={**HEADERS, **(headers or {})},
-            timeout=REQUEST_TIMEOUT,
+            timeout=timeout,
         ) as resp:
             if resp.status in (401, 403):
                 raise TankAuthError(url)
@@ -264,11 +289,33 @@ async def _get_json(
             if resp.status == 429:
                 raise TankRateLimitError(url)
             resp.raise_for_status()
+            if as_text:
+                return await resp.text(encoding="utf-8", errors="replace")
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, TimeoutError) as err:
         raise TankConnectionError(str(err)) from err
     except ValueError as err:
-        raise TankDataError(f"Invalid JSON from {url}") from err
+        raise TankDataError(f"Invalid response from {url}") from err
+
+
+async def _get_json(
+    session: aiohttp.ClientSession,
+    url: str,
+    params: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: aiohttp.ClientTimeout = REQUEST_TIMEOUT,
+) -> Any:
+    return await _fetch(session, url, params, headers, timeout, as_text=False)
+
+
+async def _get_text(
+    session: aiohttp.ClientSession,
+    url: str,
+    params: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+    timeout: aiohttp.ClientTimeout = REQUEST_TIMEOUT,
+) -> str:
+    return await _fetch(session, url, params, headers, timeout, as_text=True)
 
 
 class TankPulsClient:
@@ -372,7 +419,7 @@ class TankPulsClient:
         station.in_area = False
         for item in prices.get("items", []):
             fuel, cents = item.get("fuel"), item.get("priceCents")
-            if fuel in FUELS and cents:
+            if fuel in DE_FUELS and cents:
                 station.prices[fuel] = cents / 1000
                 station.price_since[fuel] = normalize_ts(item.get("validFrom"))
         if station.lat is not None and station.lon is not None:
@@ -432,7 +479,7 @@ class InfraNodeClient:
         self._slug = city_slug
 
     async def async_validate(self) -> None:
-        await self.async_fetch(FUELS, [])
+        await self.async_fetch(DE_FUELS, [])
 
     async def async_fetch(
         self, fuels: Collection[str], tracked: Collection[str]
@@ -488,7 +535,7 @@ def parse_infranode(body: dict[str, Any]) -> TankData:
             is_open=bool(raw.get("is_open")),
             distance_km=raw.get("distance_km", raw.get("dist_km")),
         )
-        for fuel in FUELS:
+        for fuel in DE_FUELS:
             if raw.get(fuel) is not None:
                 station.prices[fuel] = float(raw[fuel])
                 station.price_since[fuel] = since

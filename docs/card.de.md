@@ -364,8 +364,13 @@ sie installiert ist, sonst die Google-Maps-Webseite.
   AC (wie die Kraftstoff-Buttons).
 - Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
   Englisch).
-- Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,
-  CC BY 4.0) ist immer sichtbar, da die Lizenz sie verlangt.
+- Die Quellenzeile mit der Lizenz der Preisdaten ist immer sichtbar, da die
+  Lizenzen sie verlangen. Sie stammt aus der Attribution der Sensoren, zum
+  Beispiel MTS-K über Tankerkönig (CC BY 4.0) in Deutschland oder das
+  französische Preisregister in Frankreich.
+- Preise nutzen die Einheit des Sensors. In den anderen Ländern ist das
+  €/L, in Dänemark DKK/L. Ein Preis ab 10 wird mit zwei Nachkommastellen
+  gezeigt, und Trend und Durchschnitt nutzen Øre statt Cent.
 
 ## Fehlerbehebung
 

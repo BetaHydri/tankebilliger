@@ -7,9 +7,25 @@ from .api import FUEL_LABELS, FUELS
 FUEL_COLORS = {
     "e5": ("#e53935", "#ffffff"),
     "e10": ("#43a047", "#ffffff"),
+    "petrol95": ("#00897b", "#ffffff"),
+    "petrol98": ("#8e24aa", "#ffffff"),
     "diesel": ("#fdd835", "#1f1f1f"),
+    "diesel_premium": ("#6d4c41", "#ffffff"),
+    "hvo": ("#2e7d32", "#ffffff"),
+    "lpg": ("#546e7a", "#ffffff"),
+    "e85": ("#7cb342", "#1f1f1f"),
 }
-_SHORT = {"e5": "E5", "e10": "E10", "diesel": "Diesel"}
+_SHORT = {
+    "e5": "E5",
+    "e10": "E10",
+    "petrol95": "95",
+    "petrol98": "98",
+    "diesel": "Diesel",
+    "diesel_premium": "Diesel+",
+    "hvo": "HVO",
+    "lpg": "LPG",
+    "e85": "E85",
+}
 
 
 def render_charger_marker(kw: int) -> str:
@@ -41,6 +57,12 @@ def render_marker(fuel: str, thousandths: int) -> str:
     fill, text = FUEL_COLORS[fuel]
     euros, rest = divmod(int(thousandths), 1000)
     cents, tenth = divmod(rest, 10)
+    # Prices of 10 or more (Danish kroner) are quoted to two decimals.
+    sup = (
+        ""
+        if euros >= 10
+        else f'<tspan font-size="17" dy="-10">{tenth}</tspan>'
+    )
     font = "Arial,Helvetica,sans-serif"
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
@@ -50,6 +72,6 @@ def render_marker(fuel: str, thousandths: int) -> str:
         f'font-size="17" font-weight="700" fill="{text}" fill-opacity="0.85">{_SHORT[fuel]}</text>'
         f'<text x="48" y="67" text-anchor="middle" font-family="{font}" '
         f'font-size="28" font-weight="700" fill="{text}">{euros},{cents:02d}'
-        f'<tspan font-size="17" dy="-10">{tenth}</tspan></text>'
+        f"{sup}</text>"
         "</svg>"
     )

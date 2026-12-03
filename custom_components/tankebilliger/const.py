@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from .api import FUEL_LABELS, FUELS
+from .api import DE_FUELS, FUEL_LABELS, FUELS
 
 DOMAIN = "tankebilliger"
 
 CONF_PROVIDER = "provider"
 PROVIDER_TANKPULS = "tankpuls"
 PROVIDER_INFRANODE = "infranode"
+PROVIDER_COUNTRY = "country"
 
 CONF_LOCATION = "location"
 CONF_CITY = "city"
+CONF_COUNTRY = "country"
 CONF_RADIUS = "radius"
 CONF_FUELS = "fuels"
 CONF_STATIONS = "stations"
@@ -21,6 +23,7 @@ CONF_NEARBY_TRACKER = "nearby_tracker"
 CONF_NEARBY_RADIUS = "nearby_radius"
 CONF_SHOW_CHARGERS = "show_chargers"
 CONF_OCM_KEY = "ocm_api_key"
+CONF_API_KEY = "api_key"
 
 DEFAULT_RADIUS = 5.0
 MAX_RADIUS = 25.0
@@ -43,7 +46,7 @@ CARD_FILE = "tankebilliger-card.js"
 MARKER_URL = "/api/tankebilliger/marker"
 CHARGER_MARKER_URL = "/api/tankebilliger/charger"
 
-__all__ = ["FUELS", "FUEL_LABELS"]
+__all__ = ["DE_FUELS", "FUELS", "FUEL_LABELS"]
 
 
 def station_device_id(entry_id: str, station_id: str) -> str:

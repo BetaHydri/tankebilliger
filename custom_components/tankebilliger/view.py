@@ -12,7 +12,7 @@ from .api import FUELS
 from .const import CHARGER_MARKER_URL, MARKER_URL
 from .marker import render_charger_marker, render_marker
 
-_THOUSANDTHS = re.compile(r"\d{3,4}")
+_THOUSANDTHS = re.compile(r"\d{3,5}")
 _KILOWATTS = re.compile(r"\d{1,4}")
 _CACHE = {"Cache-Control": "public, max-age=31536000, immutable"}
 

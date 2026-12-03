@@ -5,12 +5,19 @@
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BetaHydri&repository=tankebilliger&category=integration)
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tankebilliger)
 
-Aktuelle Spritpreise (E5, E10, Diesel) für Deutschland direkt in Home
-Assistant. Die Integration zeigt dir die günstigste Tankstelle in deiner
-Umgebung, den Durchschnittspreis und die Preise ausgewählter Tankstellen.
+Aktuelle Spritpreise für Deutschland und sieben weitere europäische Länder
+direkt in Home Assistant. Die Integration zeigt dir die günstigste Tankstelle
+in deiner Umgebung, den Durchschnittspreis und die Preise ausgewählter
+Tankstellen.
 Du kannst mehrere Kraftstoffarten gleichzeitig beobachten, zum Beispiel wenn
 du mehrere Fahrzeuge hast. Eine fertige Dashboard-Karte ist enthalten, und die
 Preise lassen sich auch auf der eingebauten Karte anzeigen.
+
+> **Neu: Frankreich, Österreich, Italien, Portugal, Spanien, Kroatien und
+> Dänemark.** Wähle beim Hinzufügen **Andere europäische Länder**. Die Preise
+> stammen aus den amtlichen Preisregistern dieser Länder, ohne Key. Italien
+> führt auch HVO-Diesel. Siehe
+> [Länder und Datenquellen](#länder-und-datenquellen).
 
 > **Neu: Umkreissuche rund um dein Auto oder Handy.** Wähle einen
 > Device-Tracker oder eine Person und einen Umkreis. Die Integration sucht
@@ -32,7 +39,7 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 ## Inhaltsverzeichnis
 
 - [Funktionen](#funktionen)
-- [Wichtig: Nur Deutschland](#wichtig-nur-deutschland)
+- [Länder und Datenquellen](#länder-und-datenquellen)
 - [Datenquellen im Vergleich](#datenquellen-im-vergleich)
 - [Installation](#installation)
 - [Einrichtung](#einrichtung)
@@ -57,11 +64,14 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - **Optional: Ladestationen für Elektroautos** rund um den Tracker von
   OpenStreetMap und der Bundesnetzagentur (ohne Key), dazu Open Charge Map mit
   optionalem kostenlosem Key. Mit Leistung und Steckertypen, ohne Preise.
-- Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
+- Zwei Datenquellen für Deutschland: **TankPuls** (Standort und Radius) oder
   **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
-- Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
-  Andere Sorten wie Super Plus, Premium-Diesel oder Autogas gibt es nicht,
-  siehe [Häufige Fragen](#häufige-fragen).
+- **Sieben weitere Länder** aus ihren amtlichen Preisregistern: Frankreich,
+  Österreich, Italien, Portugal, Spanien, Kroatien und Dänemark, siehe
+  [Länder und Datenquellen](#länder-und-datenquellen).
+- Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel** für
+  Deutschland. Die anderen Länder ergänzen Super 95, Super 98,
+  Premium-Diesel, HVO, Autogas und E85, soweit ihre Quelle sie führt.
 - Pro Kraftstoff: günstigster Preis im Gebiet mit Name, Adresse und
   Entfernung der Tankstelle sowie der Durchschnittspreis.
 - Einzelne Lieblingstankstellen beobachten, jeweils mit Preisen und
@@ -74,18 +84,57 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
   Kraftstoffarten umschaltet.
 - Deutsche und englische Oberfläche und Dokumentation.
 
-## Wichtig: Nur Deutschland
+## Länder und Datenquellen
 
-Beide Datenquellen beziehen ihre Preise von der **Markttransparenzstelle für
-Kraftstoffe (MTS-K)** des Bundeskartellamts, geliefert über Tankerkönig. Die
-MTS-K erfasst ausschließlich Tankstellen in Deutschland.
+**Deutschland** nutzt die Datenquellen TankPuls und InfraNode. Beide beziehen
+ihre Preise von der **Markttransparenzstelle für Kraftstoffe (MTS-K)** des
+Bundeskartellamts, geliefert über Tankerkönig. Die MTS-K erfasst
+ausschließlich Tankstellen in Deutschland.
 
-- Ein Standort im Ausland (zum Beispiel Wien, Zürich, Paris) liefert **keine
-  Tankstellen**.
+- Ein Standort im Ausland (zum Beispiel Wien, Zürich, Paris) liefert bei
+  TankPuls und InfraNode **keine Tankstellen**. Nimm dafür **Andere
+  europäische Länder**.
 - Grenznahe Standorte funktionieren, zeigen aber nur die Tankstellen auf
   deutscher Seite.
 - InfraNode kennt nur deutsche Städte (84 Großstädte). Eine Stadt wie Wien
   wird abgelehnt.
+
+**Andere Länder** nutzen ihre eigenen amtlichen Quellen. Keine braucht eine
+Registrierung, nur Dänemark hat einen optionalen Key:
+
+| Land | Quelle | Kraftstoffarten | Hinweise |
+| --- | --- | --- | --- |
+| Frankreich | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, Autogas, E85 | |
+| Österreich | E-Control Spritpreisrechner | Super 95, Diesel | Höchstens die 10 nächsten Tankstellen je Sorte, den Umkreis wählt der Dienst |
+| Italien | MIMIT Osservaprezzi | Super 95, Diesel, Premium-Diesel, HVO, Autogas | Tägliche Datei, die Preise sind also nicht live. Es gilt der Preis für Selbstbedienung |
+| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium-Diesel, Autogas | |
+| Spanien | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium-Diesel, Autogas, E85 | Noch nicht gegen den Live-Dienst getestet |
+| Kroatien | Wirtschaftsministerium (mzoe-gor.hr) | Super 95, Diesel, Autogas | Regulierte Preise. Bei mehreren Varianten einer Tankstelle gilt der niedrigste Preis |
+| Dänemark | OK, Shell, OIL! (optional Go'on) | Super 95, Diesel, Premium-Diesel | Preise in DKK. Siehe unten |
+
+- **Einrichten:** Wähle **Andere europäische Länder**, das Land und den
+  Standort, siehe [Felder bei anderen Ländern](#felder-bei-anderen-ländern).
+- **Währung:** Die Preise erscheinen in der Einheit des Landes, so wie die
+  Quelle sie liefert. Dänemark nutzt DKK pro Liter, die anderen € pro Liter.
+- **Öffnungsstatus:** Diese Quellen sagen nicht, ob eine Tankstelle geöffnet
+  ist. Eine Tankstelle mit Preis gilt als geöffnet, der Sensor **Geöffnet** ist
+  also an, solange die Tankstelle einen Preis hat.
+- **Kein Erdgas:** Es wird pro Kilogramm statt pro Liter bepreist und fehlt
+  deshalb.
+- **Dänemark:** Nur OK, Shell und OIL! veröffentlichen ihre Preise mit
+  Koordinaten. Q8, F24, Circle K und INGO tun das nicht, ihre Tankstellen
+  fehlen daher. Ein kostenloser Go'on-Key ergänzt die Go'on-Tankstellen
+  (etwa 200). Du fragst ihn per E-Mail an unter
+  [goon.nu/faa-adgang-til-api](https://goon.nu/faa-adgang-til-api) und trägst
+  ihn in den Optionen des Eintrags ein.
+- **Wenn eine Quelle ausfällt:** Die letzten Daten bleiben bis zu 6 Stunden
+  erhalten, ein kurzer Ausfall macht die Sensoren also nicht unverfügbar. Eine
+  ausfallende dänische Kette wird übersprungen, die anderen laufen weiter.
+
+**Nicht verfügbar:** Für Schweden, Norwegen und Finnland gibt es keine
+amtliche offene Preisquelle, nur von Nutzern gemeldete Preise ohne klare
+Lizenz. Slowenien verlangt Zugangsdaten vom Ministerium, und das Vereinigte
+Königreich eine OAuth-Registrierung. Sie sind nicht enthalten.
 
 ## Datenquellen im Vergleich
 
@@ -129,7 +178,8 @@ Oder manuell in der Oberfläche:
 
 1. **Einstellungen**, **Geräte & Dienste**, **Integration hinzufügen**.
 2. Nach **TankeBilliger** suchen.
-3. Datenquelle wählen: **TankPuls** oder **InfraNode**.
+3. Datenquelle wählen: **TankPuls**, **InfraNode** oder **Andere europäische
+   Länder**.
 4. Die Felder ausfüllen (siehe unten) und absenden.
 
 <!-- screenshot: images/config-flow-source.png (Auswahl der Datenquelle) -->
@@ -159,6 +209,20 @@ einem Fehler bleibst du im Formular und kannst die Eingaben anpassen.
 
 <!-- screenshot: images/config-flow-infranode.png (Formular InfraNode) -->
 
+### Felder bei anderen Ländern
+
+Wähle zuerst das Land und fülle dann aus:
+
+| Feld | Bedeutung |
+| --- | --- |
+| Name | Titel des Eintrags und Name des Geräts. |
+| Standort | Mittelpunkt der Suche. Er muss im gewählten Land liegen. |
+| Suchradius | Umkreis in Kilometern (1 bis 25). Österreich wählt den Umkreis selbst. |
+| Kraftstoffarten | Nur die Sorten, die die Quelle dieses Landes führt. |
+| Aktualisierungsintervall | Wie bei TankPuls. |
+
+Findet sich um den Standort keine Tankstelle, zeigt das Formular einen Fehler.
+
 ### Mehrere Fahrzeuge mit unterschiedlichem Kraftstoff
 
 Wähle einfach alle benötigten Sorten an, zum Beispiel **Super E10** und
@@ -187,13 +251,14 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Option | Bedeutung |
 | --- | --- |
 | Kraftstoffarten | Sorten hinzufügen oder entfernen. |
-| Suchradius | Nur bei TankPuls. |
+| Suchradius | Bei TankPuls und anderen Ländern. |
 | Aktualisierungsintervall | Abstand der Abfragen in Minuten. |
 | Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
 | Tracker für die Umkreissuche | Optional. Ein Device-Tracker oder eine Person. Schaltet die [Umkreissuche](#umkreissuche-rund-um-einen-tracker) ein. |
 | Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
 | Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker, keinen Key. |
 | Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key). |
+| Go'on-API-Key | Nur Dänemark, optional. Ergänzt die Go'on-Tankstellen, siehe [Länder und Datenquellen](#länder-und-datenquellen). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -596,7 +661,18 @@ Passe die Entitäts-IDs an deine Installation an.
 ## Häufige Fragen
 
 **Funktioniert die Integration im Ausland?**
-Nein, siehe [Nur Deutschland](#wichtig-nur-deutschland).
+Ja, in Frankreich, Österreich, Italien, Portugal, Spanien, Kroatien und
+Dänemark, siehe [Länder und Datenquellen](#länder-und-datenquellen). TankPuls
+und InfraNode decken nur Deutschland ab.
+
+**Gibt es HVO-Diesel?**
+Nur in Italien. Die italienische Datei führt HVO, deshalb wird es dort als
+Kraftstoffart angeboten. Keine andere Länderquelle führt es.
+
+**Funktionieren Ladestationen im Ausland?**
+OpenStreetMap und Open Charge Map decken auch andere Länder ab. Das Register
+der Bundesnetzagentur gilt nur für Deutschland, ein länderspezifisches
+Register ist nicht ergänzt. Im Ausland ist das noch nicht getestet.
 
 **Wie finde ich Tankstellen, während ich unterwegs bin?**
 Wähle in den Optionen dein Auto oder Handy als Tracker, siehe
@@ -627,10 +703,11 @@ erhöhe `charger_count` und den Umkreis. Nicht erreichbare Quellen stehen als
 Warnung im Log, siehe [Fehlerbehebung](#fehlerbehebung).
 
 **Kann ich Super Plus, Premium-Diesel, Autogas oder Erdgas sehen?**
-Nein. Die Tankstellen melden gesetzlich nur Super E5, Super E10 und Diesel an
-die MTS-K, deshalb enthalten alle genutzten Datenquellen nur diese drei
-Sorten. Für die anderen Kraftstoffe gibt es keine freie, einheitliche Quelle.
-Premium-Preise stehen nur auf den Webseiten und in den Apps der Marken.
+In Deutschland nein. Die Tankstellen melden gesetzlich nur Super E5, Super E10
+und Diesel an die MTS-K, deshalb enthalten TankPuls und InfraNode nur diese
+drei Sorten. Die Quellen der anderen Länder ergänzen Super 98, Premium-Diesel,
+Autogas, E85 und (in Italien) HVO, soweit sie diese führen. Erdgas gibt es
+nirgends, weil es pro Kilogramm bepreist wird.
 
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
@@ -657,6 +734,7 @@ Registrierung.
 | "Anfragelimit erreicht" | Zu viele Abfragen von deiner IP-Adresse. Intervall erhöhen, mehrere Einträge mit gleicher Quelle sparsam einsetzen. |
 | "Unbekannte Stadt" | Die Stadt ist bei InfraNode nicht vorhanden. Aus der Liste wählen oder TankPuls nutzen. |
 | Sensor "Günstigster" ist unbekannt | Im Gebiet gibt es keine geöffnete Tankstelle mit Preis für die Sorte. Radius vergrößern. |
+| "Im gewählten Land wurden um diesen Standort keine Tankstellen gefunden." | Im gewählten Land gibt es um den Standort keine Tankstelle mit Preis. Prüfe, ob der Standort in diesem Land liegt, oder vergrößere den Radius. |
 | Beobachtete Tankstelle nicht verfügbar | Die Tankstelle meldet für die Sorte keinen Preis, oder sie liegt bei InfraNode nicht in der Stadtliste. |
 | Die Auswahl der Tankstellen ist leer | Der Eintrag ist noch nicht geladen. Einige Sekunden warten und die Optionen erneut öffnen. |
 | "Open Charge Map hat den API-Key abgelehnt" | Prüfe, ob du den ganzen Key von [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications) kopiert hast. Registriere dort bei Bedarf eine neue Anwendung. |
@@ -690,6 +768,13 @@ logger:
   dauerhafte Speicherung der Preise". Eine regelmäßige Aktualisierung in
   Home Assistant lässt sich damit streng genommen nicht vereinbaren. Nutze
   InfraNode daher mit einem langen Intervall oder bevorzuge TankPuls.
+- **Andere Länder:** Die Preise stammen von den Diensten in
+  [Länder und Datenquellen](#länder-und-datenquellen). Frankreich nutzt die
+  Licence Ouverte 2.0, Italien die IODL 2.0. Die Quelle wird in den Attributen
+  der Sensoren und auf der Karte genannt. Für die übrigen Länder gelten die
+  Bedingungen des jeweiligen Dienstes. Die Integration ruft die Daten nur im
+  eingestellten Intervall ab. In Dänemark sind es die Preise, die die Ketten
+  gesetzlich veröffentlichen müssen, plus Go'on, wenn du einen Key einträgst.
 - **Ladestationen (optional):** Nur genutzt, wenn du sie einschaltest.
   OpenStreetMap-Daten stehen unter der ODbL, das Register der
   Bundesnetzagentur unter CC BY 4.0 (geliefert von InfraNode). Open Charge Map
@@ -710,11 +795,14 @@ ab und kann eigenständig getestet werden.
 ```powershell
 python -m venv $env:TEMP\tankebilliger-venv
 & $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pip install aiohttp pytest
-& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests/test_api.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests
 & $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_live.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_countries.py FR AT
 ```
 
-`smoke_live.py` ruft die echten Dienste auf und gibt Beispieldaten aus. Die
+`smoke_live.py` ruft die echten Dienste auf und gibt Beispieldaten aus.
+`smoke_countries.py` tut das für die Länderquellen, auf Wunsch für einzelne
+Ländercodes. Die
 Karte lässt sich offline mit `tests/card-preview.html` ansehen (Ordner mit
 `python -m http.server` bereitstellen und die Seite öffnen, `?lang=de` wechselt
 die Sprache).

@@ -351,8 +351,13 @@ otherwise the Google Maps website.
   filter the markers: AC + DC, DC or AC (like the fuel buttons).
 - The card follows the language of your Home Assistant profile (German or
   English).
-- The source line with the license of the price data (MTS-K via Tankerkönig,
-  CC BY 4.0) is always shown, because the license requires it.
+- The source line with the license of the price data is always shown,
+  because the licenses require it. It comes from the attribution of the
+  sensors, for example MTS-K via Tankerkönig (CC BY 4.0) in Germany or the
+  French price register in France.
+- Prices use the unit of the sensor. For other countries the unit is
+  €/L, in Denmark DKK/L. A price of 10 or more is shown with two decimals
+  and the trend and average use øre instead of cent.
 
 ## Troubleshooting
 

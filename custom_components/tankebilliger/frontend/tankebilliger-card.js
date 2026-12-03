@@ -11,8 +11,18 @@ const REPO_URL = "https://github.com/BetaHydri/tankebilliger";
 const FUELS = {
   e5: { short: "E5", label: "Super E5", color: "#e53935", text: "#ffffff" },
   e10: { short: "E10", label: "Super E10", color: "#43a047", text: "#ffffff" },
+  petrol95: { short: "95", label: "Super 95", color: "#00897b", text: "#ffffff" },
+  petrol98: { short: "98", label: "Super 98", color: "#8e24aa", text: "#ffffff" },
   diesel: { short: "Diesel", label: "Diesel", color: "#fdd835", text: "#1f1f1f" },
+  diesel_premium: { short: "Diesel+", label: "Premium diesel", color: "#6d4c41", text: "#ffffff" },
+  hvo: { short: "HVO", label: "HVO", color: "#2e7d32", text: "#ffffff" },
+  lpg: { short: "LPG", label: "LPG", color: "#546e7a", text: "#ffffff" },
+  e85: { short: "E85", label: "E85", color: "#7cb342", text: "#1f1f1f" },
 };
+
+// Unit of the price sensors (e.g. "€/L" or "DKK/L"), taken from the first sensor the card shows.
+let priceUnit = "€/L";
+const minorUnit = () => (priceUnit.startsWith("DKK") ? "øre" : "ct");
 
 const STRINGS = {
   en: {
@@ -173,13 +183,17 @@ function priceParts(value, decimal) {
   const thousandths = Math.round(Number(value) * 1000);
   const euros = Math.floor(thousandths / 1000);
   const cents = String(Math.floor((thousandths % 1000) / 10)).padStart(2, "0");
-  return { main: `${euros}${decimal}${cents}`, sup: String(thousandths % 10) };
+  return {
+    main: `${euros}${decimal}${cents}`,
+    // Prices of 10 or more (Danish kroner) have two decimals, no superscript.
+    sup: euros >= 10 ? "" : String(thousandths % 10),
+  };
 }
 
 function renderPrice(value, decimal, unit = true) {
   const { main, sup } = priceParts(value, decimal);
   return `<span class="price-main">${main}</span><sup>${sup}</sup>${
-    unit ? '<span class="unit">€/L</span>' : ""
+    unit ? `<span class="unit">${esc(priceUnit)}</span>` : ""
   }`;
 }
 
@@ -297,6 +311,7 @@ class TankeBilligerCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    this._detectUnit();
     if (this._mapCard) this._mapCard.hass = hass;
     this._checkTrend();
     this._render();
@@ -305,6 +320,18 @@ class TankeBilligerCard extends HTMLElement {
   disconnectedCallback() {
     clearTimeout(this._trendTimer);
     this._closeMap();
+  }
+
+  _detectUnit() {
+    const cfg = this._config;
+    if (!cfg) return;
+    for (const id of [...cfg.entities, ...cfg.stations, ...cfg.nearby]) {
+      const unit = this._hass.states[id]?.attributes.unit_of_measurement;
+      if (unit) {
+        priceUnit = unit;
+        return;
+      }
+    }
   }
 
   getCardSize() {
@@ -445,10 +472,10 @@ class TankeBilligerCard extends HTMLElement {
     const up = tr.dir === "up";
     const diff = Math.abs(tr.cur - tr.prev) * 100;
     const when = typeof tr.time === "number" ? this._time(new Date(tr.time * 1000).toISOString()) : "";
-    const title = `${up ? "+" : "−"}${this._number(diff, 1)} ct · ${t.wasPrice} ${this._number(
+    const title = `${up ? "+" : "−"}${this._number(diff, 1)} ${minorUnit()} · ${t.wasPrice} ${this._number(
       tr.prev,
       3
-    )} €/L${when ? ` · ${t.changedAt} ${when}` : ""}`;
+    )} ${priceUnit}${when ? ` · ${t.changedAt} ${when}` : ""}`;
     return `<span class="trend ${up ? "up" : "down"}" title="${esc(title)}">${up ? "▲" : "▼"}</span>`;
   }
 
@@ -998,10 +1025,10 @@ class TankeBilligerCard extends HTMLElement {
     if (this._config.show_average && a.average != null) {
       const diff = (Number(a.average) - price) * 100;
       if (diff >= 0.05) {
-        chips.push(`<span class="chip good">−${this._number(diff, 1)} ct ${esc(t.cheaperThanAvg)}</span>`);
+        chips.push(`<span class="chip good">−${this._number(diff, 1)} ${minorUnit()} ${esc(t.cheaperThanAvg)}</span>`);
       }
       chips.push(
-        `<span class="chip">Ø ${renderPrice(a.average, this._decimal, false)} €/L</span>`
+        `<span class="chip">Ø ${renderPrice(a.average, this._decimal, false)} ${esc(priceUnit)}</span>`
       );
     }
     if (a.stations != null) {

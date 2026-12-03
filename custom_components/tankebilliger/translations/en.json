@@ -6,7 +6,8 @@
         "description": "Choose the data source for fuel prices.",
         "menu_options": {
           "tankpuls": "TankPuls (location and radius)",
-          "infranode": "InfraNode (city)"
+          "infranode": "InfraNode (city)",
+          "country": "Other European countries (official sources)"
         }
       },
       "tankpuls": {
@@ -33,13 +34,35 @@
         "data_description": {
           "fuels": "Select one or more fuel types, e.g. for several vehicles."
         }
+      },
+      "country": {
+        "title": "Country",
+        "description": "Prices come from the official price register or the legally required price interfaces of the chosen country.",
+        "data": {
+          "country": "Country"
+        }
+      },
+      "country_search": {
+        "title": "Search area",
+        "data": {
+          "name": "Name",
+          "location": "Location",
+          "radius": "Search radius",
+          "fuels": "Fuel types",
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "location": "Centre of the search. It must be in the chosen country.",
+          "fuels": "Only the fuel types this country's source lists are offered."
+        }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the service.",
       "rate_limited": "Rate limit reached, please try again later.",
       "unknown_city": "Unknown city.",
-      "no_fuel": "Select at least one fuel type."
+      "no_fuel": "Select at least one fuel type.",
+      "no_stations": "No stations found around this location in the chosen country."
     },
     "abort": {
       "already_configured": "This location or city is already configured.",
@@ -60,6 +83,7 @@
           "nearby_radius": "Nearby search radius",
           "show_chargers": "Show charging stations",
           "ocm_api_key": "Open Charge Map API key",
+          "api_key": "Go'on API key",
           "stations": "Tracked stations"
         },
         "data_description": {
@@ -67,6 +91,7 @@
           "nearby_tracker": "Optional. A device tracker or person, e.g. your car or phone. The cheapest stations within the nearby radius around it are searched dynamically and follow the tracker.",
           "nearby_radius": "Radius around the tracker in km. Only used when a tracker is selected.",
           "show_chargers": "Optional. Shows electric vehicle charging stations around the tracker, without prices. Needs a tracker. Data from OpenStreetMap, no key needed.",
+          "api_key": "Optional, Denmark only. Adds the Go'on stations (about 200) to OK, Shell and OIL!. The key is free; request it by e-mail at goon.nu/faa-adgang-til-api.",
           "ocm_api_key": "Optional. Adds Open Charge Map to OpenStreetMap. Free key: sign in at openchargemap.org/profile/applications, click Register an Application under My API Keys, then copy the API key here.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
@@ -75,6 +100,7 @@
     "error": {
       "no_fuel": "Select at least one fuel type.",
       "tracker_required": "Select a tracker for the nearby search to show charging stations.",
+      "invalid_api_key": "Go'on rejected the API key.",
       "invalid_ocm_key": "Open Charge Map rejected the API key.",
       "cannot_connect": "Failed to connect to the service.",
       "rate_limited": "Rate limit reached, please try again later."
@@ -85,7 +111,24 @@
       "options": {
         "e5": "Super E5",
         "e10": "Super E10",
-        "diesel": "Diesel"
+        "petrol95": "Super 95",
+        "petrol98": "Super 98",
+        "diesel": "Diesel",
+        "diesel_premium": "Premium diesel",
+        "hvo": "HVO",
+        "lpg": "LPG",
+        "e85": "E85"
+      }
+    },
+    "country": {
+      "options": {
+        "AT": "Austria",
+        "DK": "Denmark",
+        "ES": "Spain",
+        "FR": "France",
+        "HR": "Croatia",
+        "IT": "Italy",
+        "PT": "Portugal"
       }
     }
   },

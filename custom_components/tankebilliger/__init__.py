@@ -1,4 +1,4 @@
-"""TankeBilliger: German fuel prices from TankPuls or InfraNode."""
+"""TankeBilliger: fuel prices for Germany and other European countries."""
 
 from __future__ import annotations
 
@@ -17,15 +17,19 @@ from .api import InfraNodeClient, TankPulsClient
 from .const import (
     CARD_FILE,
     CARD_URL_PATH,
+    CONF_API_KEY,
     CONF_CITY,
+    CONF_COUNTRY,
     CONF_PROVIDER,
     CONF_RADIUS,
     DEFAULT_RADIUS,
     DOMAIN,
+    PROVIDER_COUNTRY,
     PROVIDER_TANKPULS,
     station_device_id,
 )
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
+from .countries import create_country_client
 from .view import ChargerMarkerView, MarkerView
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.GEO_LOCATION]
@@ -56,6 +60,15 @@ async def async_setup_entry(
             entry.data[CONF_LATITUDE],
             entry.data[CONF_LONGITUDE],
             entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
+        )
+    elif entry.data[CONF_PROVIDER] == PROVIDER_COUNTRY:
+        client = create_country_client(
+            session,
+            entry.data[CONF_COUNTRY],
+            entry.data[CONF_LATITUDE],
+            entry.data[CONF_LONGITUDE],
+            entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
+            entry.options.get(CONF_API_KEY),
         )
     else:
         client = InfraNodeClient(session, entry.data[CONF_CITY])

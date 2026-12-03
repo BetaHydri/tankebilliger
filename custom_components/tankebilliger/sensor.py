@@ -36,10 +36,16 @@ async def async_setup_entry(
 
 
 class _PriceMixin:
-    _attr_native_unit_of_measurement = PRICE_UNIT
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 3
     _attr_icon = "mdi:gas-station"
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return getattr(self.coordinator.client, "price_unit", PRICE_UNIT)
+
+    @property
+    def suggested_display_precision(self) -> int:
+        return getattr(self.coordinator.client, "price_decimals", 3)
 
 
 class CheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEntity):

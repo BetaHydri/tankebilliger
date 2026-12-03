@@ -200,7 +200,7 @@ def test_marker_svg():
     assert "1,72" in svg and ">8<" in svg and "E10" in svg
     assert marker.FUEL_COLORS["e10"][0] in svg
     with pytest.raises(ValueError):
-        marker.render_marker("lpg", 1000)
+        marker.render_marker("kerosene", 1000)
 
 
 def test_haversine():

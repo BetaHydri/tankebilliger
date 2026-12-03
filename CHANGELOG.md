@@ -5,6 +5,41 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-03
+
+### Added
+
+- Seven more countries from their official price sources: France, Austria,
+  Italy, Portugal, Spain, Croatia and Denmark. Choose **Other European
+  countries** when you add the integration, then the country and the location.
+  No registration is needed.
+- New fuel types where a source lists them: Super 95, Super 98, premium
+  diesel, HVO (Italy only), LPG and E85. CNG is left out because it is priced
+  per kilogram.
+- Denmark: prices from OK, Shell and OIL!, plus Go'on with an optional free
+  API key in the options. Q8, F24, Circle K and INGO publish no coordinates and
+  are not included.
+- Prices keep the unit of the country. Denmark uses DKK per litre, and the
+  card, the map markers and the sensors follow it.
+
+### Changed
+
+- When a country source fails, the last data stays available for up to 6
+  hours instead of making the sensors unavailable. A failing Danish chain is
+  skipped while the others keep working, and the Italian station list is
+  reused when it cannot be refreshed.
+- Data that cannot be read is treated like an unreachable source, so the
+  integration keeps loading and retries. The optional nearby search and the
+  charging stations can no longer break the main update.
+
+### Notes
+
+- The country sources do not say whether a station is open. A station with a
+  price counts as open.
+- The Spanish source could not be tested against the live service.
+- Sweden, Norway and Finland are not included, because there is no official
+  open price source.
+
 ## [0.7.2] - 2026-12-03
 
 ### Changed
