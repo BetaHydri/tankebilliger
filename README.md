@@ -31,8 +31,30 @@ ready-made dashboard card and works with the built-in map card.
 
 ![TankeBilliger card](images/card-pylon-en.png)
 
+## News
+
+- **New in 0.8.1: plausibility check for country prices.** Obvious entry
+  errors in the national price files no longer show up as the cheapest
+  price, for example premium diesel listed at 1.000 per litre in Italy. A
+  price below half or above twice the national median of its fuel is ignored.
+  All country sources were tested along a route with the nearby search.
+  Spain could not be checked against live data yet, because the ministry
+  service was down.
+- **New in 0.8.0: seven more countries.** France, Austria, Italy, Portugal,
+  Spain, Croatia and Denmark from their official price registers, with new
+  fuel types such as Super 95, Super 98, premium diesel, HVO, LPG and E85.
+  Denmark adds Go'on with an optional free key and prices in DKK per litre.
+  If a source fails, the last data stays available for up to 6 hours. See
+  [Countries and data sources](#countries-and-data-sources).
+- **New in 0.5 to 0.7: charging stations.** Power in kW with AC and DC, the
+  connector types and AC, DC and AC + DC filter buttons on the map of the
+  card. See [Charging stations](#charging-stations-optional).
+
+All changes are listed in the [changelog](CHANGELOG.md).
+
 ## Contents
 
+- [News](#news)
 - [Features](#features)
 - [Countries and data sources](#countries-and-data-sources)
 - [Data sources compared](#data-sources-compared)

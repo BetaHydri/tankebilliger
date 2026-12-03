@@ -36,8 +36,32 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
 ![TankeBilliger-Karte](images/card-pylon-de.png)
 
+## Neuigkeiten
+
+- **Neu in 0.8.1: Plausibilitätsprüfung für Länderpreise.** Offensichtliche
+  Eingabefehler in den landesweiten Preisdateien erscheinen nicht mehr als
+  günstigster Preis, zum Beispiel Premium-Diesel mit 1,000 pro Liter in
+  Italien. Ein Preis unter der Hälfte oder über dem Doppelten des
+  landesweiten Medians seiner Kraftstoffart wird ignoriert. Alle
+  Länderquellen wurden entlang einer Route mit der Umkreissuche getestet.
+  Spanien konnte noch nicht mit echten Daten geprüft werden, weil der Dienst
+  des Ministeriums ausgefallen war.
+- **Neu in 0.8.0: sieben weitere Länder.** Frankreich, Österreich, Italien,
+  Portugal, Spanien, Kroatien und Dänemark aus ihren amtlichen
+  Preisregistern, mit neuen Kraftstoffarten wie Super 95, Super 98,
+  Premium-Diesel, HVO, Autogas und E85. Dänemark ergänzt Go'on mit
+  optionalem kostenlosem Key und Preise in DKK pro Liter. Fällt eine Quelle
+  aus, bleiben die letzten Daten bis zu 6 Stunden verfügbar. Siehe
+  [Länder und Datenquellen](#länder-und-datenquellen).
+- **Neu in 0.5 bis 0.7: Ladestationen.** Leistung in kW mit AC und DC, die
+  Steckertypen und die Filter AC, DC und AC + DC auf der Karte der
+  Dashboard-Karte. Siehe [Ladestationen](#ladestationen-optional).
+
+Alle Änderungen stehen im [Changelog](CHANGELOG.md).
+
 ## Inhaltsverzeichnis
 
+- [Neuigkeiten](#neuigkeiten)
 - [Funktionen](#funktionen)
 - [Länder und Datenquellen](#länder-und-datenquellen)
 - [Datenquellen im Vergleich](#datenquellen-im-vergleich)
