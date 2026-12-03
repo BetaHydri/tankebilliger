@@ -155,9 +155,12 @@ entities:
 ```
 
 Eine Karten-Karte mit `geo_location_sources` zeigt die Buttons aller
-Kraftstoffarten gleichzeitig. Für nur eine Sorte trage ihre Marker-Entitäten
-unter `entities` ein oder nutze den Kartendialog der Dashboard-Karte, der
-Schaltflächen zum Wechseln der Kraftstoffart hat.
+Kraftstoffarten gleichzeitig. Für nur eine Sorte deaktiviere die
+Marker-Entitäten der anderen Sorten unter **Einstellungen**, **Geräte &
+Dienste**, **Entitäten** (suche nach `geo_location`) oder trage die gewünschten
+Marker unter `entities` ein. Der Kartendialog der Dashboard-Karte hat
+Schaltflächen zum Wechseln der Kraftstoffart und bietet nur die noch
+aktivierten Sorten an.
 
 Auch die Preissensoren deiner Lieblingstankstellen lassen sich anzeigen.
 Dafür ist nichts weiter einzurichten: Sie haben die Attribute `latitude` und

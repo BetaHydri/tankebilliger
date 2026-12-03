@@ -153,9 +153,11 @@ entities:
 ```
 
 A map card with `geo_location_sources` shows the badges of all fuel types at
-once. To show one fuel type only, list its marker entities under `entities`
-or use the map dialog of the dashboard card, which has buttons to switch the
-fuel type.
+once. To show one fuel type only, disable the marker entities of the other
+fuel types under **Settings**, **Devices & services**, **Entities** (search
+for `geo_location`), or list the markers you want under `entities`. The map
+dialog of the dashboard card has buttons to switch the fuel type and offers
+only the fuel types that are still enabled.
 
 You can also show the price sensors of your favourite stations. No extra
 setup is needed: they carry `latitude` and `longitude` attributes, and the

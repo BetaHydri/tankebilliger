@@ -229,6 +229,14 @@ Zustand ist die Entfernung in km, die Attribute enthalten `fuel`, `price`,
 `e5`, `e10`, `diesel`, `address`, `brand`, `is_open` und `station_id`. Marker
 erscheinen und verschwinden, wenn sich die Rangfolge ändert.
 
+Die Marker haben eine eindeutige ID, du kannst also eine Kraftstoffart auf
+der Karte abschalten: Öffne **Einstellungen**, **Geräte & Dienste**,
+**Entitäten**, suche nach `geo_location`, wähle die Marker dieser
+Kraftstoffart (zum Beispiel alle *Super E5*) und deaktiviere sie. Ein
+deaktivierter Marker bleibt auch bei einer neuen Rangfolge deaktiviert. Der
+Kartendialog der Dashboard-Karte bietet dann nur noch die übrigen
+Kraftstoffarten an.
+
 ## Dashboard-Karte
 
 Die Integration bringt eine eigene Lovelace-Karte mit, `custom:tankebilliger-card`.

@@ -33,7 +33,10 @@ async def async_setup_entry(
             )
         }
         for key in [k for k in entities if k not in wanted]:
-            entry.async_create_task(hass, entities.pop(key).async_remove())
+            entity = entities.pop(key)
+            # A marker the user disabled in the registry was never added.
+            if entity.hass is not None:
+                entry.async_create_task(hass, entity.async_remove())
         new = [
             StationGeoLocation(coordinator, station_id, fuel)
             for station_id, fuel in wanted
@@ -61,6 +64,9 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
         super().__init__(coordinator)
         self.station_id = station_id
         self.fuel = fuel
+        self._attr_unique_id = (
+            f"{coordinator.config_entry.entry_id}_{station_id}_{fuel}_marker"
+        )
         station = self.station
         name = station.name if station else station_id
         self._attr_name = f"{name} {FUEL_LABELS[fuel]}"

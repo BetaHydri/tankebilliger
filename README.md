@@ -222,6 +222,13 @@ green, Diesel yellow). The state is the distance in km, the attributes
 contain `fuel`, `price`, `e5`, `e10`, `diesel`, `address`, `brand`, `is_open`
 and `station_id`. Markers appear and disappear as the ranking changes.
 
+The markers have a unique ID, so you can switch off a fuel type on the map:
+open **Settings**, **Devices & services**, **Entities**, search for
+`geo_location`, select the markers of that fuel type (for example all
+*Super E5* ones) and disable them. A disabled marker stays disabled when the
+ranking changes. The dashboard card then offers only the remaining fuel types
+in its map dialog.
+
 ## Dashboard card
 
 The integration brings its own Lovelace card, `custom:tankebilliger-card`. It
