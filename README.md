@@ -56,7 +56,9 @@ works with the built-in map card.
 - Two data sources to choose from: **TankPuls** (location and radius) or
   **InfraNode** (city). Neither needs a registration or an API key.
 - Any combination of **Super E5**, **Super E10** and **Diesel**, for example
-  if you own several vehicles.
+  if you own several vehicles. Other types such as Super Plus, premium
+  diesel or LPG are not available, see the
+  [FAQ](#frequently-asked-questions).
 - Per fuel type: cheapest price in the area with name, address and distance of
   the station, plus the average price.
 - Track **favourite stations**, each as its own device with prices and opening
@@ -580,6 +582,12 @@ Check that **Show charging stations** is on, a tracker is selected and the
 sensor is in the `chargers` list of the card. Lower `charger_min_power` or
 increase `charger_count` and the radius. Unreachable sources are named in the
 log as a warning, see [Troubleshooting](#troubleshooting).
+
+**Can I see Super Plus, premium diesel, LPG or CNG?**
+No. By law, stations only report Super E5, Super E10 and Diesel to the MTS-K,
+so all data sources used here contain only these three types. There is no
+free, uniform source for the other fuels. Premium prices are only on the
+websites and apps of the brands.
 
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a

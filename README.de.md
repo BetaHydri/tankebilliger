@@ -60,6 +60,8 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
   **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
 - Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
+  Andere Sorten wie Super Plus, Premium-Diesel oder Autogas gibt es nicht,
+  siehe [Häufige Fragen](#häufige-fragen).
 - Pro Kraftstoff: günstigster Preis im Gebiet mit Name, Adresse und
   Entfernung der Tankstelle sowie der Durchschnittspreis.
 - Einzelne Lieblingstankstellen beobachten, jeweils mit Preisen und
@@ -608,6 +610,12 @@ Prüfe, ob **Ladestationen anzeigen** an ist, ein Tracker gewählt ist und der
 Sensor in der Liste `chargers` der Karte steht. Senke `charger_min_power` oder
 erhöhe `charger_count` und den Umkreis. Nicht erreichbare Quellen stehen als
 Warnung im Log, siehe [Fehlerbehebung](#fehlerbehebung).
+
+**Kann ich Super Plus, Premium-Diesel, Autogas oder Erdgas sehen?**
+Nein. Die Tankstellen melden gesetzlich nur Super E5, Super E10 und Diesel an
+die MTS-K, deshalb enthalten alle genutzten Datenquellen nur diese drei
+Sorten. Für die anderen Kraftstoffe gibt es keine freie, einheitliche Quelle.
+Premium-Preise stehen nur auf den Webseiten und in den Apps der Marken.
 
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
