@@ -1,0 +1,373 @@
+# TankeBilliger
+
+English | [Deutsch](README.de.md)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BetaHydri&repository=tankebilliger&category=integration)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tankebilliger)
+
+Current fuel prices (E5, E10, Diesel) for Germany directly in Home Assistant.
+The integration shows the cheapest station near you, the average price and the
+prices of your favourite stations. It includes a ready-made dashboard card and
+works with the built-in map card.
+
+![TankeBilliger card](images/card-pylon-en.png)
+
+## Contents
+
+- [Features](#features)
+- [Important: Germany only](#important-germany-only)
+- [Data sources compared](#data-sources-compared)
+- [Installation](#installation)
+- [Setup](#setup)
+- [Changing options later](#changing-options-later)
+- [Entities](#entities)
+- [Dashboard card](#dashboard-card)
+- [Prices on the map](#prices-on-the-map)
+- [Examples](#examples)
+- [Frequently asked questions](#frequently-asked-questions)
+- [Troubleshooting](#troubleshooting)
+- [Data, license and terms of use](#data-license-and-terms-of-use)
+- [Development](#development)
+
+## Features
+
+- Two data sources to choose from: **TankPuls** (location and radius) or
+  **InfraNode** (city). Neither needs a registration or an API key.
+- Any combination of **Super E5**, **Super E10** and **Diesel**, for example
+  if you own several vehicles.
+- Per fuel type: cheapest price in the area with name, address and distance of
+  the station, plus the average price.
+- Track **favourite stations**, each as its own device with prices and opening
+  status.
+- Several entries possible, for example "Home" and "Work".
+- A bundled **Lovelace card** in a dark price pylon style or a plain style.
+- Prices as markers on the built-in **map card**.
+- German and English user interface and documentation.
+
+## Important: Germany only
+
+Both data sources get their prices from the **Markttransparenzstelle für
+Kraftstoffe (MTS-K)** of the German Federal Cartel Office, delivered by
+Tankerkönig. The MTS-K only covers stations in Germany.
+
+- A location abroad (for example Vienna, Zurich, Paris) returns **no
+  stations**.
+- Locations near the border work, but only stations on the German side are
+  listed.
+- InfraNode only knows German cities (84 large cities). A city like Vienna is
+  rejected.
+
+## Data sources compared
+
+| | TankPuls | InfraNode |
+| --- | --- | --- |
+| Define the area | Location on a map and radius (1 to 25 km) | City from a list (84 large cities) |
+| Search radius | free | fixed, about 5 km around the city centre |
+| Tracked station outside the area | fetched individually | not possible |
+| Requests per update | one per fuel type | one |
+| Anonymous limit | 60 requests per minute and IP | 300 per minute, 6000 per hour |
+
+**Recommendation:** Use TankPuls if you want to cover your home, a commute or
+a larger radius. Use InfraNode if prices "in the city" are enough and you do
+not want to pick coordinates. Please read the
+[terms of use](#data-license-and-terms-of-use) first.
+
+## Installation
+
+### With HACS (custom repository)
+
+The quickest way: click the first button at the top of this page. It opens
+the repository in the HACS of your Home Assistant. Or do it by hand:
+1. Open HACS, open the menu at the top right and choose **Custom
+   repositories**.
+2. Add `https://github.com/BetaHydri/tankebilliger` with the category
+   **Integration**.
+3. Search for **TankeBilliger**, download it and restart Home Assistant.
+
+### Manually
+
+1. Copy the folder `custom_components/tankebilliger` into the directory
+   `config/custom_components/` of your Home Assistant installation.
+2. Restart Home Assistant.
+
+Home Assistant 2025.1 or newer is required.
+
+## Setup
+
+Click the second button at the top of this page to start the setup directly.
+Or do it by hand in the user interface:
+
+1. **Settings**, **Devices & services**, **Add integration**.
+2. Search for **TankeBilliger**.
+3. Choose the data source: **TankPuls** or **InfraNode**.
+4. Fill in the fields (see below) and submit.
+
+<!-- screenshot: images/config-flow-source.png (choose the data source) -->
+
+When you submit, the integration checks that the data source is reachable. On
+an error you stay in the form and can correct your input.
+
+### Fields for TankPuls
+
+| Field | Meaning |
+| --- | --- |
+| Name | Title of the entry and name of the device, for example "Home". It is part of the entity IDs. |
+| Location | Centre of the search. Preset with the location of your Home Assistant installation. Can be moved on the map. |
+| Search radius | Radius in kilometres (1 to 25). A larger radius finds more stations, so the cheapest price tends to be lower. |
+| Fuel types | One or more types. Each type gets its own sensors. At least one is required. |
+| Update interval | Minutes between requests (5 to 120, default 10). |
+
+<!-- screenshot: images/config-flow-tankpuls.png (TankPuls form) -->
+
+### Fields for InfraNode
+
+| Field | Meaning |
+| --- | --- |
+| City | One of the 84 supported cities. The entry is named after the city. |
+| Fuel types | As for TankPuls. |
+| Update interval | As for TankPuls. |
+
+<!-- screenshot: images/config-flow-infranode.png (InfraNode form) -->
+
+### Several vehicles with different fuels
+
+Select all needed types, for example **Super E10** and **Diesel**. The
+integration requests them together and creates separate sensors for each type.
+You can change the selection at any time in the
+[options](#changing-options-later).
+
+### Second location
+
+Add the integration a second time, for example for your workplace. Each
+location (TankPuls) or city (InfraNode) can only be added once.
+
+### Tip on the interval
+
+Since 1 April 2026 prices may only rise once a day at 12:00, decreases are
+allowed at any time. An interval of 10 to 30 minutes is plenty. Shorter
+intervals only burden the free services without any benefit for you.
+
+## Changing options later
+
+**Settings**, **Devices & services**, **TankeBilliger**, then **Configure** on
+the entry. You can change:
+
+| Option | Meaning |
+| --- | --- |
+| Fuel types | Add or remove types. |
+| Search radius | TankPuls only. |
+| Update interval | Minutes between requests. |
+| Tracked stations | Choose individual stations of the area. |
+
+The entry reloads automatically after saving.
+
+<!-- screenshot: images/options.png (options dialog) -->
+
+### Tracking favourite stations
+
+The list **Tracked stations** contains the stations of your area, sorted by
+distance (at most the nearest 150). For every selected station a device is
+created with
+
+- one price sensor per selected fuel type,
+- an **Open** sensor.
+
+Notes:
+
+- The list is only filled when the entry is loaded and has received data. If
+  it is empty, open the options again a bit later.
+- With TankPuls, tracked stations stay available even if you reduce the
+  radius. They are then requested individually and do not count towards
+  "Cheapest" and "Average".
+- With InfraNode, the station must be part of the city list, otherwise it is
+  unavailable.
+- If you remove a station from the selection, its device and entities are
+  deleted.
+
+## Entities
+
+Names depend on the language. Entity IDs are built from the name of the entry
+and the sensor name, for example `sensor.home_cheapest_super_e10`. You find the
+exact ID in the entity settings.
+
+### Device "name of the entry"
+
+| Sensor | Value | Attributes |
+| --- | --- | --- |
+| Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `latitude`, `longitude`, `price_since`, `average`, `median`, `stations` |
+| Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
+| Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
+
+Closed stations are not part of Cheapest and Average. If there is no open
+station with a price the value is **unknown**.
+
+### Device "station name" (per tracked station)
+
+| Entity | Value | Attributes |
+| --- | --- | --- |
+| Sensor *type* | Price in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `price_since` |
+| Binary sensor Open | on when the station is open | |
+
+If a station reports no price for a type, the matching sensor is
+**unavailable**.
+
+## Dashboard card
+
+The integration brings its own Lovelace card, `custom:tankebilliger-card`. It
+loads automatically, there is nothing to install. It shows
+
+- the cheapest price per fuel type like on a station price pylon,
+- how much cheaper it is than the average of the area,
+- your favourite stations with opening status, the best price highlighted.
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices
+entities:
+  - sensor.home_cheapest_super_e10
+  - sensor.home_cheapest_diesel
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.aral_riehler_strasse_diesel
+```
+
+| Price pylon | Plain style | Favourite stations |
+| --- | --- | --- |
+| ![Pylon](images/card-pylon-en.png) | ![Plain](images/card-plain-en.png) | ![Stations](images/card-stations-en.png) |
+
+Full documentation with all options: [docs/card.md](docs/card.md).
+
+<!-- screenshot: images/dashboard.png (your real dashboard) -->
+
+## Prices on the map
+
+The built-in **Map** card can show station prices as markers, because all price
+sensors carry `latitude` and `longitude` attributes:
+
+```yaml
+type: map
+auto_fit: true
+entities:
+  - entity: sensor.aral_riehler_strasse_super_e10
+    label_mode: state
+  - entity: sensor.total_holzmarkt_super_e10
+    label_mode: state
+  - zone.home
+```
+
+More tips in [docs/card.md](docs/card.md#prices-on-the-home-assistant-map).
+
+## Examples
+
+### Notification when diesel is cheap
+
+```yaml
+alias: Diesel below 1.90 euro
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.home_cheapest_diesel
+    below: 1.90
+actions:
+  - action: notify.notify
+    data:
+      title: Diesel is cheap
+      message: >-
+        {{ states('sensor.home_cheapest_diesel') }} €/L at
+        {{ state_attr('sensor.home_cheapest_diesel', 'station') }},
+        {{ state_attr('sensor.home_cheapest_diesel', 'address') }}
+```
+
+Adjust the entity IDs to your installation.
+
+## Frequently asked questions
+
+**Does the integration work abroad?**
+No, see [Germany only](#important-germany-only).
+
+**Why does the price differ from the sign at the station?**
+The MTS-K receives prices from the operators. A few minutes can pass between a
+price change and its display in Home Assistant.
+
+**Why is the InfraNode average not a city average?**
+InfraNode only looks at a radius of about 5 km around the city centre.
+Cheapest and average therefore only apply to this area.
+
+**Can I see price history?**
+Home Assistant stores sensor values in its history and long-term statistics,
+so the standard history and statistics cards work.
+
+**Does it cost anything?**
+No. Both services are free and need no registration in the way they are used
+here.
+
+## Troubleshooting
+
+| Message or symptom | Cause and solution |
+| --- | --- |
+| "Failed to connect to the service" | Check the internet connection of Home Assistant. The service may be down briefly, try again later. |
+| "Rate limit reached" | Too many requests from your IP address. Increase the interval. |
+| "Unknown city" | The city is not available at InfraNode. Pick one from the list or use TankPuls. |
+| Sensor "Cheapest" is unknown | No open station in the area reports a price for the type. Increase the radius. |
+| Tracked station unavailable | The station reports no price for the type, or with InfraNode it is not in the city list. |
+| The list of stations is empty | The entry is not loaded yet. Wait a few seconds and open the options again. |
+| The card is not found | Restart Home Assistant and reload the page with `Ctrl+F5`, see [docs/card.md](docs/card.md#installation). |
+
+Error messages are under **Settings**, **System**, **Logs**. For more detail
+enable debug logging:
+
+```yaml
+logger:
+  logs:
+    custom_components.tankebilliger: debug
+```
+
+## Data, license and terms of use
+
+- **Source of the prices:** Markttransparenzstelle für Kraftstoffe (MTS-K) of
+  the Federal Cartel Office, obtained via
+  [Tankerkönig](https://www.tankerkoenig.de) under the license CC BY 4.0. The
+  source is named in the sensor attributes and the card and must be credited
+  when you publish the data.
+- **Purpose:** The data is meant for consumer information. Use by the mineral
+  oil industry is excluded (section 6 MTSKraftV). The integration is meant for
+  private use.
+- **TankPuls:** Anonymous use with limits according to the
+  [TankPuls documentation](https://api.tankpuls.de/docs).
+- **InfraNode:** According to
+  [InfraNode](https://infranode.dev/daten/spritpreise-api/) the terms of the
+  data source apply as well, among them "retrieval only on actual user action,
+  no automated permanent retrieval in the background and no permanent storage
+  of the prices". Regular updates in Home Assistant strictly speaking do not
+  fit this. Use InfraNode with a long interval or prefer TankPuls.
+- **This project:** MIT license, see [LICENSE](LICENSE).
+
+The integration is an unofficial project and is not affiliated with the named
+services.
+
+## Development
+
+The data source layer (`api.py`) does not depend on Home Assistant and can be
+tested on its own.
+
+```powershell
+python -m venv $env:TEMP\tankebilliger-venv
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pip install aiohttp pytest
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests/test_api.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_live.py
+```
+
+`smoke_live.py` calls the real services and prints sample data. The card can be
+previewed offline with `tests/card-preview.html` (serve the folder with
+`python -m http.server` and open the page, `?lang=de` switches the language).
+
+Project status and decisions are kept in
+[memory-bank/](memory-bank/progress.md). Screenshots go into
+[images/](images/README.md).
+
+## See Also
+
+- [Card documentation](docs/card.md)
+- [TankPuls API](https://api.tankpuls.de/docs)
+- [InfraNode fuel price API](https://infranode.dev/daten/spritpreise-api/)
+- [Tankerkönig](https://www.tankerkoenig.de)

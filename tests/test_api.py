@@ -1,0 +1,140 @@
+"""Offline tests for the HA independent API layer."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import sys
+
+_API = Path(__file__).parent.parent / "custom_components" / "tankebilliger" / "api.py"
+_spec = importlib.util.spec_from_file_location("tankebilliger_api", _API)
+api = importlib.util.module_from_spec(_spec)
+sys.modules["tankebilliger_api"] = api
+_spec.loader.exec_module(api)
+
+
+def _station(sid, e10=None, is_open=True, in_area=True, distance=1.0):
+    st = api.Station(
+        id=sid,
+        name=sid,
+        brand=None,
+        street=None,
+        postcode=None,
+        city=None,
+        lat=None,
+        lon=None,
+        is_open=is_open,
+        distance_km=distance,
+        in_area=in_area,
+    )
+    if e10 is not None:
+        st.prices["e10"] = e10
+    return st
+
+
+def test_summary_ignores_closed_and_out_of_area():
+    data = api.TankData(
+        stations={
+            "a": _station("a", 1.80),
+            "b": _station("b", 1.70, is_open=False),
+            "c": _station("c", 1.60, in_area=False),
+            "d": _station("d", 1.90),
+            "e": _station("e"),
+        }
+    )
+    summary = data.summary("e10")
+    assert summary.cheapest.id == "a"
+    assert summary.minimum == 1.80
+    assert summary.average == 1.85
+    assert summary.count == 2
+    assert data.summary("diesel") is None
+    assert data.open_count == 3
+    assert data.total_count == 4
+
+
+def test_summary_tie_breaks_by_distance():
+    data = api.TankData(
+        stations={
+            "far": _station("far", 1.75, distance=3.0),
+            "near": _station("near", 1.75, distance=0.5),
+        }
+    )
+    assert data.summary("e10").cheapest.id == "near"
+
+
+def test_tankpuls_parsing():
+    raw = {
+        "id": "x",
+        "name": "Aral",
+        "brandName": "ARAL",
+        "street": "Hauptstr. 1",
+        "postcode": "50667",
+        "city": "Köln",
+        "lat": 50.9,
+        "lng": 6.9,
+        "status": "open",
+        "priceCents": 1799,
+        "priceTs": "2026-12-03T07:00:00.000Z",
+        "distanceM": 1234,
+    }
+    st = api._parse_tankpuls_station(raw)
+    api._add_tankpuls_price(st, "e10", raw)
+    assert st.is_open
+    assert st.prices == {"e10": 1.799}
+    assert st.distance_km == 1.23
+    assert st.address == "Hauptstr. 1, 50667 Köln"
+
+
+def test_infranode_parsing():
+    body = {
+        "data": {
+            "retrieved_at": "2026-12-03T07:35:33Z",
+            "observed_at": None,
+            "payload": {
+                "stations": [
+                    {
+                        "station_id": "s1",
+                        "name": "Shell",
+                        "brand": "Shell",
+                        "e5": 1.839,
+                        "e10": None,
+                        "diesel": 2.059,
+                        "is_open": False,
+                        "distance_km": 1.8,
+                        "lat": 50.9,
+                        "lon": 6.98,
+                        "street": "Messekreisel",
+                        "house_number": "1",
+                        "post_code": "50679",
+                        "place": "Koeln",
+                    }
+                ]
+            },
+        },
+        "meta": {"source_status": "ok"},
+    }
+    data = api.parse_infranode(body)
+    st = data.stations["s1"]
+    assert st.prices == {"e5": 1.839, "diesel": 2.059}
+    assert st.street == "Messekreisel 1"
+    assert not st.is_open
+    assert data.retrieved_at == "2026-12-03T07:35:33Z"
+
+
+def test_infranode_no_data_gives_empty():
+    data = api.parse_infranode(
+        {"data": {"payload": None}, "meta": {"source_status": "no_data"}}
+    )
+    assert data.stations == {}
+
+
+def test_haversine():
+    assert abs(api.haversine_km(50.9375, 6.9603, 50.9375, 6.9603)) < 1e-6
+    assert 5 < api.haversine_km(50.9375, 6.9603, 50.9375, 7.0403) < 6
+
+
+def test_normalize_ts():
+    assert api.normalize_ts("2026-09-30 08:15:02.321+00") == "2026-09-30T08:15:02.321+00:00"
+    assert api.normalize_ts("2026-09-30 08:15:02+02") == "2026-09-30T08:15:02+02:00"
+    assert api.normalize_ts("2026-09-30T08:15:02.000Z") == "2026-09-30T08:15:02.000Z"
+    assert api.normalize_ts(None) is None

@@ -1,0 +1,381 @@
+# TankeBilliger
+
+[English](README.md) | Deutsch
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BetaHydri&repository=tankebilliger&category=integration)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=tankebilliger)
+
+Aktuelle Spritpreise (E5, E10, Diesel) für Deutschland direkt in Home
+Assistant. Die Integration zeigt dir die günstigste Tankstelle in deiner
+Umgebung, den Durchschnittspreis und die Preise ausgewählter Tankstellen.
+Du kannst mehrere Kraftstoffarten gleichzeitig beobachten, zum Beispiel wenn
+du mehrere Fahrzeuge hast. Eine fertige Dashboard-Karte ist enthalten, und die
+Preise lassen sich auch auf der eingebauten Karte anzeigen.
+
+![TankeBilliger-Karte](images/card-pylon-de.png)
+
+## Inhaltsverzeichnis
+
+- [Funktionen](#funktionen)
+- [Wichtig: Nur Deutschland](#wichtig-nur-deutschland)
+- [Datenquellen im Vergleich](#datenquellen-im-vergleich)
+- [Installation](#installation)
+- [Einrichtung](#einrichtung)
+- [Optionen nachträglich ändern](#optionen-nachträglich-ändern)
+- [Entitäten](#entitäten)
+- [Dashboard-Karte](#dashboard-karte)
+- [Preise auf der Karte](#preise-auf-der-karte)
+- [Beispiele](#beispiele)
+- [Häufige Fragen](#häufige-fragen)
+- [Fehlerbehebung](#fehlerbehebung)
+- [Daten, Lizenz und Nutzungsbedingungen](#daten-lizenz-und-nutzungsbedingungen)
+- [Entwicklung](#entwicklung)
+
+## Funktionen
+
+- Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
+  **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
+- Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
+- Pro Kraftstoff: günstigster Preis im Gebiet mit Name, Adresse und
+  Entfernung der Tankstelle sowie der Durchschnittspreis.
+- Einzelne Lieblingstankstellen beobachten, jeweils mit Preisen und
+  Öffnungsstatus als eigenes Gerät.
+- Mehrere Einträge möglich, zum Beispiel "Zuhause" und "Arbeit".
+- Mitgelieferte **Lovelace-Karte** als dunkle Preistafel oder im schlichten
+  Stil.
+- Preise als Marker auf der eingebauten **Karten-Karte**.
+- Deutsche und englische Oberfläche und Dokumentation.
+
+## Wichtig: Nur Deutschland
+
+Beide Datenquellen beziehen ihre Preise von der **Markttransparenzstelle für
+Kraftstoffe (MTS-K)** des Bundeskartellamts, geliefert über Tankerkönig. Die
+MTS-K erfasst ausschließlich Tankstellen in Deutschland.
+
+- Ein Standort im Ausland (zum Beispiel Wien, Zürich, Paris) liefert **keine
+  Tankstellen**.
+- Grenznahe Standorte funktionieren, zeigen aber nur die Tankstellen auf
+  deutscher Seite.
+- InfraNode kennt nur deutsche Städte (84 Großstädte). Eine Stadt wie Wien
+  wird abgelehnt.
+
+## Datenquellen im Vergleich
+
+| | TankPuls | InfraNode |
+| --- | --- | --- |
+| Gebiet festlegen | Standort auf der Karte und Radius (1 bis 25 km) | Stadt aus einer Liste (84 Großstädte) |
+| Suchradius | frei wählbar | fest, etwa 5 km um die Stadtmitte |
+| Beobachtete Tankstelle außerhalb des Gebiets | wird einzeln nachgeladen | nicht möglich |
+| Abfragen pro Aktualisierung | eine pro Kraftstoff | eine |
+| Anonymes Limit | 60 Abfragen pro Minute und IP | 300 pro Minute, 6000 pro Stunde |
+
+**Empfehlung:** Nimm TankPuls, wenn du deinen Wohnort, einen Pendelweg oder
+einen größeren Umkreis abdecken willst. Nimm InfraNode, wenn dir die
+Preise "in der Stadt" genügen und du keine Koordinaten wählen möchtest.
+Lies vorher den Abschnitt zu den
+[Nutzungsbedingungen](#daten-lizenz-und-nutzungsbedingungen).
+
+## Installation
+
+### Über HACS (benutzerdefiniertes Repository)
+
+Am schnellsten geht es mit dem ersten Knopf oben auf dieser Seite. Er öffnet
+das Repository im HACS deines Home Assistant. Oder manuell:
+1. HACS öffnen und oben rechts **Benutzerdefinierte Repositories** wählen.
+2. `https://github.com/BetaHydri/tankebilliger` eintragen und als Kategorie
+   **Integration** wählen.
+3. **TankeBilliger** suchen, herunterladen und Home Assistant neu starten.
+
+### Manuell
+
+1. Den Ordner `custom_components/tankebilliger` in das Verzeichnis
+   `config/custom_components/` deiner Home-Assistant-Installation kopieren.
+2. Home Assistant neu starten.
+
+Voraussetzung ist Home Assistant 2025.1 oder neuer.
+
+## Einrichtung
+
+Mit dem zweiten Knopf oben auf dieser Seite startest du die Einrichtung direkt.
+Oder manuell in der Oberfläche:
+
+1. **Einstellungen**, **Geräte & Dienste**, **Integration hinzufügen**.
+2. Nach **TankeBilliger** suchen.
+3. Datenquelle wählen: **TankPuls** oder **InfraNode**.
+4. Die Felder ausfüllen (siehe unten) und absenden.
+
+<!-- screenshot: images/config-flow-source.png (Auswahl der Datenquelle) -->
+
+Die Integration prüft beim Absenden, ob die Datenquelle erreichbar ist. Bei
+einem Fehler bleibst du im Formular und kannst die Eingaben anpassen.
+
+### Felder bei TankPuls
+
+| Feld | Bedeutung |
+| --- | --- |
+| Name | Titel des Eintrags und Name des Geräts, zum Beispiel "Zuhause". Er ist Teil der Entitäts-IDs. |
+| Standort | Mittelpunkt der Suche. Vorbelegt mit dem Standort deiner Home-Assistant-Installation. Auf der Karte verschiebbar. |
+| Suchradius | Umkreis in Kilometern (1 bis 25). Größere Radien liefern mehr Tankstellen, der günstigste Preis wird dadurch tendenziell niedriger. |
+| Kraftstoffarten | Eine oder mehrere Sorten. Für jede Sorte entstehen eigene Sensoren. Mindestens eine Sorte ist Pflicht. |
+| Aktualisierungsintervall | Abstand der Abfragen in Minuten (5 bis 120, Standard 10). |
+
+<!-- screenshot: images/config-flow-tankpuls.png (Formular TankPuls) -->
+
+### Felder bei InfraNode
+
+| Feld | Bedeutung |
+| --- | --- |
+| Stadt | Eine der 84 unterstützten Städte. Der Eintrag erhält den Namen der Stadt. |
+| Kraftstoffarten | Wie bei TankPuls. |
+| Aktualisierungsintervall | Wie bei TankPuls. |
+
+<!-- screenshot: images/config-flow-infranode.png (Formular InfraNode) -->
+
+### Mehrere Fahrzeuge mit unterschiedlichem Kraftstoff
+
+Wähle einfach alle benötigten Sorten an, zum Beispiel **Super E10** und
+**Diesel**. Die Integration fragt sie gemeinsam ab und legt für jede Sorte
+eigene Sensoren an. Du kannst die Auswahl jederzeit in den
+[Optionen](#optionen-nachträglich-ändern) ändern.
+
+### Zweiter Standort
+
+Füge die Integration ein weiteres Mal hinzu, zum Beispiel für den
+Arbeitsplatz. Jeder Standort (TankPuls) bzw. jede Stadt (InfraNode) kann nur
+einmal angelegt werden.
+
+### Tipp zum Intervall
+
+Seit dem 1. April 2026 dürfen Preise nur einmal täglich um 12 Uhr steigen,
+Senkungen sind jederzeit erlaubt. Ein Intervall von 10 bis 30 Minuten
+reicht daher völlig aus. Kürzere Intervalle belasten die kostenlosen
+Dienste, ohne dir einen Vorteil zu bringen.
+
+## Optionen nachträglich ändern
+
+**Einstellungen**, **Geräte & Dienste**, **TankeBilliger**, beim Eintrag auf
+**Konfigurieren** klicken. Änderbar sind:
+
+| Option | Bedeutung |
+| --- | --- |
+| Kraftstoffarten | Sorten hinzufügen oder entfernen. |
+| Suchradius | Nur bei TankPuls. |
+| Aktualisierungsintervall | Abstand der Abfragen in Minuten. |
+| Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
+
+Nach dem Speichern lädt sich der Eintrag automatisch neu.
+
+<!-- screenshot: images/options.png (Optionen-Dialog) -->
+
+### Einzelne Tankstellen beobachten
+
+In der Liste **Beobachtete Tankstellen** stehen die Tankstellen deines
+Gebiets, sortiert nach Entfernung (maximal die nächsten 150). Für jede
+gewählte Tankstelle entsteht ein eigenes Gerät mit
+
+- einem Preissensor je gewählter Kraftstoffart,
+- einem Sensor **Geöffnet**.
+
+Hinweise:
+
+- Die Liste ist nur gefüllt, wenn der Eintrag geladen ist und Daten
+  geliefert hat. Öffne die Optionen sonst später erneut.
+- Bei TankPuls bleiben beobachtete Tankstellen auch dann verfügbar, wenn du
+  den Radius verkleinerst. Sie werden dann einzeln abgefragt und fließen
+  nicht in "Günstigster" und "Durchschnitt" ein.
+- Bei InfraNode muss die Tankstelle in der Stadtliste enthalten sein, sonst
+  ist sie nicht verfügbar.
+- Entfernst du eine Tankstelle aus der Auswahl, wird ihr Gerät samt
+  Entitäten gelöscht.
+
+## Entitäten
+
+Die Namen hängen von der Sprache ab. Die Entitäts-IDs entstehen aus dem Namen
+des Eintrags und dem Sensornamen, zum Beispiel
+`sensor.zuhause_gunstigster_super_e10`. Die genaue ID siehst du in den
+Entitätseinstellungen.
+
+### Gerät "Name des Eintrags"
+
+| Sensor | Wert | Attribute |
+| --- | --- | --- |
+| Günstigster *Sorte* | Niedrigster Preis in €/L unter den geöffneten Tankstellen | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `latitude`, `longitude`, `price_since`, `average`, `median`, `stations` |
+| Durchschnitt *Sorte* | Mittelwert in €/L unter den geöffneten Tankstellen | `fuel`, `median`, `stations` (Anzahl der berücksichtigten Tankstellen) |
+| Geöffnete Tankstellen | Anzahl der aktuell geöffneten Tankstellen (Diagnose) | `total_stations`, `retrieved_at` |
+
+Geschlossene Tankstellen gehen nicht in Günstigster und Durchschnitt ein.
+Gibt es keine geöffnete Tankstelle mit Preis, ist der Wert **unbekannt**.
+
+### Gerät "Tankstellenname" (je beobachteter Tankstelle)
+
+| Entität | Wert | Attribute |
+| --- | --- | --- |
+| Sensor *Sorte* | Preis in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `price_since` |
+| Binärsensor Geöffnet | an, wenn die Tankstelle geöffnet ist | |
+
+Meldet eine Tankstelle für eine Sorte keinen Preis, ist der zugehörige Sensor
+**nicht verfügbar**.
+
+## Dashboard-Karte
+
+Die Integration bringt eine eigene Lovelace-Karte mit, `custom:tankebilliger-card`.
+Sie wird automatisch geladen, es ist nichts zu installieren. Sie zeigt
+
+- den günstigsten Preis je Kraftstoff wie auf einer Preistafel,
+- wie viel günstiger er als der Durchschnitt des Gebiets ist,
+- deine Lieblingstankstellen mit Öffnungsstatus, der beste Preis hervorgehoben.
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise
+entities:
+  - sensor.zuhause_gunstigster_super_e10
+  - sensor.zuhause_gunstigster_diesel
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.aral_riehler_strasse_diesel
+```
+
+| Preistafel | Schlichter Stil | Lieblingstankstellen |
+| --- | --- | --- |
+| ![Preistafel](images/card-pylon-de.png) | ![Schlicht](images/card-plain-de.png) | ![Tankstellen](images/card-stations-de.png) |
+
+Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.md).
+
+<!-- screenshot: images/dashboard.png (dein echtes Dashboard) -->
+
+## Preise auf der Karte
+
+Die eingebaute **Karten**-Karte (Map) kann Tankstellenpreise als Marker zeigen,
+da alle Preissensoren die Attribute `latitude` und `longitude` haben:
+
+```yaml
+type: map
+auto_fit: true
+entities:
+  - entity: sensor.aral_riehler_strasse_super_e10
+    label_mode: state
+  - entity: sensor.total_holzmarkt_super_e10
+    label_mode: state
+  - zone.home
+```
+
+Weitere Tipps in
+[docs/card.de.md](docs/card.de.md#preise-auf-der-home-assistant-karte).
+
+## Beispiele
+
+### Benachrichtigung, wenn Diesel günstig ist
+
+```yaml
+alias: Diesel unter 1,90 Euro
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.zuhause_gunstigster_diesel
+    below: 1.90
+actions:
+  - action: notify.notify
+    data:
+      title: Diesel ist günstig
+      message: >-
+        {{ states('sensor.zuhause_gunstigster_diesel') }} €/L bei
+        {{ state_attr('sensor.zuhause_gunstigster_diesel', 'station') }},
+        {{ state_attr('sensor.zuhause_gunstigster_diesel', 'address') }}
+```
+
+Passe die Entitäts-IDs an deine Installation an.
+
+## Häufige Fragen
+
+**Funktioniert die Integration im Ausland?**
+Nein, siehe [Nur Deutschland](#wichtig-nur-deutschland).
+
+**Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
+Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
+Anzeige in Home Assistant können einige Minuten liegen.
+
+**Warum ist der Durchschnitt bei InfraNode kein Stadtdurchschnitt?**
+InfraNode betrachtet nur den Umkreis von etwa 5 km um die Stadtmitte.
+Günstigster und Durchschnitt gelten daher nur für diesen Umkreis.
+
+**Kann ich Preisverläufe sehen?**
+Home Assistant speichert die Sensorwerte im Verlauf und in den
+Langzeitstatistiken, sodass die Standardkarten für Verlauf und Statistik
+funktionieren.
+
+**Entstehen Kosten?**
+Nein. Beide Dienste sind in der hier genutzten Form kostenlos und ohne
+Registrierung.
+
+## Fehlerbehebung
+
+| Meldung oder Symptom | Ursache und Lösung |
+| --- | --- |
+| "Verbindung zum Dienst fehlgeschlagen" | Internetverbindung von Home Assistant prüfen. Der Dienst kann kurz gestört sein, später erneut versuchen. |
+| "Anfragelimit erreicht" | Zu viele Abfragen von deiner IP-Adresse. Intervall erhöhen, mehrere Einträge mit gleicher Quelle sparsam einsetzen. |
+| "Unbekannte Stadt" | Die Stadt ist bei InfraNode nicht vorhanden. Aus der Liste wählen oder TankPuls nutzen. |
+| Sensor "Günstigster" ist unbekannt | Im Gebiet gibt es keine geöffnete Tankstelle mit Preis für die Sorte. Radius vergrößern. |
+| Beobachtete Tankstelle nicht verfügbar | Die Tankstelle meldet für die Sorte keinen Preis, oder sie liegt bei InfraNode nicht in der Stadtliste. |
+| Die Auswahl der Tankstellen ist leer | Der Eintrag ist noch nicht geladen. Einige Sekunden warten und die Optionen erneut öffnen. |
+| Die Karte wird nicht gefunden | Home Assistant neu starten und die Seite mit `Strg+F5` neu laden, siehe [docs/card.de.md](docs/card.de.md#installation). |
+
+Fehlermeldungen findest du unter **Einstellungen**, **System**, **Protokolle**.
+Für mehr Details kann das Debug-Protokoll aktiviert werden:
+
+```yaml
+logger:
+  logs:
+    custom_components.tankebilliger: debug
+```
+
+## Daten, Lizenz und Nutzungsbedingungen
+
+- **Quelle der Preise:** Markttransparenzstelle für Kraftstoffe (MTS-K) beim
+  Bundeskartellamt, bezogen über [Tankerkönig](https://www.tankerkoenig.de)
+  unter der Lizenz CC BY 4.0. Die Quelle wird in den Attributen der Sensoren
+  genannt und muss bei Veröffentlichungen angegeben werden.
+- **Zweckbindung:** Die Daten dienen der Verbraucherinformation. Die Nutzung
+  durch die Mineralölwirtschaft ist ausgeschlossen (§ 6 MTSKraftV). Die
+  Integration ist für den privaten Gebrauch gedacht.
+- **TankPuls:** Anonyme Nutzung mit Limits laut
+  [TankPuls-Dokumentation](https://api.tankpuls.de/docs).
+- **InfraNode:** Laut
+  [InfraNode](https://infranode.dev/daten/spritpreise-api/) gelten zusätzlich
+  die Bedingungen der Datenquelle, unter anderem "Abruf nur bei tatsächlicher
+  Nutzeraktion, kein automatisierter Dauerabruf im Hintergrund und keine
+  dauerhafte Speicherung der Preise". Eine regelmäßige Aktualisierung in
+  Home Assistant lässt sich damit streng genommen nicht vereinbaren. Nutze
+  InfraNode daher mit einem langen Intervall oder bevorzuge TankPuls.
+- **Dieses Projekt:** MIT-Lizenz, siehe [LICENSE](LICENSE).
+
+Die Integration ist ein inoffizielles Projekt und steht in keiner Verbindung
+zu den genannten Diensten.
+
+## Entwicklung
+
+Die Schicht für die Datenquellen (`api.py`) hängt nicht von Home Assistant
+ab und kann eigenständig getestet werden.
+
+```powershell
+python -m venv $env:TEMP\tankebilliger-venv
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pip install aiohttp pytest
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe -m pytest tests/test_api.py
+& $env:TEMP\tankebilliger-venv\Scripts\python.exe tests/smoke_live.py
+```
+
+`smoke_live.py` ruft die echten Dienste auf und gibt Beispieldaten aus. Die
+Karte lässt sich offline mit `tests/card-preview.html` ansehen (Ordner mit
+`python -m http.server` bereitstellen und die Seite öffnen, `?lang=de` wechselt
+die Sprache).
+
+Den Projektstand und die Entscheidungen findest du in
+[memory-bank/](memory-bank/progress.md). Screenshots gehören in den Ordner
+[images/](images/README.md).
+
+## See Also
+
+- [Kartendokumentation](docs/card.de.md)
+- [TankPuls API](https://api.tankpuls.de/docs)
+- [InfraNode Spritpreise-API](https://infranode.dev/daten/spritpreise-api/)
+- [Tankerkönig](https://www.tankerkoenig.de)

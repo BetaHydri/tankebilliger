@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TankeBilliger card preview</title>
+  <!--
+    Offline preview of the card with mock Home Assistant data.
+    Open in a browser. Use ?lang=de for German, ?theme=light or ?theme=dark for the plain style.
+  -->
+  <style>
+    :root {
+      --primary-text-color: #212121;
+      --secondary-text-color: #727272;
+      --divider-color: #e0e0e0;
+      --secondary-background-color: #f1f3f4;
+      --ha-card-background: #ffffff;
+    }
+    body.dark {
+      --primary-text-color: #e1e1e1;
+      --secondary-text-color: #9b9b9b;
+      --divider-color: #3a3a3a;
+      --secondary-background-color: #2b2b2b;
+      --ha-card-background: #1c1c1c;
+      background: #111;
+    }
+    body { font-family: Roboto, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #e9edf2; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, 460px); justify-content: start; align-items: start; gap: 16px; }
+    ha-icon { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: #fdd835; }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div id="pylon"></div>
+    <div id="plain"></div>
+    <div id="stations"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const lang = params.get("lang") || "en";
+    if (params.get("theme") === "dark") document.body.classList.add("dark");
+
+    customElements.define("ha-card", class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML =
+          "<style>:host{display:block;border-radius:12px;background:var(--ha-card-background);box-shadow:0 2px 6px rgba(0,0,0,.2);box-sizing:border-box;}</style><slot></slot>";
+      }
+    });
+  </script>
+  <script>
+    // Cache-busting so edits to the card are visible on reload.
+    document.write('<script src="../custom_components/tankebilliger/frontend/tankebilliger-card.js?v=' + Date.now() + '"><\/script>');
+  </script>
+  <script>
+    const attribution = "Preise: MTS-K über Tankerkönig (CC BY 4.0) · TankPuls";
+    const since = new Date();
+    since.setHours(7, 12, 0, 0);
+    const iso = since.toISOString();
+    const cheapest = (fuel, id, state, extra) => ({
+      entity_id: id,
+      state: String(state),
+      attributes: { fuel, attribution, price_since: iso, stations: 38, latitude: 50.9, longitude: 6.95, ...extra },
+    });
+
+    const states = {
+      "sensor.zuhause_cheapest_e10": cheapest("e10", "sensor.zuhause_cheapest_e10", 1.729, {
+        station: "star Tankstelle", brand: "STAR", address: "Brühler Straße 223, 50968 Köln",
+        distance_km: 4.2, average: 1.774, median: 1.779,
+      }),
+      "sensor.zuhause_cheapest_e5": cheapest("e5", "sensor.zuhause_cheapest_e5", 1.789, {
+        station: "star Tankstelle", brand: "STAR", address: "Brühler Straße 223, 50968 Köln",
+        distance_km: 4.2, average: 1.832, median: 1.839,
+      }),
+      "sensor.zuhause_cheapest_diesel": cheapest("diesel", "sensor.zuhause_cheapest_diesel", 1.989, {
+        station: "JET KOELN OLPENER STR. 60", brand: "JET", address: "Olpener Str. 60, 51103 Köln",
+        distance_km: 4.1, average: 2.031, median: 2.029,
+      }),
+    };
+    const station = (id, name, brand, address, km, open, prices) => {
+      for (const [fuel, value] of Object.entries(prices)) {
+        states[`sensor.${id}_${fuel}`] = {
+          entity_id: `sensor.${id}_${fuel}`,
+          state: String(value),
+          attributes: { fuel, station: name, brand, station_id: id, address, distance_km: km, is_open: open, attribution, latitude: 50.93, longitude: 6.96 },
+        };
+      }
+    };
+    station("aral", "Aral Tankstelle", "ARAL", "Riehler Straße 12-14, 50668 Köln", 1.7, true, { e10: 1.779, diesel: 2.039 });
+    station("shell", "Shell Koeln Messekreisel 1", "Shell", "Messekreisel 1, 50679 Köln", 1.8, false, { e10: 1.779, diesel: 2.059 });
+    station("total", "TotalEnergies Koeln", "TotalEnergies", "Holzmarkt 49, 50676 Köln", 0.7, true, { e10: 1.749, diesel: 2.029 });
+
+    const hass = { language: lang, locale: { language: lang }, states };
+    const mount = (id, config) => {
+      const card = document.createElement("tankebilliger-card");
+      card.setConfig(config);
+      card.hass = hass;
+      document.getElementById(id).appendChild(card);
+    };
+
+    mount("pylon", {
+      title: lang === "de" ? "Spritpreise Köln" : "Fuel prices Cologne",
+      style: "pylon",
+      entities: ["sensor.zuhause_cheapest_e10", "sensor.zuhause_cheapest_diesel"],
+    });
+    mount("plain", {
+      title: lang === "de" ? "Spritpreise Köln" : "Fuel prices Cologne",
+      style: "plain",
+      entities: ["sensor.zuhause_cheapest_e5", "sensor.zuhause_cheapest_e10", "sensor.zuhause_cheapest_diesel"],
+    });
+    mount("stations", {
+      style: "pylon",
+      title: lang === "de" ? "Lieblingstankstellen" : "Favourite stations",
+      stations: ["sensor.aral_e10", "sensor.aral_diesel", "sensor.shell_e10", "sensor.shell_diesel", "sensor.total_e10", "sensor.total_diesel"],
+    });
+
+    // ?only=pylon|plain|stations shows a single card (used to produce the documentation images).
+    const only = params.get("only");
+    if (only) {
+      document.body.style.padding = "8px";
+      for (const id of ["pylon", "plain", "stations"]) {
+        if (id !== only) document.getElementById(id).remove();
+      }
+    }
+  </script>
+</body>
+</html>

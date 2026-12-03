@@ -1,0 +1,94 @@
+"""TankeBilliger: German fuel prices from TankPuls or InfraNode."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
+
+from .api import InfraNodeClient, TankPulsClient
+from .const import (
+    CARD_FILE,
+    CARD_URL_PATH,
+    CONF_CITY,
+    CONF_PROVIDER,
+    CONF_RADIUS,
+    DEFAULT_RADIUS,
+    DOMAIN,
+    PROVIDER_TANKPULS,
+    station_device_id,
+)
+from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
+
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the bundled Lovelace card and load it on every dashboard."""
+    folder = Path(__file__).parent / "frontend"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL_PATH, str(folder), cache_headers=False)]
+    )
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{CARD_URL_PATH}/{CARD_FILE}?v={integration.version}")
+    return True
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: TankeBilligerConfigEntry
+) -> bool:
+    session = async_get_clientsession(hass)
+    if entry.data[CONF_PROVIDER] == PROVIDER_TANKPULS:
+        client = TankPulsClient(
+            session,
+            entry.data[CONF_LATITUDE],
+            entry.data[CONF_LONGITUDE],
+            entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
+        )
+    else:
+        client = InfraNodeClient(session, entry.data[CONF_CITY])
+
+    coordinator = TankeBilligerCoordinator(hass, entry, client)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    _async_remove_stale_devices(hass, entry, coordinator.tracked)
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    return True
+
+
+async def async_unload_entry(
+    hass: HomeAssistant, entry: TankeBilligerConfigEntry
+) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _async_reload(
+    hass: HomeAssistant, entry: TankeBilligerConfigEntry
+) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+def _async_remove_stale_devices(
+    hass: HomeAssistant, entry: TankeBilligerConfigEntry, tracked: list[str]
+) -> None:
+    valid = {(DOMAIN, entry.entry_id)} | {
+        (DOMAIN, station_device_id(entry.entry_id, sid)) for sid in tracked
+    }
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if not device.identifiers & valid:
+            registry.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )

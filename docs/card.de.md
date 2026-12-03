@@ -1,0 +1,204 @@
+# TankeBilliger-Karte
+
+[English](card.md) | Deutsch
+
+Eine Lovelace-Karte für die Integration [TankeBilliger](../README.de.md). Sie
+zeigt den günstigsten Preis je Kraftstoff wie auf einer Preistafel, vergleicht
+ihn mit dem Durchschnitt der Umgebung und kann Lieblingstankstellen auflisten.
+
+![Stil Preistafel](../images/card-pylon-de.png)
+
+## Inhalt
+
+- [Installation](#installation)
+- [Karte hinzufügen](#karte-hinzufügen)
+- [Konfiguration](#konfiguration)
+- [Beispiele](#beispiele)
+- [Preise auf der Home-Assistant-Karte](#preise-auf-der-home-assistant-karte)
+- [Funktionsweise](#funktionsweise)
+- [Fehlerbehebung](#fehlerbehebung)
+
+## Installation
+
+Es ist nichts separat zu installieren. Die Integration stellt die Kartendatei
+selbst bereit und lädt sie auf jedem Dashboard:
+
+- Datei: `custom_components/tankebilliger/frontend/tankebilliger-card.js`
+- URL: `/tankebilliger/tankebilliger-card.js`
+
+Starte Home Assistant nach der Installation oder einem Update neu und lade die
+Browserseite neu (`Strg+F5`). In der Companion-App hilft **Einstellungen**,
+**Companion-App**, **Fehlerbehebung**, **Frontend-Cache zurücksetzen**.
+
+Wird die Karte trotzdem nicht angeboten, füge die Datei manuell hinzu:
+**Einstellungen**, **Dashboards**, drei Punkte, **Ressourcen**, **Ressource
+hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
+**JavaScript-Modul**.
+
+## Karte hinzufügen
+
+1. Dashboard öffnen, **Dashboard bearbeiten** und **Karte hinzufügen** wählen.
+2. Nach **TankeBilliger** suchen.
+3. Den visuellen Editor nutzen oder in den Code-Editor wechseln und eine
+   Konfiguration aus den [Beispielen](#beispiele) einfügen.
+
+<!-- screenshot: images/card-editor.png (visueller Editor) -->
+
+## Konfiguration
+
+| Option | Typ | Standard | Beschreibung |
+| --- | --- | --- | --- |
+| `type` | Text | Pflicht | `custom:tankebilliger-card` |
+| `entities` | Liste | | Sensoren "Günstigster ..." der Integration, einer je Kraftstoff |
+| `stations` | Liste | | Preissensoren beobachteter Tankstellen (siehe unten) |
+| `title` | Text | "Spritpreise" | Titel der Karte |
+| `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
+| `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
+| `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
+| `show_map_link` | Wahrheitswert | `true` | Stationsname verlinkt auf eine Karte |
+
+Mindestens `entities` oder `stations` ist erforderlich.
+
+### entities
+
+Trage die Sensoren **Günstigster Super E10**, **Günstigster Diesel** usw. ein
+(englisch: **Cheapest ...**). Jeder Sensor enthält Durchschnitt, Name, Adresse
+und Entfernung der Tankstelle bereits als Attribute, weitere Entitäten sind
+nicht nötig. Die Reihenfolge der Liste ist die Reihenfolge auf der Karte.
+
+Für jeden Eintrag zeigt die Karte:
+
+- die Kraftstoffart als farbiges Etikett (E5 rot, E10 grün, Diesel gelb),
+- den Preis mit hochgestellter letzter Ziffer wie an der Tankstelle,
+- Marke, Name, Adresse und Entfernung der Tankstelle,
+- wie viele Cent der Preis unter dem Durchschnitt des Gebiets liegt,
+- den Durchschnittspreis, die Anzahl der Tankstellen und seit wann der Preis
+  gilt.
+
+### stations
+
+Trage die Preissensoren der beobachteten Tankstellen ein (angelegt in den
+Optionen der Integration unter **Beobachtete Tankstellen**). Sensoren
+derselben Tankstelle werden zu einer Kachel zusammengefasst. Du kannst also
+alle Kraftstoffe aller Tankstellen in einer Liste angeben. Jede Kachel zeigt
+den Öffnungsstatus. Der niedrigste Preis je Kraftstoff unter deinen
+Tankstellen ist grün umrandet.
+
+## Beispiele
+
+### Zwei Kraftstoffarten (zwei Fahrzeuge)
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise
+entities:
+  - sensor.zuhause_gunstigster_super_e10
+  - sensor.zuhause_gunstigster_diesel
+```
+
+### Schlichter Stil, folgt dem Theme
+
+```yaml
+type: custom:tankebilliger-card
+style: plain
+entities:
+  - sensor.zuhause_gunstigster_super_e5
+  - sensor.zuhause_gunstigster_super_e10
+  - sensor.zuhause_gunstigster_diesel
+show_address: false
+```
+
+![Schlichter Stil](../images/card-plain-de.png)
+
+### Lieblingstankstellen
+
+```yaml
+type: custom:tankebilliger-card
+title: Lieblingstankstellen
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.aral_riehler_strasse_diesel
+  - sensor.total_holzmarkt_super_e10
+  - sensor.total_holzmarkt_diesel
+```
+
+![Lieblingstankstellen](../images/card-stations-de.png)
+
+### Günstigste Preise und Lieblingstankstellen in einer Karte
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise
+entities:
+  - sensor.zuhause_gunstigster_super_e10
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.total_holzmarkt_super_e10
+```
+
+<!-- screenshot: images/dashboard.png (dein echtes Dashboard) -->
+
+## Preise auf der Home-Assistant-Karte
+
+Die eingebaute **Karten**-Karte (Map) kann Tankstellenpreise als Marker
+anzeigen. Dafür ist nichts weiter einzurichten: Alle Preissensoren der
+Integration haben die Attribute `latitude` und `longitude`, und die
+Karten-Karte kann den Zustand einer Entität als Beschriftung des Markers
+zeigen (`label_mode: state`).
+
+```yaml
+type: map
+title: Super-E10-Preise
+auto_fit: true
+default_zoom: 13
+entities:
+  - entity: sensor.aral_riehler_strasse_super_e10
+    label_mode: state
+    focus: true
+  - entity: sensor.total_holzmarkt_super_e10
+    label_mode: state
+  - entity: sensor.zuhause_gunstigster_super_e10
+    label_mode: state
+    color: green
+  - zone.home
+```
+
+Tipps:
+
+- Nutze eine Karten-Karte je Kraftstoffart. Zwei Sensoren derselben
+  Tankstelle haben dieselbe Position und würden zu einer Blase zusammengefasst.
+- Der Sensor **Günstigster ...** markiert die Position der aktuell
+  günstigsten Tankstelle. Der Marker wandert, wenn eine andere Tankstelle die
+  günstigste wird.
+- Mit `cluster: false` in der Karten-Karte bleiben alle Marker einzeln.
+
+## Funktionsweise
+
+- Die Entitäts-IDs hängen vom Namen des Eintrags und von der Sprache ab, die
+  Home Assistant beim Anlegen der Entitäten verwendet hat. Du findest sie unter
+  **Einstellungen**, **Geräte & Dienste**, **TankeBilliger** oder in den
+  **Entwicklerwerkzeugen**, **Zustände** (nach `gunstigster` oder `cheapest`
+  filtern).
+- Ein Tipp auf den Preis öffnet den Verlaufsdialog des Sensors.
+- Ein Tipp auf den Stationsnamen öffnet die Position in einem Kartendienst.
+  Der Link wird nur beim Anklicken geöffnet. Mit `show_map_link: false`
+  deaktivierst du ihn.
+- Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
+  Englisch).
+- Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,
+  CC BY 4.0) ist immer sichtbar, da die Lizenz sie verlangt.
+
+## Fehlerbehebung
+
+| Symptom | Lösung |
+| --- | --- |
+| Karte erscheint nicht in der Auswahl | Home Assistant neu starten, Seite mit `Strg+F5` neu laden oder die Ressource manuell hinzufügen (siehe [Installation](#installation)). |
+| "Custom element doesn't exist" | Die Datei wird nicht geladen. Prüfe, ob sich `/tankebilliger/tankebilliger-card.js` im Browser öffnen lässt. |
+| "Entität nicht gefunden" in der Karte | Die Entitäts-ID ist falsch oder die Entität wurde umbenannt. ID erneut aus den Entitätseinstellungen kopieren. |
+| Zeigt "Keine geöffnete Tankstelle mit Preis" | Keine geöffnete Tankstelle im Gebiet meldet einen Preis für diese Sorte. Radius in den Optionen der Integration vergrößern. |
+| Preiskachel zeigt einen Strich | Der Sensor ist nicht verfügbar. Integration unter **Geräte & Dienste** prüfen. |
+
+## See Also
+
+- [Hauptdokumentation](../README.de.md)
+- [Screenshot-Ordner](../images/README.md)

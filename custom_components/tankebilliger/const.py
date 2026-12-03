@@ -1,0 +1,35 @@
+"""Constants for TankeBilliger."""
+
+from __future__ import annotations
+
+from .api import FUEL_LABELS, FUELS
+
+DOMAIN = "tankebilliger"
+
+CONF_PROVIDER = "provider"
+PROVIDER_TANKPULS = "tankpuls"
+PROVIDER_INFRANODE = "infranode"
+
+CONF_LOCATION = "location"
+CONF_CITY = "city"
+CONF_RADIUS = "radius"
+CONF_FUELS = "fuels"
+CONF_STATIONS = "stations"
+CONF_SCAN_INTERVAL = "scan_interval"
+
+DEFAULT_RADIUS = 5.0
+MAX_RADIUS = 25.0
+DEFAULT_SCAN_INTERVAL = 10
+MIN_SCAN_INTERVAL = 5
+MAX_SCAN_INTERVAL = 120
+
+PRICE_UNIT = "€/L"
+
+CARD_URL_PATH = "/tankebilliger"
+CARD_FILE = "tankebilliger-card.js"
+
+__all__ = ["FUELS", "FUEL_LABELS"]
+
+
+def station_device_id(entry_id: str, station_id: str) -> str:
+    return f"{entry_id}_{station_id}"

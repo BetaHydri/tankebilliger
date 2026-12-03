@@ -1,0 +1,88 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TankeBilliger",
+        "description": "Choose the data source for fuel prices.",
+        "menu_options": {
+          "tankpuls": "TankPuls (location and radius)",
+          "infranode": "InfraNode (city)"
+        }
+      },
+      "tankpuls": {
+        "title": "TankPuls",
+        "data": {
+          "name": "Name",
+          "location": "Location",
+          "radius": "Search radius",
+          "fuels": "Fuel types",
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "fuels": "Select one or more fuel types, e.g. for several vehicles.",
+          "scan_interval": "Prices only rise once a day at noon; very short intervals are not useful."
+        }
+      },
+      "infranode": {
+        "title": "InfraNode",
+        "data": {
+          "city": "City",
+          "fuels": "Fuel types",
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "fuels": "Select one or more fuel types, e.g. for several vehicles."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the service.",
+      "rate_limited": "Rate limit reached, please try again later.",
+      "unknown_city": "Unknown city.",
+      "no_fuel": "Select at least one fuel type."
+    },
+    "abort": {
+      "already_configured": "This location or city is already configured.",
+      "cannot_connect": "Failed to connect to the service."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TankeBilliger options",
+        "data": {
+          "fuels": "Fuel types",
+          "radius": "Search radius",
+          "scan_interval": "Update interval",
+          "stations": "Tracked stations"
+        },
+        "data_description": {
+          "stations": "Creates a device with prices and opening status for each selected station."
+        }
+      }
+    },
+    "error": {
+      "no_fuel": "Select at least one fuel type."
+    }
+  },
+  "selector": {
+    "fuel": {
+      "options": {
+        "e5": "Super E5",
+        "e10": "Super E10",
+        "diesel": "Diesel"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest_price": { "name": "Cheapest {fuel}" },
+      "average_price": { "name": "Average {fuel}" },
+      "open_stations": { "name": "Open stations" },
+      "station_price": { "name": "{fuel}" }
+    },
+    "binary_sensor": {
+      "station_open": { "name": "Open" }
+    }
+  }
+}

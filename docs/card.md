@@ -1,0 +1,198 @@
+# TankeBilliger Card
+
+English | [Deutsch](card.de.md)
+
+A Lovelace card for the [TankeBilliger](../README.md) integration. It shows
+the cheapest price per fuel type like a station price pylon, compares it with
+the average of the area and can list your favourite stations.
+
+![Price pylon style](../images/card-pylon-en.png)
+
+## Contents
+
+- [Installation](#installation)
+- [Adding the card](#adding-the-card)
+- [Configuration](#configuration)
+- [Examples](#examples)
+- [Prices on the Home Assistant map](#prices-on-the-home-assistant-map)
+- [How it works](#how-it-works)
+- [Troubleshooting](#troubleshooting)
+
+## Installation
+
+Nothing to install separately. The integration serves the card file itself and
+loads it on every dashboard:
+
+- File: `custom_components/tankebilliger/frontend/tankebilliger-card.js`
+- URL: `/tankebilliger/tankebilliger-card.js`
+
+After installing or updating the integration, restart Home Assistant and
+reload the browser page (`Ctrl+F5`). In the companion app use **Settings**,
+**Companion app**, **Troubleshooting**, **Reset frontend cache**.
+
+If the card is not offered anyway, add the file manually: **Settings**,
+**Dashboards**, three dots, **Resources**, **Add resource**, URL
+`/tankebilliger/tankebilliger-card.js`, type **JavaScript module**.
+
+## Adding the card
+
+1. Open a dashboard and click **Edit dashboard**, then **Add card**.
+2. Search for **TankeBilliger**.
+3. Use the visual editor or switch to the code editor and paste a
+   configuration from the [examples](#examples).
+
+<!-- screenshot: images/card-editor.png (visual editor) -->
+
+## Configuration
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | required | `custom:tankebilliger-card` |
+| `entities` | list | | "Cheapest ..." sensors of the integration, one per fuel type |
+| `stations` | list | | Price sensors of tracked stations (see below) |
+| `title` | string | "Fuel prices" | Card title |
+| `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
+| `show_average` | boolean | `true` | Show average and the difference in cent |
+| `show_address` | boolean | `true` | Show the address of the station |
+| `show_map_link` | boolean | `true` | Station name links to a map |
+
+At least one of `entities` or `stations` is required.
+
+### entities
+
+Add the sensors called **Cheapest Super E10**, **Cheapest Diesel** and so on
+(German: **Günstigster ...**). Each sensor already carries the average,
+station name, address and distance as attributes, so no further entities are
+needed. The order of the list is the order on the card.
+
+For each entry the card shows:
+
+- the fuel type as coloured tag (E5 red, E10 green, Diesel yellow),
+- the price with the last digit as superscript, as on a station sign,
+- brand, station name, address and distance,
+- how many cent it is cheaper than the average of the area,
+- the average price, the number of stations and the time since when the price
+  is valid.
+
+### stations
+
+Add the price sensors of the stations you track (created in the integration
+options under **Tracked stations**). Sensors of the same station are grouped
+into one tile, so you can add all fuel types of all stations in one list. Each
+tile shows the opening status. For each fuel type the lowest price among your
+stations is highlighted with a green border.
+
+## Examples
+
+### Two fuel types (two cars)
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices
+entities:
+  - sensor.home_cheapest_super_e10
+  - sensor.home_cheapest_diesel
+```
+
+### Plain style following the theme
+
+```yaml
+type: custom:tankebilliger-card
+style: plain
+entities:
+  - sensor.home_cheapest_super_e5
+  - sensor.home_cheapest_super_e10
+  - sensor.home_cheapest_diesel
+show_address: false
+```
+
+![Plain style](../images/card-plain-en.png)
+
+### Favourite stations
+
+```yaml
+type: custom:tankebilliger-card
+title: Favourite stations
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.aral_riehler_strasse_diesel
+  - sensor.total_holzmarkt_super_e10
+  - sensor.total_holzmarkt_diesel
+```
+
+![Favourite stations](../images/card-stations-en.png)
+
+### Cheapest prices and favourite stations in one card
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices
+entities:
+  - sensor.home_cheapest_super_e10
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+  - sensor.total_holzmarkt_super_e10
+```
+
+<!-- screenshot: images/dashboard.png (your real dashboard) -->
+
+## Prices on the Home Assistant map
+
+The built-in **Map** card can show station prices as markers. No extra setup
+is needed: all price sensors of the integration carry `latitude` and
+`longitude` attributes, and the map card can show the state of an entity as
+marker label (`label_mode: state`).
+
+```yaml
+type: map
+title: Super E10 prices
+auto_fit: true
+default_zoom: 13
+entities:
+  - entity: sensor.aral_riehler_strasse_super_e10
+    label_mode: state
+    focus: true
+  - entity: sensor.total_holzmarkt_super_e10
+    label_mode: state
+  - entity: sensor.home_cheapest_super_e10
+    label_mode: state
+    color: green
+  - zone.home
+```
+
+Tips:
+
+- Use one map card per fuel type. Two sensors of the same station share the
+  same position and would be grouped into one bubble.
+- The **Cheapest ...** sensor marks the position of the currently cheapest
+  station. The marker moves when another station becomes the cheapest.
+- Add `cluster: false` to the map card to keep all markers separate.
+
+## How it works
+
+- Entity IDs depend on the name of the entry and on the language Home
+  Assistant used when the entities were created. Find yours under **Settings**,
+  **Devices & services**, **TankeBilliger**, or in **Developer tools**,
+  **States** (filter for `cheapest` or `günstigster`).
+- Tap a price to open the history dialog of the sensor.
+- Tap a station name to open its position in a map service. This link is only
+  opened when you click it. Disable it with `show_map_link: false`.
+- The card follows the language of your Home Assistant profile (German or
+  English).
+- The source line with the license of the price data (MTS-K via Tankerkönig,
+  CC BY 4.0) is always shown, because the license requires it.
+
+## Troubleshooting
+
+| Symptom | Solution |
+| --- | --- |
+| Card not found in the picker | Restart Home Assistant, reload the page with `Ctrl+F5`, or add the resource manually (see [Installation](#installation)). |
+| "Custom element doesn't exist" | The file is not loaded. Check that `/tankebilliger/tankebilliger-card.js` opens in the browser. |
+| "Entity not found" in the card | The entity ID is wrong or the entity was renamed. Copy it again from the entity settings. |
+| Shows "No open station with a price" | No open station in the area reports a price for this fuel. Increase the radius in the integration options. |
+| Price tile shows a dash | The sensor is unavailable. Check the integration under **Devices & services**. |
+
+## See Also
+
+- [Main documentation](../README.md)
+- [Screenshot folder](../images/README.md)

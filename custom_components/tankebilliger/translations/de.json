@@ -1,0 +1,88 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TankeBilliger",
+        "description": "Wähle die Datenquelle für die Spritpreise.",
+        "menu_options": {
+          "tankpuls": "TankPuls (Standort und Radius)",
+          "infranode": "InfraNode (Stadt)"
+        }
+      },
+      "tankpuls": {
+        "title": "TankPuls",
+        "data": {
+          "name": "Name",
+          "location": "Standort",
+          "radius": "Suchradius",
+          "fuels": "Kraftstoffarten",
+          "scan_interval": "Aktualisierungsintervall"
+        },
+        "data_description": {
+          "fuels": "Eine oder mehrere Kraftstoffarten, z. B. für mehrere Fahrzeuge.",
+          "scan_interval": "Preiserhöhungen gibt es nur einmal täglich um 12 Uhr; sehr kurze Intervalle sind nicht sinnvoll."
+        }
+      },
+      "infranode": {
+        "title": "InfraNode",
+        "data": {
+          "city": "Stadt",
+          "fuels": "Kraftstoffarten",
+          "scan_interval": "Aktualisierungsintervall"
+        },
+        "data_description": {
+          "fuels": "Eine oder mehrere Kraftstoffarten, z. B. für mehrere Fahrzeuge."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum Dienst fehlgeschlagen.",
+      "rate_limited": "Anfragelimit erreicht, bitte später erneut versuchen.",
+      "unknown_city": "Unbekannte Stadt.",
+      "no_fuel": "Bitte mindestens eine Kraftstoffart wählen."
+    },
+    "abort": {
+      "already_configured": "Dieser Standort bzw. diese Stadt ist bereits eingerichtet.",
+      "cannot_connect": "Verbindung zum Dienst fehlgeschlagen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TankeBilliger-Optionen",
+        "data": {
+          "fuels": "Kraftstoffarten",
+          "radius": "Suchradius",
+          "scan_interval": "Aktualisierungsintervall",
+          "stations": "Beobachtete Tankstellen"
+        },
+        "data_description": {
+          "stations": "Legt für jede gewählte Tankstelle ein Gerät mit Preisen und Öffnungsstatus an."
+        }
+      }
+    },
+    "error": {
+      "no_fuel": "Bitte mindestens eine Kraftstoffart wählen."
+    }
+  },
+  "selector": {
+    "fuel": {
+      "options": {
+        "e5": "Super E5",
+        "e10": "Super E10",
+        "diesel": "Diesel"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cheapest_price": { "name": "Günstigster {fuel}" },
+      "average_price": { "name": "Durchschnitt {fuel}" },
+      "open_stations": { "name": "Geöffnete Tankstellen" },
+      "station_price": { "name": "{fuel}" }
+    },
+    "binary_sensor": {
+      "station_open": { "name": "Geöffnet" }
+    }
+  }
+}

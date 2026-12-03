@@ -1,0 +1,311 @@
+"""Config and options flow for TankeBilliger."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    LocationSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
+
+from .api import (
+    InfraNodeClient,
+    TankNotFoundError,
+    TankeBilligerError,
+    TankPulsClient,
+    TankRateLimitError,
+    async_get_infranode_cities,
+)
+from .const import (
+    CONF_CITY,
+    CONF_FUELS,
+    CONF_LOCATION,
+    CONF_PROVIDER,
+    CONF_RADIUS,
+    CONF_SCAN_INTERVAL,
+    CONF_STATIONS,
+    DEFAULT_RADIUS,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    FUELS,
+    MAX_RADIUS,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+    PROVIDER_INFRANODE,
+    PROVIDER_TANKPULS,
+)
+from .coordinator import TankeBilligerConfigEntry
+
+_FUEL_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=list(FUELS),
+        multiple=True,
+        mode=SelectSelectorMode.LIST,
+        translation_key="fuel",
+    )
+)
+_RADIUS_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=1,
+        max=MAX_RADIUS,
+        step=0.5,
+        unit_of_measurement="km",
+        mode=NumberSelectorMode.BOX,
+    )
+)
+_INTERVAL_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=MIN_SCAN_INTERVAL,
+        max=MAX_SCAN_INTERVAL,
+        step=1,
+        unit_of_measurement="min",
+        mode=NumberSelectorMode.BOX,
+    )
+)
+
+
+class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._cities: list[tuple[str, str]] | None = None
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="user", menu_options=[PROVIDER_TANKPULS, PROVIDER_INFRANODE]
+        )
+
+    async def async_step_tankpuls(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            lat = user_input[CONF_LOCATION][CONF_LATITUDE]
+            lon = user_input[CONF_LOCATION][CONF_LONGITUDE]
+            radius = float(user_input[CONF_RADIUS])
+            if not user_input[CONF_FUELS]:
+                errors["base"] = "no_fuel"
+            else:
+                await self.async_set_unique_id(
+                    f"{PROVIDER_TANKPULS}_{lat:.3f}_{lon:.3f}"
+                )
+                self._abort_if_unique_id_configured()
+                client = TankPulsClient(
+                    async_get_clientsession(self.hass), lat, lon, radius
+                )
+                try:
+                    await client.async_validate()
+                except TankRateLimitError:
+                    errors["base"] = "rate_limited"
+                except TankeBilligerError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data={
+                            CONF_PROVIDER: PROVIDER_TANKPULS,
+                            CONF_LATITUDE: lat,
+                            CONF_LONGITUDE: lon,
+                        },
+                        options={
+                            CONF_FUELS: user_input[CONF_FUELS],
+                            CONF_RADIUS: radius,
+                            CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                            CONF_STATIONS: [],
+                        },
+                    )
+
+        defaults = user_input or {}
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_NAME,
+                    default=defaults.get(CONF_NAME, self.hass.config.location_name),
+                ): str,
+                vol.Required(
+                    CONF_LOCATION,
+                    default=defaults.get(
+                        CONF_LOCATION,
+                        {
+                            CONF_LATITUDE: self.hass.config.latitude,
+                            CONF_LONGITUDE: self.hass.config.longitude,
+                        },
+                    ),
+                ): LocationSelector(),
+                vol.Required(
+                    CONF_RADIUS, default=defaults.get(CONF_RADIUS, DEFAULT_RADIUS)
+                ): _RADIUS_SELECTOR,
+                vol.Required(
+                    CONF_FUELS, default=defaults.get(CONF_FUELS, ["e10"])
+                ): _FUEL_SELECTOR,
+                vol.Required(
+                    CONF_SCAN_INTERVAL,
+                    default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                ): _INTERVAL_SELECTOR,
+            }
+        )
+        return self.async_show_form(
+            step_id=PROVIDER_TANKPULS, data_schema=schema, errors=errors
+        )
+
+    async def async_step_infranode(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        session = async_get_clientsession(self.hass)
+        if self._cities is None:
+            try:
+                self._cities = await async_get_infranode_cities(session)
+            except TankeBilligerError:
+                return self.async_abort(reason="cannot_connect")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            slug = user_input[CONF_CITY]
+            if not user_input[CONF_FUELS]:
+                errors["base"] = "no_fuel"
+            else:
+                await self.async_set_unique_id(f"{PROVIDER_INFRANODE}_{slug}")
+                self._abort_if_unique_id_configured()
+                try:
+                    await InfraNodeClient(session, slug).async_validate()
+                except TankNotFoundError:
+                    errors["base"] = "unknown_city"
+                except TankRateLimitError:
+                    errors["base"] = "rate_limited"
+                except TankeBilligerError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    title = next(n for s, n in self._cities if s == slug)
+                    return self.async_create_entry(
+                        title=title,
+                        data={CONF_PROVIDER: PROVIDER_INFRANODE, CONF_CITY: slug},
+                        options={
+                            CONF_FUELS: user_input[CONF_FUELS],
+                            CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                            CONF_STATIONS: [],
+                        },
+                    )
+
+        defaults = user_input or {}
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_CITY, default=defaults.get(CONF_CITY)): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=slug, label=name)
+                            for slug, name in self._cities
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_FUELS, default=defaults.get(CONF_FUELS, ["e10"])
+                ): _FUEL_SELECTOR,
+                vol.Required(
+                    CONF_SCAN_INTERVAL,
+                    default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                ): _INTERVAL_SELECTOR,
+            }
+        )
+        return self.async_show_form(
+            step_id=PROVIDER_INFRANODE, data_schema=schema, errors=errors
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: TankeBilligerConfigEntry) -> OptionsFlow:
+        return TankeBilligerOptionsFlow()
+
+
+class TankeBilligerOptionsFlow(OptionsFlow):
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry: TankeBilligerConfigEntry = self.config_entry
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not user_input[CONF_FUELS]:
+                errors["base"] = "no_fuel"
+            else:
+                user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
+                return self.async_create_entry(data=user_input)
+
+        options = entry.options
+        schema: dict[Any, Any] = {
+            vol.Required(
+                CONF_FUELS, default=options.get(CONF_FUELS, ["e10"])
+            ): _FUEL_SELECTOR,
+        }
+        if entry.data[CONF_PROVIDER] == PROVIDER_TANKPULS:
+            schema[
+                vol.Required(CONF_RADIUS, default=options.get(CONF_RADIUS, DEFAULT_RADIUS))
+            ] = _RADIUS_SELECTOR
+        schema[
+            vol.Required(
+                CONF_SCAN_INTERVAL,
+                default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            )
+        ] = _INTERVAL_SELECTOR
+        schema[
+            vol.Optional(CONF_STATIONS, default=options.get(CONF_STATIONS, []))
+        ] = SelectSelector(
+            SelectSelectorConfig(
+                options=self._station_options(entry),
+                multiple=True,
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+        return self.async_show_form(
+            step_id="init", data_schema=vol.Schema(schema), errors=errors
+        )
+
+    @staticmethod
+    def _station_options(entry: TankeBilligerConfigEntry) -> list[SelectOptionDict]:
+        tracked = entry.options.get(CONF_STATIONS, [])
+        known = {}
+        if entry.state is ConfigEntryState.LOADED:
+            known = entry.runtime_data.data.stations
+
+        ordered = sorted(
+            (s for s in known.values() if s.in_area),
+            key=lambda s: s.distance_km if s.distance_km is not None else 1e9,
+        )[:150]
+        options = [
+            SelectOptionDict(
+                value=s.id,
+                label=f"{s.name} · {s.address}"
+                + (f" ({s.distance_km:g} km)" if s.distance_km is not None else ""),
+            )
+            for s in ordered
+        ]
+        listed = {o["value"] for o in options}
+        # Keep tracked stations selectable even if they dropped out of the list.
+        for sid in tracked:
+            if sid not in listed:
+                station = known.get(sid)
+                options.append(
+                    SelectOptionDict(
+                        value=sid, label=station.name if station else sid
+                    )
+                )
+        return options
