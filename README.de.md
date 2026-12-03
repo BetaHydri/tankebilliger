@@ -263,6 +263,13 @@ stations:
 
 Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.md).
 
+Optionale Navigation: Mit `show_navigation: true` bekommt jede Tankstelle ein
+kleines Navigations-Symbol. Ein Tipp öffnet Google Maps mit der Route zur
+Tankstelle, auf dem Handy in der Maps-App. Ziel ist die GPS-Position der
+Tankstelle. Erst beim Tippen auf das Symbol wird etwas an Google gesendet.
+
+![Karte mit Navigations-Symbolen](images/card-navigation-de.png)
+
 <!-- screenshot: images/dashboard.png (dein echtes Dashboard) -->
 
 ## Preise auf der Karte

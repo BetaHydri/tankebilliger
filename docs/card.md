@@ -55,6 +55,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `show_average` | boolean | `true` | Show average and the difference in cent |
 | `show_address` | boolean | `true` | Show the address of the station |
 | `show_map_link` | boolean | `true` | Station name opens a map dialog with the station markers |
+| `show_navigation` | boolean | `false` | Small navigation icon next to the station name, opens Google Maps directions |
 | `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
 At least one of `entities` or `stations` is required.
@@ -191,6 +192,31 @@ Tips:
   clustering on, close markers are grouped and show station initials (for
   example "ESD ESS ESS +5") instead of prices. In the full-screen map panel,
   the cluster button at the top right (below the zoom buttons) switches it.
+
+## Navigation link
+
+With `show_navigation: true` the card shows a small blue navigation icon next
+to every station name. A tap opens Google Maps with directions to the
+station. On a phone this starts the Maps app, so you can navigate straight to
+the station.
+
+```yaml
+type: custom:tankebilliger-card
+show_navigation: true
+entities:
+  - sensor.home_cheapest_super_e10
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+```
+
+![Card with navigation icons](../images/card-navigation-en.png)
+
+The destination is the GPS position of the station, taken from the sensor
+attributes (`latitude` and `longitude` on station sensors, `station_latitude`
+and `station_longitude` on the Cheapest sensors). If a station has no position,
+the address is used instead. The option is off by default, and no request to
+Google is made until you tap the icon. It can also be switched on in the
+visual card editor.
 
 ## How it works
 

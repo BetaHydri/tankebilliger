@@ -35,6 +35,7 @@ const STRINGS = {
     showAll: "Show all",
     close: "Close",
     externalMap: "Open in Google Maps",
+    navigate: "Navigate to the station",
     editorTitle: "Title",
     editorEntities: "Cheapest price sensors",
     editorStations: "Station price sensors",
@@ -42,6 +43,7 @@ const STRINGS = {
     editorShowAverage: "Show average",
     editorShowAddress: "Show address",
     editorShowMap: "Show on map",
+    editorShowNav: "Show navigation link (Google Maps)",
     editorMapLabel: "Map marker shows",
     labelState: "Price",
     labelIcon: "Gas station icon",
@@ -68,6 +70,7 @@ const STRINGS = {
     showAll: "Alle anzeigen",
     close: "Schließen",
     externalMap: "In Google Maps öffnen",
+    navigate: "Zur Tankstelle navigieren",
     editorTitle: "Titel",
     editorEntities: "Sensoren \"Günstigster ...\"",
     editorStations: "Preissensoren von Tankstellen",
@@ -75,6 +78,7 @@ const STRINGS = {
     editorShowAverage: "Durchschnitt anzeigen",
     editorShowAddress: "Adresse anzeigen",
     editorShowMap: "Auf Karte zeigen",
+    editorShowNav: "Navigations-Link anzeigen (Google Maps)",
     editorMapLabel: "Marker auf der Karte zeigt",
     labelState: "Preis",
     labelIcon: "Tankstellen-Symbol",
@@ -123,6 +127,10 @@ class TankeBilligerCard extends HTMLElement {
       if (ev.key === "Escape") this._closeMap();
     };
     this.shadowRoot.addEventListener("click", (ev) => {
+      if (ev.target.closest("[data-nav]")) {
+        ev.stopPropagation();
+        return;
+      }
       const mapLink = ev.target.closest("[data-map]");
       if (mapLink) {
         ev.preventDefault();
@@ -166,6 +174,7 @@ class TankeBilligerCard extends HTMLElement {
       show_average: true,
       show_address: true,
       show_map_link: true,
+      show_navigation: false,
       ...config,
       entities,
       stations,
@@ -229,6 +238,19 @@ class TankeBilligerCard extends HTMLElement {
     const lat = attrs.latitude ?? attrs.station_latitude;
     const lon = attrs.longitude ?? attrs.station_longitude;
     return lat == null || lon == null ? null : { lat, lon };
+  }
+
+  /** Opens turn-by-turn directions in Google Maps (the Maps app on phones); only on click. */
+  _navLink(attrs) {
+    if (!this._config.show_navigation) return "";
+    const pos = this._pos(attrs);
+    const destination = pos ? `${pos.lat},${pos.lon}` : attrs.address;
+    if (!destination) return "";
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+      destination
+    )}&travelmode=driving`;
+    const title = esc(STRINGS[this._lang].navigate);
+    return `<a class="nav" data-nav href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${title}" aria-label="${title}"><ha-icon icon="mdi:navigation-variant"></ha-icon></a>`;
   }
 
   _mapLink(attrs, label, entityId) {
@@ -414,7 +436,10 @@ class TankeBilligerCard extends HTMLElement {
     return `<div class="row" data-entity="${esc(entityId)}">
         ${this._fuelTag(fuel)}
         <div class="info">
-          <div class="station">${this._mapLink(a, name, entityId)}</div>
+          <div class="nameline">
+            <div class="station">${this._mapLink(a, name, entityId)}</div>
+            ${this._navLink(a)}
+          </div>
           <div class="meta">${esc(detail)}</div>
         </div>
         <div class="price">${renderPrice(price, this._decimal)}</div>
@@ -463,6 +488,7 @@ class TankeBilligerCard extends HTMLElement {
       return `<div class="scard">
           <div class="shead">
             <div class="sname">${this._mapLink(a, a.station || a.brand || "", states[0].entity_id)}</div>
+            ${this._navLink(a)}
             <span class="badge ${open ? "open" : "closed"}">${esc(open ? t.open : t.closed)}</span>
           </div>
           <div class="meta">${esc(
@@ -551,6 +577,15 @@ const CARD_CSS = `
   }
   .info { min-width: 0; }
   .station { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nameline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .nameline .station { min-width: 0; }
+  .shead .sname { flex: 1; min-width: 0; }
+  a.nav {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 26px; height: 26px; border-radius: 50%; color: #fff; background: #1e88e5;
+    text-decoration: none; cursor: pointer;
+  }
+  a.nav ha-icon { --mdc-icon-size: 16px; }
   .station a, .sname a { color: inherit; text-decoration: none; }
   .station a:hover, .sname a:hover { text-decoration: underline; }
   .meta { color: var(--tb-muted); font-size: 0.85em; }
@@ -678,6 +713,7 @@ class TankeBilligerCardEditor extends HTMLElement {
         show_average: t.editorShowAverage,
         show_address: t.editorShowAddress,
         show_map_link: t.editorShowMap,
+        show_navigation: t.editorShowNav,
         map_label: t.editorMapLabel,
       }[name] || name
     );
@@ -715,6 +751,7 @@ class TankeBilligerCardEditor extends HTMLElement {
           { name: "show_average", selector: { boolean: {} } },
           { name: "show_address", selector: { boolean: {} } },
           { name: "show_map_link", selector: { boolean: {} } },
+          { name: "show_navigation", selector: { boolean: {} } },
         ],
       },
       {

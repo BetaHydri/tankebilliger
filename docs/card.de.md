@@ -56,6 +56,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
 | `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
 | `show_map_link` | Wahrheitswert | `true` | Stationsname öffnet einen Kartendialog mit den Stationsmarkern |
+| `show_navigation` | Wahrheitswert | `false` | Kleines Navigations-Symbol neben dem Stationsnamen, öffnet die Route in Google Maps |
 | `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
 Mindestens `entities` oder `stations` ist erforderlich.
@@ -195,6 +196,31 @@ Tipps:
   Kürzel der Tankstellen (zum Beispiel "ESD ESS ESS +5"). In der
   Vollbild-Karte schaltet die Cluster-Schaltfläche oben rechts (unter den
   Zoom-Knöpfen) das um.
+
+## Navigations-Link
+
+Mit `show_navigation: true` zeigt die Karte neben jedem Stationsnamen ein
+kleines blaues Navigations-Symbol. Ein Tipp öffnet Google Maps mit der Route
+zur Tankstelle. Auf dem Handy startet das die Maps-App, du kannst also direkt
+zur Tankstelle navigieren.
+
+```yaml
+type: custom:tankebilliger-card
+show_navigation: true
+entities:
+  - sensor.zuhause_gunstigster_super_e10
+stations:
+  - sensor.aral_riehler_strasse_super_e10
+```
+
+![Karte mit Navigations-Symbolen](../images/card-navigation-de.png)
+
+Ziel ist die GPS-Position der Tankstelle aus den Sensor-Attributen
+(`latitude` und `longitude` bei Stationssensoren, `station_latitude` und
+`station_longitude` bei den Sensoren "Günstigster ..."). Hat eine Tankstelle
+keine Position, wird die Adresse verwendet. Die Option ist standardmäßig aus,
+und erst beim Tippen auf das Symbol geht eine Anfrage an Google. Sie lässt
+sich auch im visuellen Karteneditor einschalten.
 
 ## Funktionsweise
 

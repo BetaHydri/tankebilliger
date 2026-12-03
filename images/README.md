@@ -17,6 +17,7 @@ like. Keep the file names so the documentation keeps working.
 | `card-plain-en.png`, `card-plain-de.png` | Card with plain (theme) style |
 | `card-stations-en.png`, `card-stations-de.png` | Card with favourite stations |
 | `map-markers-en.png`, `map-markers-de.png` | Map dialog with price markers (Cologne sample) |
+| `card-navigation-en.png`, `card-navigation-de.png` | Card with navigation icons (`show_navigation`) |
 
 ## Suggested screenshots to add
 

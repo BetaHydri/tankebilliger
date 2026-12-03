@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-03
+
+### Added
+
+- Add the card option `show_navigation` (off by default). It shows a small
+  navigation icon next to each station name that opens Google Maps with
+  directions to the station, for example in the Maps app on a phone. The
+  destination is the GPS position of the station, or the address if the
+  station has no position. The option is also in the visual card editor.
+- Add screenshots `card-navigation-en.png` and `card-navigation-de.png`.
+
 ## [0.1.4] - 2026-12-03
 
 ### Added
