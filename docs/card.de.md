@@ -42,7 +42,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 3. Den visuellen Editor nutzen oder in den Code-Editor wechseln und eine
    Konfiguration aus den [Beispielen](#beispiele) einfügen.
 
-<!-- screenshot: images/card-editor.png (visueller Editor) -->
+![Visueller Editor der Karte](../images/card-editor.png)
 
 ## Konfiguration
 

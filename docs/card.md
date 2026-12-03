@@ -41,7 +41,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 3. Use the visual editor or switch to the code editor and paste a
    configuration from the [examples](#examples).
 
-<!-- screenshot: images/card-editor.png (visual editor) -->
+![Visual editor of the card](../images/card-editor.png)
 
 ## Configuration
 
