@@ -150,23 +150,24 @@
       nearbyStation("Esso Station", "Esso", "Cosimastr. 10, 81927 München", 4.8, true, 1.789, closesIn(120)),
     ]);
 
-    // Charging sites around the tracker (Open Charge Map): sensor attribute chargers.
-    const charger = (name, operator, address, km, kw, dc, types, points) => ({
-      name, operator, address, distance_km: km, latitude: 48.17, longitude: 11.6,
+    // Charging sites around the tracker (OpenStreetMap, Bundesnetzagentur, Open Charge Map): sensor attribute chargers.
+    const charger = (id, name, operator, address, km, kw, dc, types, points) => ({
+      id, name, operator, address, distance_km: km, latitude: 48.17, longitude: 11.6,
       max_power_kw: kw, points, usage: "Public", cost: null,
-      connectors: types.map((type) => ({ type, power_kw: kw, current: dc ? "DC" : "AC (Three-Phase)", quantity: 1 })),
+      connectors: types.map((type) => ({ type, power_kw: kw, current: dc ? "DC" : "AC", quantity: 1 })),
     });
     states["sensor.zuhause_nearby_chargers"] = {
       entity_id: "sensor.zuhause_nearby_chargers",
-      state: "4",
+      state: "5",
       attributes: {
-        attribution: "Ladestationen: Open Charge Map (Daten je nach Datenanbieter, z. B. CC BY-SA 4.0)",
+        attribution: "Ladestationen: © OpenStreetMap-Mitwirkende (ODbL) · Bundesnetzagentur (CC BY 4.0) via InfraNode",
         charger_list: true, tracker: "device_tracker.auto", tracker_name: lang === "de" ? "Auto" : "Car",
         tracker_located: true, radius_km: 5,
         chargers: [
-          charger("Ladepark Frankfurter Ring", "EnBW", "Frankfurter Ring 200, 80807 München", 0.9, 300, true, ["CCS (Type 2)", "CHAdeMO"], 8),
-          charger("Parkhaus Euro-Industriepark", "Stadtwerke München", "Maria-Probst-Straße 8, 80939 München", 3.6, 22, false, ["Type 2"], 4),
-          charger("Esso Station", "Allego", "Cosimastr. 10, 81927 München", 4.8, 150, true, ["CCS (Type 2)"], 4),
+          charger("b1", "Ladepark Frankfurter Ring", "EnBW", "Frankfurter Ring 200, 80807 München", 0.4, 300, true, ["CCS (Type 2)"], 8),
+          charger("b2", "Parkhaus Euro-Industriepark", "Stadtwerke München", "Maria-Probst-Straße 8, 80939 München", 0.9, 22, false, ["Type 2"], 4),
+          charger("b3", "Esso Station", "Allego", "Cosimastr. 10, 81927 München", 1.2, 150, true, ["CCS (Type 2)"], 4),
+          charger("b4", "Team-Emobility GmbH", "Team-Emobility GmbH", "Hauptstraße 4, 80807 München", 1.6, 44, false, ["Type 2"], 10),
         ],
       },
     };
@@ -241,6 +242,7 @@
       nearby: ["sensor.zuhause_nearby_diesel"],
       nearby_count: 2,
       chargers: ["sensor.zuhause_nearby_chargers"],
+      charger_count: 4,
     });
 
     const only = params.get("only");

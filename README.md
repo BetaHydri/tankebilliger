@@ -485,6 +485,15 @@ markers, centred on the station. Buttons at the top switch the fuel type.
 A plain map card shows the markers of all fuel types at once, so several
 badges can sit on top of each other at the same station.
 
+In the map dialog the markers grow with the zoom level, so they stay
+readable when you zoom in. A click on a marker shows a details panel below
+the map instead of the history dialog. For a station it lists prices,
+address, distance, opening hours, the time since the price and a navigation
+link. For a charging site it lists operator, address, distance, power (AC
+and DC), number of points, connectors, cost and access. The name of a
+charging site in the card list opens a map centred on that site. The
+details panel works in the card's dialog only, not in a plain map card.
+
 Markers that are close together are grouped by the map (clustering). A group
 shows the initials of the stations instead of prices, for example "ESD ESS
 ESS +5". Click the cluster button at the top right of the map (the dotted

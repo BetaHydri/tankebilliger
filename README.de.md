@@ -508,6 +508,16 @@ oben wechseln die Kraftstoffart. Eine normale Karten-Karte zeigt die Marker
 aller Kraftstoffarten gleichzeitig, an einer Tankstelle können deshalb
 mehrere Buttons übereinander liegen.
 
+Im Kartendialog wachsen die Marker mit der Zoomstufe mit und bleiben so
+lesbar. Ein Klick auf einen Marker zeigt unter der Karte ein Detailfeld
+statt des Verlaufsdialogs. Bei einer Tankstelle enthält es Preise, Adresse,
+Entfernung, Öffnungszeiten, die Zeit seit dem Preis und einen
+Navigationslink. Bei einem Ladestandort enthält es Betreiber, Adresse,
+Entfernung, Leistung (AC und DC), Anzahl der Ladepunkte, Anschlüsse,
+Kosten und Zugang. Der Name eines Ladestandorts in der Kartenliste öffnet
+eine Karte, die auf diesen Standort zentriert ist. Das Detailfeld gibt es
+nur im Dialog der Karte, nicht in einer normalen Karten-Karte.
+
 Marker, die nah beieinander liegen, fasst die Karte zu Gruppen zusammen
 (Clustering). Eine Gruppe zeigt statt der Preise die Kürzel der Tankstellen,
 zum Beispiel "ESD ESS ESS +5". Mit der Cluster-Schaltfläche oben rechts in

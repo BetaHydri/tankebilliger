@@ -64,7 +64,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
 | `show_average` | boolean | `true` | Show average and the difference in cent |
 | `show_address` | boolean | `true` | Show the address of the station |
-| `show_map_link` | boolean | `true` | Station name opens a map dialog with the station markers |
+| `show_map_link` | boolean | `true` | Station and charging site names open a map dialog |
 | `show_navigation` | boolean | `false` | Small navigation icon next to the station name, opens directions in a maps app |
 | `show_hours` | boolean | `true` | Show "Closes at 20:30", "Opens at 06:00" or "24/7" (TankPuls only) |
 | `show_trend` | boolean | `true` | Show a red arrow up or a green arrow down when the price changed (needs the recorder) |
@@ -339,6 +339,11 @@ otherwise the Google Maps website.
   card of Home Assistant. Below it is a link to Google Maps, which is only
   opened when you click it. Disable the dialog with
   `show_map_link: false`.
+- Markers in the dialog grow with the zoom level. A click on a marker
+  shows a details panel (station: prices, address, distance, hours,
+  navigation; charging site: operator, address, distance, power, points,
+  connectors, cost, access).
+- Tap the name of a charging site to open a map centred on that site.
 - The card follows the language of your Home Assistant profile (German or
   English).
 - The source line with the license of the price data (MTS-K via Tankerkönig,

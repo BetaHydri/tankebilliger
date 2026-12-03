@@ -65,7 +65,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
 | `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
-| `show_map_link` | Wahrheitswert | `true` | Stationsname öffnet einen Kartendialog mit den Stationsmarkern |
+| `show_map_link` | Wahrheitswert | `true` | Namen von Stationen und Ladestandorten öffnen einen Kartendialog |
 | `show_navigation` | Wahrheitswert | `false` | Kleines Navigations-Symbol neben dem Stationsnamen, öffnet die Route in einer Karten-App |
 | `show_hours` | Wahrheitswert | `true` | "Schließt um 20:30", "Öffnet um 06:00" oder "24/7" anzeigen (nur TankPuls) |
 | `show_trend` | Wahrheitswert | `true` | Roten Pfeil nach oben oder grünen Pfeil nach unten bei Preisänderung anzeigen (benötigt den Recorder) |
@@ -350,6 +350,12 @@ sie installiert ist, sonst die Google-Maps-Webseite.
   eingebaute Karten-Karte von Home Assistant. Darunter steht ein Link zu
   Google Maps, der nur beim Anklicken geöffnet wird. Mit
   `show_map_link: false` deaktivierst du den Dialog.
+- Die Marker im Dialog wachsen mit der Zoomstufe. Ein Klick auf einen
+  Marker zeigt ein Detailfeld (Tankstelle: Preise, Adresse, Entfernung,
+  Öffnungszeiten, Navigation; Ladestandort: Betreiber, Adresse,
+  Entfernung, Leistung, Ladepunkte, Anschlüsse, Kosten, Zugang).
+- Ein Tipp auf den Namen eines Ladestandorts öffnet eine Karte, die auf
+  diesen Standort zentriert ist.
 - Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
   Englisch).
 - Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,
