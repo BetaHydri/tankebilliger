@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.6] - 2026-12-03
+
+### Added
+
+- Card: the station names in the nearby section are links as well (with
+  `show_map_link`). They open the map dialog for exactly that station.
+
+### Changed
+
+- Card: the highlighted marker in the map dialog now has a clear orange
+  ring with a white edge and a glow. It is also found by its position when
+  the map does not tell the entity of a marker, and a click on a marker
+  highlights that one.
+
 ## [0.5.5] - 2026-12-03
 
 ### Changed

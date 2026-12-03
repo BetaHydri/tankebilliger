@@ -221,7 +221,7 @@ class TankeBilligerCard extends HTMLElement {
       if (mapLink) {
         ev.preventDefault();
         ev.stopPropagation();
-        this._openMap(mapLink.dataset.map);
+        this._openMap(mapLink.dataset.map, false, null, mapLink.dataset.station || null);
         return;
       }
       const chargerLink = ev.target.closest("[data-charger-map]");
@@ -515,11 +515,12 @@ class TankeBilligerCard extends HTMLElement {
     return `<a class="nav" data-nav href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${title}" aria-label="${title}"><ha-icon icon="mdi:navigation-variant"></ha-icon></a>`;
   }
 
-  _mapLink(attrs, label, entityId) {
+  _mapLink(attrs, label, entityId, stationId = null) {
     if (!this._config.show_map_link || !this._pos(attrs)) {
       return esc(label);
     }
-    return `<a href="#" data-map="${esc(entityId)}" title="${esc(
+    const station = stationId ? ` data-station="${esc(stationId)}"` : "";
+    return `<a href="#" data-map="${esc(entityId)}"${station} title="${esc(
       STRINGS[this._lang].openMap
     )}">${esc(label)}</a>`;
   }
@@ -546,10 +547,10 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   /** One marker per station for the chosen fuel: geo_location marker if present, else a price sensor. */
-  _mapEntities(focusId, showAll, fuel) {
+  _mapEntities(focusId, showAll, fuel, stationId = null) {
     const states = this._hass.states;
     const stationOf = (id) => states[id]?.attributes?.station_id || id;
-    const focusStation = stationOf(focusId);
+    const focusStation = stationId || stationOf(focusId);
     const byStation = new Map();
 
     for (const id of this._geoIds()) {
@@ -584,15 +585,21 @@ class TankeBilligerCard extends HTMLElement {
     return entities;
   }
 
-  async _openMap(entityId, showAll = false, fuel = null) {
+  async _openMap(entityId, showAll = false, fuel = null, stationId = null) {
     const state = this._hass.states[entityId];
     if (!state) return;
     const t = STRINGS[this._lang];
     const a = state.attributes;
+    // A station of the nearby list: show that one, not the cheapest of the sensor.
+    const entry =
+      stationId && Array.isArray(a.nearby_stations)
+        ? a.nearby_stations.find((s) => s.station_id === stationId)
+        : null;
+    const info = entry || a;
     const fuels = this._mapFuels();
     const chosen = fuels.includes(fuel) ? fuel : fuels.includes(a.fuel) ? a.fuel : fuels[0];
-    const title = a.station || a.brand || state.attributes.friendly_name || "";
-    const pos = this._pos(a) || { lat: 0, lon: 0 };
+    const title = info.station || info.brand || state.attributes.friendly_name || "";
+    const pos = this._pos(info) || { lat: 0, lon: 0 };
     const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pos.lat)},${encodeURIComponent(pos.lon)}`;
     const fuelButtons =
       fuels.length > 1
@@ -611,7 +618,7 @@ class TankeBilligerCard extends HTMLElement {
         <div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
           <div class="dhead">
             <ha-icon icon="mdi:gas-station"></ha-icon>
-            <div class="dtitle">${esc(title)}<div class="meta">${esc(a.address || "")}</div></div>
+            <div class="dtitle">${esc(title)}<div class="meta">${esc(info.address || "")}</div></div>
             <button class="dbtn" data-toggle-all>${esc(showAll ? t.openMap : t.showAll)}</button>
             <button class="dbtn" data-close aria-label="${esc(t.close)}" title="${esc(t.close)}">
               <ha-icon icon="mdi:close"></ha-icon>
@@ -626,16 +633,16 @@ class TankeBilligerCard extends HTMLElement {
     backdrop.addEventListener("click", (ev) => {
       const fuelBtn = ev.target.closest("[data-fuel]");
       if (fuelBtn) {
-        this._openMap(entityId, showAll, fuelBtn.dataset.fuel);
+        this._openMap(entityId, showAll, fuelBtn.dataset.fuel, stationId);
       } else if (ev.target.closest("[data-toggle-all]")) {
-        this._openMap(entityId, !showAll, chosen);
+        this._openMap(entityId, !showAll, chosen, stationId);
       } else if (ev.target === backdrop || ev.target.closest("button[data-close]")) {
         this._closeMap();
       }
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
-    const mapEntities = this._mapEntities(entityId, showAll, chosen);
+    const mapEntities = this._mapEntities(entityId, showAll, chosen, stationId);
     const focusId = showAll ? null : (mapEntities.find((e) => e.focus) || {}).entity;
     await this._mountMap(mapEntities, external, focusId);
   }
@@ -717,8 +724,8 @@ class TankeBilligerCard extends HTMLElement {
       style.textContent =
         "ha-entity-marker:not([floating]){display:block}" +
         "ha-entity-marker{transform:scale(var(--tb-marker-scale,1));transform-origin:center}" +
-        "ha-entity-marker[data-tb-focus]{transform:scale(calc(var(--tb-marker-scale,1) * 1.4));" +
-        "filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #ffc107)}" +
+        "ha-entity-marker[data-tb-focus]{transform:scale(calc(var(--tb-marker-scale,1) * 1.25));" +
+        "border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 7px #ff6d00,0 0 18px 9px rgba(255,109,0,.85)}" +
         ".leaflet-marker-icon:has(> ha-entity-marker[data-tb-focus]){z-index:100000 !important}";
       haMap.shadowRoot.appendChild(style);
       const apply = () => {
@@ -727,23 +734,36 @@ class TankeBilligerCard extends HTMLElement {
       };
       leaflet.on("zoomend", apply);
       apply();
-      if (focusId) {
-        // The map card redraws its markers on updates, so mark the focused one again each time.
-        const mark = () => {
-          for (const el of haMap.shadowRoot.querySelectorAll("ha-entity-marker")) {
-            const id = el.entityId || el.getAttribute("entity-id");
-            if (id === focusId) {
-              if (!el.hasAttribute("data-tb-focus")) el.setAttribute("data-tb-focus", "");
-            } else if (el.hasAttribute("data-tb-focus")) {
-              el.removeAttribute("data-tb-focus");
-            }
-          }
-        };
-        if (this._markObserver) this._markObserver.disconnect();
-        this._markObserver = new MutationObserver(mark);
-        this._markObserver.observe(haMap.shadowRoot, { childList: true, subtree: true });
-        mark();
-      }
+      // The map card redraws its markers on updates, so the focused one is marked again each time.
+      this._focusId = focusId;
+      this._markFocus = () => {
+        const focus = this._focusId;
+        const markers = [...haMap.shadowRoot.querySelectorAll("ha-entity-marker")];
+        let target = focus
+          ? markers.find((el) => (el.entityId || el.getAttribute("entity-id")) === focus)
+          : null;
+        const attrs = focus && this._hass.states[focus] ? this._hass.states[focus].attributes : null;
+        const pos = attrs ? this._pos(attrs) : null;
+        if (!target && pos) {
+          // Fall back to the position when the marker does not tell its entity.
+          leaflet.eachLayer((layer) => {
+            if (target || !layer.getLatLng || !layer.getElement) return;
+            const p = layer.getLatLng();
+            const icon = layer.getElement();
+            const el = icon && icon.querySelector("ha-entity-marker");
+            if (el && Math.abs(p.lat - pos.lat) < 1e-5 && Math.abs(p.lng - pos.lon) < 1e-5) target = el;
+          });
+        }
+        for (const el of markers) {
+          const on = el === target;
+          if (on && !el.hasAttribute("data-tb-focus")) el.setAttribute("data-tb-focus", "");
+          else if (!on && el.hasAttribute("data-tb-focus")) el.removeAttribute("data-tb-focus");
+        }
+      };
+      if (this._markObserver) this._markObserver.disconnect();
+      this._markObserver = new MutationObserver(this._markFocus);
+      this._markObserver.observe(haMap.shadowRoot, { childList: true, subtree: true });
+      this._markFocus();
       return;
     }
   }
@@ -752,6 +772,8 @@ class TankeBilligerCard extends HTMLElement {
     document.removeEventListener("keydown", this._onKey);
     if (this._markObserver) this._markObserver.disconnect();
     this._markObserver = null;
+    this._markFocus = null;
+    this._focusId = null;
     this._mapCard = null;
     if (this._dialog) this._dialog.innerHTML = "";
   }
@@ -761,6 +783,8 @@ class TankeBilligerCard extends HTMLElement {
     const state = this._hass.states[entityId];
     const dialog = this._dialog.querySelector(".dialog");
     if (!state || !dialog) return;
+    this._focusId = entityId;
+    if (this._markFocus) this._markFocus();
     const t = STRINGS[this._lang];
     const a = state.attributes;
     const line = (label, value) =>
@@ -987,7 +1011,7 @@ class TankeBilligerCard extends HTMLElement {
               return `<div class="nrow${i === 0 ? " best" : ""}" data-entity="${esc(id)}">
                 <div class="ninfo">
                   <div class="nameline">
-                    <div class="sname">${esc(s.station || s.brand || "")}</div>
+                    <div class="sname">${this._mapLink(s, s.station || s.brand || "", id, s.station_id)}</div>
                     ${this._navLink(s)}
                     ${this._hoursBadge(s, s.is_open !== false)}
                   </div>
