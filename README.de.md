@@ -12,6 +12,14 @@ Du kannst mehrere Kraftstoffarten gleichzeitig beobachten, zum Beispiel wenn
 du mehrere Fahrzeuge hast. Eine fertige Dashboard-Karte ist enthalten, und die
 Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
+> **Neu: Umkreissuche rund um dein Auto oder Handy.** Wähle einen
+> Device-Tracker oder eine Person und einen Umkreis. Die Integration sucht
+> dann die Tankstellen rund um die aktuelle Position des Trackers, mit
+> aktuellen Preisen, auf einer Karte, auf der Karten-Karte und als Sensoren.
+> Die Suche fährt mit dir mit.
+> Siehe
+> [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker).
+
 ![TankeBilliger-Karte](images/card-pylon-de.png)
 
 ## Inhaltsverzeichnis
@@ -22,6 +30,7 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - [Installation](#installation)
 - [Einrichtung](#einrichtung)
 - [Optionen nachträglich ändern](#optionen-nachträglich-ändern)
+- [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker)
 - [Entitäten](#entitäten)
 - [Dashboard-Karte](#dashboard-karte)
 - [Preise auf der Karte](#preise-auf-der-karte)
@@ -33,6 +42,10 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
 ## Funktionen
 
+- **Neu: Umkreissuche rund um einen Tracker.** Wähle dein Auto oder Handy und
+  einen Umkreis, und die günstigsten Tankstellen rund um die aktuelle Position
+  werden dynamisch gesucht. Sie erscheinen in einem eigenen Bereich der Karte,
+  als Kartenmarker und als Sensoren.
 - Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
   **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
 - Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
@@ -164,6 +177,8 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Suchradius | Nur bei TankPuls. |
 | Aktualisierungsintervall | Abstand der Abfragen in Minuten. |
 | Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
+| Tracker für die Umkreissuche | Optional. Ein Device-Tracker oder eine Person. Schaltet die [Umkreissuche](#umkreissuche-rund-um-einen-tracker) ein. |
+| Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -191,6 +206,74 @@ Hinweise:
 - Entfernst du eine Tankstelle aus der Auswahl, wird ihr Gerät samt
   Entitäten gelöscht.
 
+## Umkreissuche rund um einen Tracker
+
+Bisher war das Suchgebiet fest. Bei der Umkreissuche ist der Mittelpunkt ein
+**Device-Tracker oder eine Person**, zum Beispiel dein Auto oder dein Handy.
+Die Integration sucht die günstigsten Tankstellen in einem Umkreis um die
+aktuelle Position des Trackers, und das Ergebnis wandert mit dir mit. Fährst
+du in eine andere Stadt, erscheinen dort die günstigsten Tankstellen mit
+aktuellen Preisen.
+
+![Karte mit der Umkreissuche](images/card-nearby-de.png)
+
+### Einrichten
+
+1. **Einstellungen**, **Geräte & Dienste**, **TankeBilliger**,
+   **Konfigurieren** öffnen.
+2. Einen **Tracker für die Umkreissuche** wählen (jeder `device_tracker` oder
+   jede `person`) und den **Umkreis der Suche** festlegen (1 bis 25 km).
+3. Speichern. Der Eintrag lädt sich neu und legt für jede gewählte
+   Kraftstoffart den Sensor **Günstigster *Sorte* in der Nähe** an, zum
+   Beispiel `sensor.zuhause_gunstigster_super_e10_in_der_nahe`.
+4. Die Sensoren im neuen Bereich `nearby` zur Karte hinzufügen:
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise unterwegs
+show_navigation: true
+nearby:
+  - sensor.zuhause_gunstigster_diesel_in_der_nahe
+  - sensor.zuhause_gunstigster_super_e10_in_der_nahe
+nearby_count: 3
+```
+
+Der Bereich listet je Kraftstoffart die günstigsten geöffneten Tankstellen mit
+Preis, Adresse, Entfernung vom Tracker, Öffnungszeiten und einem
+Navigations-Symbol. `nearby_count` legt fest, wie viele Tankstellen je
+Kraftstoffart erscheinen (1 bis 5, Standard 3). Lässt du den Tracker leer,
+ist die Umkreissuche wieder aus.
+
+### Was du bekommst
+
+- Den Sensor **Günstigster *Sorte* in der Nähe**. Sein Wert ist der niedrigste
+  Preis rund um den Tracker. Die Attribute `nearby_stations` (die fünf
+  günstigsten Tankstellen), `tracker`, `tracker_name`, `radius_km`, `average`
+  und `stations` kannst du in Automatisierungen nutzen, zum Beispiel für eine
+  Benachrichtigung über eine günstige Tankstelle auf deinem Weg.
+- Kartenmarker für die günstigsten Tankstellen rund um den Tracker, in
+  derselben Quelle `tankebilliger` wie die anderen Marker. Der Kartendialog
+  der Karte zeigt auch den Tracker selbst.
+- In der Karte erscheint der Bereich als **In der Nähe von *Name des
+  Trackers*** mit dem Umkreis.
+
+### So verhält es sich
+
+- **Dynamisch:** Hat sich der Tracker mindestens 1 km bewegt, werden die
+  Tankstellen rund um die neue Position gesucht, höchstens alle 2 Minuten.
+  Ein fahrendes Auto überflutet den Dienst also nicht. Zusätzlich gilt das
+  normale Aktualisierungsintervall.
+- **TankPuls** sucht direkt um den Tracker, auch weit weg von deinem
+  Hauptgebiet. **InfraNode** hat keine Radiussuche: Es werden nur die
+  Tankstellen der gewählten Stadt gefiltert, der Tracker muss also in dieser
+  Stadt sein.
+- Ein Tracker ohne GPS (zum Beispiel ein Router-Tracker), der zu Hause ist,
+  nutzt den Standort deiner Home-Assistant-Installation. Solange die Position
+  unbekannt ist, sagt die Karte das.
+- **Datenschutz:** Die Position des Trackers wird als Suchmittelpunkt an
+  TankPuls gesendet, auf etwa 100 Meter gerundet. Sonst wird nichts gesendet.
+  Wähle keinen Tracker, wenn du das nicht möchtest.
+
 ## Entitäten
 
 Die Namen hängen von der Sprache ab. Die Entitäts-IDs entstehen aus dem Namen
@@ -205,6 +288,7 @@ Entitätseinstellungen.
 | Günstigster *Sorte* | Niedrigster Preis in €/L unter den geöffneten Tankstellen | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Durchschnitt *Sorte* | Mittelwert in €/L unter den geöffneten Tankstellen | `fuel`, `median`, `stations` (Anzahl der berücksichtigten Tankstellen) |
 | Geöffnete Tankstellen | Anzahl der aktuell geöffneten Tankstellen (Diagnose) | `total_stations`, `retrieved_at` |
+| Günstigster *Sorte* in der Nähe | Niedrigster Preis in €/L rund um den Tracker (nur mit Tracker, siehe [Umkreissuche](#umkreissuche-rund-um-einen-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
 
 Geschlossene Tankstellen gehen nicht in Günstigster und Durchschnitt ein.
 Gibt es keine geöffnete Tankstelle mit Preis, ist der Wert **unbekannt**.
@@ -223,7 +307,9 @@ Meldet eine Tankstelle für eine Sorte keinen Preis, ist der zugehörige Sensor
 
 Für die günstigsten Tankstellen (Anzahl über **Tankstellen auf der Karte**)
 und für alle beobachteten Tankstellen legt die Integration je gewählter
-Kraftstoffart eine `geo_location`-Entität an. Ihr Bild ist ein runder
+Kraftstoffart eine `geo_location`-Entität an. Mit einem Tracker für die
+[Umkreissuche](#umkreissuche-rund-um-einen-tracker) bekommen auch die
+günstigsten Tankstellen rund um den Tracker Marker. Ihr Bild ist ein runder
 Preis-Button in der Kraftstofffarbe (E5 rot, E10 grün, Diesel gelb). Der
 Zustand ist die Entfernung in km, die Attribute enthalten `fuel`, `price`,
 `e5`, `e10`, `diesel`, `address`, `brand`, `is_open` und `station_id`. Marker
@@ -244,7 +330,9 @@ Sie wird automatisch geladen, es ist nichts zu installieren. Sie zeigt
 
 - den günstigsten Preis je Kraftstoff wie auf einer Preistafel,
 - wie viel günstiger er als der Durchschnitt des Gebiets ist,
-- deine Lieblingstankstellen mit Öffnungsstatus, der beste Preis hervorgehoben.
+- deine Lieblingstankstellen mit Öffnungsstatus, der beste Preis hervorgehoben,
+- die günstigsten Tankstellen rund um dein Auto oder Handy (neu, siehe
+  [Umkreissuche](#umkreissuche-rund-um-einen-tracker)).
 
 ```yaml
 type: custom:tankebilliger-card
@@ -360,6 +448,11 @@ Passe die Entitäts-IDs an deine Installation an.
 
 **Funktioniert die Integration im Ausland?**
 Nein, siehe [Nur Deutschland](#wichtig-nur-deutschland).
+
+**Wie finde ich Tankstellen, während ich unterwegs bin?**
+Wähle in den Optionen dein Auto oder Handy als Tracker, siehe
+[Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker). Die
+Tankstellen rund um die aktuelle Position werden dynamisch gesucht.
 
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und

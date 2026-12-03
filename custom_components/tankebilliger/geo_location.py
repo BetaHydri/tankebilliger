@@ -73,7 +73,7 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
 
     @property
     def station(self) -> Station | None:
-        return self.coordinator.data.stations.get(self.station_id)
+        return self.coordinator.data.find_station(self.station_id)
 
     @property
     def available(self) -> bool:

@@ -62,6 +62,8 @@ async def async_setup_entry(
     coordinator = TankeBilligerCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    if coordinator.nearby_tracker:
+        entry.async_on_unload(coordinator.async_track_tracker())
 
     _async_remove_stale_devices(hass, entry, coordinator.tracked)
 

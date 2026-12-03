@@ -55,10 +55,14 @@
           "radius": "Suchradius",
           "scan_interval": "Aktualisierungsintervall",
           "map_stations": "Tankstellen auf der Karte",
+          "nearby_tracker": "Tracker für die Umkreissuche",
+          "nearby_radius": "Umkreis der Suche",
           "stations": "Beobachtete Tankstellen"
         },
         "data_description": {
           "map_stations": "Anzahl der günstigsten Tankstellen, die als Preis-Marker auf der Karte erscheinen (0 = aus). Beobachtete Tankstellen werden immer angezeigt.",
+          "nearby_tracker": "Optional. Ein Device-Tracker oder eine Person, z. B. dein Auto oder Handy. Die günstigsten Tankstellen im Umkreis werden dynamisch gesucht und folgen dem Tracker.",
+          "nearby_radius": "Umkreis um den Tracker in km. Wird nur verwendet, wenn ein Tracker gewählt ist.",
           "stations": "Legt für jede gewählte Tankstelle ein Gerät mit Preisen und Öffnungsstatus an."
         }
       }
@@ -80,6 +84,7 @@
     "sensor": {
       "cheapest_price": { "name": "Günstigster {fuel}" },
       "average_price": { "name": "Durchschnitt {fuel}" },
+      "nearby_cheapest_price": { "name": "Günstigster {fuel} in der Nähe" },
       "open_stations": { "name": "Geöffnete Tankstellen" },
       "station_price": { "name": "{fuel}" }
     },

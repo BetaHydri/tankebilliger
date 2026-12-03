@@ -10,6 +10,12 @@ The integration shows the cheapest station near you, the average price and the
 prices of your favourite stations. It includes a ready-made dashboard card and
 works with the built-in map card.
 
+> **New: nearby search around your car or phone.** Pick a device tracker or a
+> person and a radius. The integration then searches the stations around the
+> current position of the tracker, with live prices, on a card, on the map and
+> as sensors. The search follows you wherever you drive.
+> See [Nearby search around a tracker](#nearby-search-around-a-tracker).
+
 ![TankeBilliger card](images/card-pylon-en.png)
 
 ## Contents
@@ -20,6 +26,7 @@ works with the built-in map card.
 - [Installation](#installation)
 - [Setup](#setup)
 - [Changing options later](#changing-options-later)
+- [Nearby search around a tracker](#nearby-search-around-a-tracker)
 - [Entities](#entities)
 - [Dashboard card](#dashboard-card)
 - [Prices on the map](#prices-on-the-map)
@@ -31,6 +38,10 @@ works with the built-in map card.
 
 ## Features
 
+- **New: nearby search around a tracker.** Choose your car or phone and a
+  radius, and the cheapest stations around its current position are searched
+  dynamically. They show up in their own section of the card, as map markers
+  and as sensors.
 - Two data sources to choose from: **TankPuls** (location and radius) or
   **InfraNode** (city). Neither needs a registration or an API key.
 - Any combination of **Super E5**, **Super E10** and **Diesel**, for example
@@ -159,6 +170,8 @@ the entry. You can change:
 | Search radius | TankPuls only. |
 | Update interval | Minutes between requests. |
 | Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
+| Tracker for the nearby search | Optional. A device tracker or person. Switches the [nearby search](#nearby-search-around-a-tracker) on. |
+| Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -186,6 +199,68 @@ Notes:
 - If you remove a station from the selection, its device and entities are
   deleted.
 
+## Nearby search around a tracker
+
+Until now the search area was fixed. With the nearby search the centre is a
+**device tracker or a person**, for example your car or your phone. The
+integration looks for the cheapest stations within a radius around the current
+position of the tracker, and the result moves along with you. Drive to another
+city and the cheapest stations there appear, with live prices.
+
+![Card with the nearby search](images/card-nearby-en.png)
+
+### Set it up
+
+1. Open **Settings**, **Devices & services**, **TankeBilliger**, **Configure**.
+2. Choose a **Tracker for the nearby search** (any `device_tracker` or
+   `person`) and set the **Nearby search radius** (1 to 25 km).
+3. Save. The entry reloads and creates the sensor **Cheapest *type* nearby**
+   for every selected fuel type, for example
+   `sensor.home_cheapest_super_e10_nearby`.
+4. Add the sensors to the card in the new section `nearby`:
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices on the road
+show_navigation: true
+nearby:
+  - sensor.home_cheapest_diesel_nearby
+  - sensor.home_cheapest_super_e10_nearby
+nearby_count: 3
+```
+
+The section lists the cheapest open stations per fuel type with price,
+address, distance from the tracker, opening hours and a navigation icon.
+`nearby_count` sets how many stations are shown per fuel type (1 to 5, default
+3). Leave the tracker empty to switch the nearby search off again.
+
+### What you get
+
+- The sensor **Cheapest *type* nearby**. Its value is the lowest price around
+  the tracker. The attributes `nearby_stations` (the five cheapest stations),
+  `tracker`, `tracker_name`, `radius_km`, `average` and `stations` can be used
+  in automations, for example to notify you of a cheap station on your way.
+- Map markers for the cheapest stations around the tracker, in the same
+  `tankebilliger` source as the other markers. The map dialog of the card also
+  shows the tracker itself.
+- The section appears in the card as **Near *name of the tracker*** with the
+  radius.
+
+### How it behaves
+
+- **Dynamic:** when the tracker has moved at least 1 km, the stations around
+  the new position are searched, at most once every 2 minutes, so a moving car
+  does not flood the service. In addition the normal update interval applies.
+- **TankPuls** searches directly around the tracker, even far away from your
+  main search area. **InfraNode** has no radius search: it only filters the
+  stations of the chosen city, so the tracker has to be inside that city.
+- A tracker without GPS (for example a router based tracker) that is at home
+  uses the home location of Home Assistant. While the position is unknown the
+  card says so.
+- **Privacy:** the position of the tracker is sent to TankPuls as the centre
+  of the search, rounded to about 100 metres. Nothing else is sent. Do not
+  select a tracker if you do not want this.
+
 ## Entities
 
 Names depend on the language. Entity IDs are built from the name of the entry
@@ -199,6 +274,7 @@ exact ID in the entity settings.
 | Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
 | Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
+| Cheapest *type* nearby | Lowest price in €/L around the tracker (only with a tracker, see [nearby search](#nearby-search-around-a-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
 
 Closed stations are not part of Cheapest and Average. If there is no open
 station with a price the value is **unknown**.
@@ -217,8 +293,11 @@ If a station reports no price for a type, the matching sensor is
 
 For the cheapest stations (number set by **Stations on the map**) and for all
 tracked stations the integration creates a `geo_location` entity per selected
-fuel type. Its picture is a round price badge in the fuel colour (E5 red, E10
-green, Diesel yellow). The state is the distance in km, the attributes
+fuel type. With a tracker for the
+[nearby search](#nearby-search-around-a-tracker) the cheapest stations around
+the tracker get markers as well. The picture of a marker is a round price
+badge in the fuel colour (E5 red, E10 green, Diesel yellow). The state is the
+distance in km, the attributes
 contain `fuel`, `price`, `e5`, `e10`, `diesel`, `address`, `brand`, `is_open`
 and `station_id`. Markers appear and disappear as the ranking changes.
 
@@ -236,7 +315,9 @@ loads automatically, there is nothing to install. It shows
 
 - the cheapest price per fuel type like on a station price pylon,
 - how much cheaper it is than the average of the area,
-- your favourite stations with opening status, the best price highlighted.
+- your favourite stations with opening status, the best price highlighted,
+- the cheapest stations around your car or phone (new, see
+  [nearby search](#nearby-search-around-a-tracker)).
 
 ```yaml
 type: custom:tankebilliger-card
@@ -347,6 +428,11 @@ Adjust the entity IDs to your installation.
 
 **Does the integration work abroad?**
 No, see [Germany only](#important-germany-only).
+
+**How do I find stations while I am travelling?**
+Select your car or phone as tracker in the options, see
+[Nearby search around a tracker](#nearby-search-around-a-tracker). The
+stations around the current position are searched dynamically.
 
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a

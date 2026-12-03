@@ -4,7 +4,9 @@ English | [Deutsch](card.de.md)
 
 A Lovelace card for the [TankeBilliger](../README.md) integration. It shows
 the cheapest price per fuel type like a station price pylon, compares it with
-the average of the area and can list your favourite stations.
+the average of the area and can list your favourite stations. New: a section
+with the cheapest stations around your car or phone, see
+[nearby](#nearby).
 
 ![Price pylon style](../images/card-pylon-en.png)
 
@@ -50,6 +52,8 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `type` | string | required | `custom:tankebilliger-card` |
 | `entities` | list | | "Cheapest ..." sensors of the integration, one per fuel type |
 | `stations` | list | | Price sensors of tracked stations (see below) |
+| `nearby` | list | | "Cheapest ... nearby" sensors, one per fuel type (see below) |
+| `nearby_count` | number | `3` | Stations per fuel type in the nearby section (1 to 5) |
 | `title` | string | "Fuel prices" | Card title |
 | `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
 | `show_average` | boolean | `true` | Show average and the difference in cent |
@@ -62,7 +66,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `navigation_provider` | string | `auto` | `auto` (Apple Maps on iPhone and iPad, Google Maps elsewhere), `google` or `apple` |
 | `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
-At least one of `entities` or `stations` is required.
+At least one of `entities`, `stations` or `nearby` is required.
 
 ### entities
 
@@ -87,6 +91,36 @@ options under **Tracked stations**). Sensors of the same station are grouped
 into one tile, so you can add all fuel types of all stations in one list. Each
 tile shows the opening status. For each fuel type the lowest price among your
 stations is highlighted with a green border.
+
+### nearby
+
+The nearby search follows a device tracker or a person, for example your car
+or your phone. Choose the tracker and a radius in the integration options
+(**Tracker for the nearby search**, **Nearby search radius**). The integration
+then creates the sensors **Cheapest *type* nearby**. Add them to `nearby`:
+
+```yaml
+type: custom:tankebilliger-card
+title: Fuel prices on the road
+show_navigation: true
+nearby:
+  - sensor.home_cheapest_diesel_nearby
+  - sensor.home_cheapest_super_e10_nearby
+nearby_count: 3
+```
+
+![Card with the nearby search](../images/card-nearby-en.png)
+
+The section is headed **Near *name of the tracker*** with the radius. For each
+fuel type it lists the cheapest open stations around the current position of
+the tracker, cheapest first and in green, with address, distance from the
+tracker, opening hours and, with `show_navigation`, a navigation icon. The list
+changes when the tracker moves, because the integration searches again after
+at least 1 km (at most every 2 minutes). While the position of the tracker is
+unknown the section says so. The map dialog also shows the tracker.
+
+Further details are in the
+[README](../README.md#nearby-search-around-a-tracker).
 
 ## Examples
 

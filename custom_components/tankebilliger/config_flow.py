@@ -16,6 +16,8 @@ from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     LocationSelector,
     NumberSelector,
     NumberSelectorConfig,
@@ -39,11 +41,14 @@ from .const import (
     CONF_FUELS,
     CONF_LOCATION,
     CONF_MAP_STATIONS,
+    CONF_NEARBY_RADIUS,
+    CONF_NEARBY_TRACKER,
     CONF_PROVIDER,
     CONF_RADIUS,
     CONF_SCAN_INTERVAL,
     CONF_STATIONS,
     DEFAULT_MAP_STATIONS,
+    DEFAULT_NEARBY_RADIUS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -90,6 +95,9 @@ _MAP_STATIONS_SELECTOR = NumberSelector(
         step=1,
         mode=NumberSelectorMode.BOX,
     )
+)
+_TRACKER_SELECTOR = EntitySelector(
+    EntitySelectorConfig(domain=["device_tracker", "person"])
 )
 
 
@@ -260,6 +268,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             else:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
+                user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
                 return self.async_create_entry(data=user_input)
 
         options = entry.options
@@ -284,6 +293,18 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=options.get(CONF_MAP_STATIONS, DEFAULT_MAP_STATIONS),
             )
         ] = _MAP_STATIONS_SELECTOR
+        schema[
+            vol.Optional(
+                CONF_NEARBY_TRACKER,
+                description={"suggested_value": options.get(CONF_NEARBY_TRACKER)},
+            )
+        ] = _TRACKER_SELECTOR
+        schema[
+            vol.Required(
+                CONF_NEARBY_RADIUS,
+                default=options.get(CONF_NEARBY_RADIUS, DEFAULT_NEARBY_RADIUS),
+            )
+        ] = _RADIUS_SELECTOR
         schema[
             vol.Optional(CONF_STATIONS, default=options.get(CONF_STATIONS, []))
         ] = SelectSelector(

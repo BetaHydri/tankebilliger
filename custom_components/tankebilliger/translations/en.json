@@ -55,10 +55,14 @@
           "radius": "Search radius",
           "scan_interval": "Update interval",
           "map_stations": "Stations on the map",
+          "nearby_tracker": "Tracker for the nearby search",
+          "nearby_radius": "Nearby search radius",
           "stations": "Tracked stations"
         },
         "data_description": {
           "map_stations": "Number of cheapest stations shown as price markers on the map (0 = off). Tracked stations are always shown.",
+          "nearby_tracker": "Optional. A device tracker or person, e.g. your car or phone. The cheapest stations within the nearby radius around it are searched dynamically and follow the tracker.",
+          "nearby_radius": "Radius around the tracker in km. Only used when a tracker is selected.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
       }
@@ -80,6 +84,7 @@
     "sensor": {
       "cheapest_price": { "name": "Cheapest {fuel}" },
       "average_price": { "name": "Average {fuel}" },
+      "nearby_cheapest_price": { "name": "Cheapest {fuel} nearby" },
       "open_stations": { "name": "Open stations" },
       "station_price": { "name": "{fuel}" }
     },

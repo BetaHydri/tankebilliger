@@ -6,7 +6,7 @@ import asyncio
 import math
 import re
 from collections.abc import Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from statistics import mean, median
 from typing import Any
 
@@ -94,35 +94,52 @@ class FuelSummary:
     count: int
 
 
+def _cheapest_first(fuel: str):
+    return lambda s: (
+        s.prices[fuel],
+        s.distance_km if s.distance_km is not None else math.inf,
+    )
+
+
 @dataclass(slots=True)
 class TankData:
     stations: dict[str, Station]
     retrieved_at: str | None = None
+    # Stations around the tracker; their distance_km is measured from the tracker.
+    nearby: dict[str, Station] = field(default_factory=dict)
 
-    def summary(self, fuel: str) -> FuelSummary | None:
+    def find_station(self, station_id: str) -> Station | None:
+        return self.stations.get(station_id) or self.nearby.get(station_id)
+
+    @staticmethod
+    def _summarize(stations: Collection[Station], fuel: str) -> FuelSummary | None:
         candidates = [
-            s
-            for s in self.stations.values()
-            if s.in_area and s.is_open and fuel in s.prices
+            s for s in stations if s.in_area and s.is_open and fuel in s.prices
         ]
         if not candidates:
             return None
         prices = [s.prices[fuel] for s in candidates]
-        cheapest = min(
-            candidates,
-            key=lambda s: (
-                s.prices[fuel],
-                s.distance_km if s.distance_km is not None else math.inf,
-            ),
-        )
         return FuelSummary(
             fuel=fuel,
-            cheapest=cheapest,
+            cheapest=min(candidates, key=_cheapest_first(fuel)),
             minimum=min(prices),
             average=round(mean(prices), 3),
             median=round(median(prices), 3),
             count=len(prices),
         )
+
+    def summary(self, fuel: str) -> FuelSummary | None:
+        return self._summarize(self.stations.values(), fuel)
+
+    def nearby_summary(self, fuel: str) -> FuelSummary | None:
+        return self._summarize(self.nearby.values(), fuel)
+
+    def nearby_top(self, fuel: str, count: int) -> list[Station]:
+        """The cheapest open stations around the tracker."""
+        return sorted(
+            (s for s in self.nearby.values() if s.is_open and fuel in s.prices),
+            key=_cheapest_first(fuel),
+        )[: max(count, 0)]
 
     @property
     def total_count(self) -> int:
@@ -153,6 +170,9 @@ class TankData:
         chosen = {s.id: s for s in cheapest}
         for station in located:
             if station.id in tracked and fuel in station.prices:
+                chosen.setdefault(station.id, station)
+        for station in self.nearby_top(fuel, limit):
+            if station.lat is not None and station.lon is not None:
                 chosen.setdefault(station.id, station)
         return list(chosen.values())
 
@@ -206,26 +226,30 @@ class TankPulsClient:
     async def async_validate(self) -> None:
         await self._search("e10", limit=1)
 
-    async def _search(self, fuel: str, limit: int = 500) -> list[dict[str, Any]]:
+    async def _search(
+        self,
+        fuel: str,
+        limit: int = 500,
+        center: tuple[float, float, float] | None = None,
+    ) -> list[dict[str, Any]]:
+        lat, lon, radius = center or (self._lat, self._lon, self._radius)
         body = await _get_json(
             self._session,
             f"{TANKPULS_URL}/api/stations/search",
             {
-                "lat": str(self._lat),
-                "lng": str(self._lon),
-                "rad": str(self._radius),
+                "lat": str(lat),
+                "lng": str(lon),
+                "rad": str(radius),
                 "fuel": fuel,
                 "limit": str(limit),
             },
         )
         return body.get("items", [])
 
-    async def async_fetch(
-        self, fuels: Collection[str], tracked: Collection[str]
-    ) -> TankData:
-        fuels = list(fuels)
-        results = await asyncio.gather(*(self._search(f) for f in fuels))
-
+    @staticmethod
+    def _merge(
+        fuels: list[str], results: list[list[dict[str, Any]]]
+    ) -> dict[str, Station]:
         stations: dict[str, Station] = {}
         for fuel, items in zip(fuels, results, strict=True):
             for raw in items:
@@ -233,6 +257,28 @@ class TankPulsClient:
                 if station is None:
                     station = stations[raw["id"]] = _parse_tankpuls_station(raw)
                 _add_tankpuls_price(station, fuel, raw)
+        return stations
+
+    async def async_fetch_nearby(
+        self,
+        fuels: Collection[str],
+        lat: float,
+        lon: float,
+        radius_km: float,
+        area: TankData,
+    ) -> dict[str, Station]:
+        fuels = list(fuels)
+        results = await asyncio.gather(
+            *(self._search(f, center=(lat, lon, radius_km)) for f in fuels)
+        )
+        return self._merge(fuels, results)
+
+    async def async_fetch(
+        self, fuels: Collection[str], tracked: Collection[str]
+    ) -> TankData:
+        fuels = list(fuels)
+        results = await asyncio.gather(*(self._search(f) for f in fuels))
+        stations = self._merge(fuels, results)
 
         # Tracked stations outside the search radius are fetched individually.
         missing = [sid for sid in tracked if sid not in stations]
@@ -328,6 +374,24 @@ class InfraNodeClient:
             self._session, f"{INFRANODE_URL}/cities/{self._slug}/fuel-prices"
         )
         return parse_infranode(body)
+
+    async def async_fetch_nearby(
+        self,
+        fuels: Collection[str],
+        lat: float,
+        lon: float,
+        radius_km: float,
+        area: TankData,
+    ) -> dict[str, Station]:
+        """InfraNode has no radius search, so filter the stations of the city."""
+        found: dict[str, Station] = {}
+        for station in area.stations.values():
+            if station.lat is None or station.lon is None:
+                continue
+            distance = haversine_km(lat, lon, station.lat, station.lon)
+            if distance <= radius_km:
+                found[station.id] = replace(station, distance_km=round(distance, 2))
+        return found
 
 
 def parse_infranode(body: dict[str, Any]) -> TankData:

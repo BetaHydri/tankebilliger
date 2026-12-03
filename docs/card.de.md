@@ -5,6 +5,8 @@
 Eine Lovelace-Karte für die Integration [TankeBilliger](../README.de.md). Sie
 zeigt den günstigsten Preis je Kraftstoff wie auf einer Preistafel, vergleicht
 ihn mit dem Durchschnitt der Umgebung und kann Lieblingstankstellen auflisten.
+Neu: ein Bereich mit den günstigsten Tankstellen rund um dein Auto oder
+Handy, siehe [nearby](#nearby).
 
 ![Stil Preistafel](../images/card-pylon-de.png)
 
@@ -51,6 +53,8 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `type` | Text | Pflicht | `custom:tankebilliger-card` |
 | `entities` | Liste | | Sensoren "Günstigster ..." der Integration, einer je Kraftstoff |
 | `stations` | Liste | | Preissensoren beobachteter Tankstellen (siehe unten) |
+| `nearby` | Liste | | Sensoren "Günstigster ... in der Nähe", einer je Kraftstoff (siehe unten) |
+| `nearby_count` | Zahl | `3` | Tankstellen je Kraftstoff im Bereich Umkreis (1 bis 5) |
 | `title` | Text | "Spritpreise" | Titel der Karte |
 | `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
@@ -63,7 +67,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `navigation_provider` | Text | `auto` | `auto` (Apple Karten auf iPhone und iPad, sonst Google Maps), `google` oder `apple` |
 | `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
-Mindestens `entities` oder `stations` ist erforderlich.
+Mindestens `entities`, `stations` oder `nearby` ist erforderlich.
 
 ### entities
 
@@ -89,6 +93,38 @@ derselben Tankstelle werden zu einer Kachel zusammengefasst. Du kannst also
 alle Kraftstoffe aller Tankstellen in einer Liste angeben. Jede Kachel zeigt
 den Öffnungsstatus. Der niedrigste Preis je Kraftstoff unter deinen
 Tankstellen ist grün umrandet.
+
+### nearby
+
+Die Umkreissuche folgt einem Device-Tracker oder einer Person, zum Beispiel
+deinem Auto oder Handy. Wähle in den Optionen der Integration den Tracker und
+einen Umkreis (**Tracker für die Umkreissuche**, **Umkreis der Suche**). Die
+Integration legt dann die Sensoren **Günstigster *Sorte* in der Nähe** an.
+Trage sie unter `nearby` ein:
+
+```yaml
+type: custom:tankebilliger-card
+title: Spritpreise unterwegs
+show_navigation: true
+nearby:
+  - sensor.zuhause_gunstigster_diesel_in_der_nahe
+  - sensor.zuhause_gunstigster_super_e10_in_der_nahe
+nearby_count: 3
+```
+
+![Karte mit der Umkreissuche](../images/card-nearby-de.png)
+
+Der Bereich trägt die Überschrift **In der Nähe von *Name des Trackers***
+mit dem Umkreis. Je Kraftstoffart listet er die günstigsten geöffneten
+Tankstellen rund um die aktuelle Position des Trackers, die günstigste zuerst
+und in Grün, mit Adresse, Entfernung vom Tracker, Öffnungszeiten und mit
+`show_navigation` einem Navigations-Symbol. Die Liste ändert sich, wenn sich
+der Tracker bewegt, denn die Integration sucht nach mindestens 1 km erneut
+(höchstens alle 2 Minuten). Solange die Position des Trackers unbekannt ist,
+sagt der Bereich das. Der Kartendialog zeigt auch den Tracker.
+
+Weitere Einzelheiten stehen in der
+[README](../README.de.md#umkreissuche-rund-um-einen-tracker).
 
 ## Beispiele
 

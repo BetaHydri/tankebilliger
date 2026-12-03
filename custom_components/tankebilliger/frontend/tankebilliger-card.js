@@ -41,6 +41,11 @@ const STRINGS = {
     open24: "24/7",
     wasPrice: "Was",
     changedAt: "changed",
+    nearbyOf: "Near",
+    nearbyEmpty: "No open station with a price within the radius",
+    nearbyWaiting: "Waiting for the position of the tracker",
+    editorNearby: "Nearby price sensors (tracker)",
+    editorNearbyCount: "Stations per fuel type (nearby)",
     editorShowHours: "Show opening hours",
     editorShowTrend: "Show price trend arrow",
     editorTitle: "Title",
@@ -87,6 +92,11 @@ const STRINGS = {
     open24: "24/7",
     wasPrice: "Vorher",
     changedAt: "geändert",
+    nearbyOf: "In der Nähe von",
+    nearbyEmpty: "Keine geöffnete Tankstelle mit Preis im Umkreis",
+    nearbyWaiting: "Warte auf die Position des Trackers",
+    editorNearby: "Preissensoren in der Nähe (Tracker)",
+    editorNearbyCount: "Tankstellen pro Kraftstoff (Umkreis)",
     editorShowHours: "Öffnungszeiten anzeigen",
     editorShowTrend: "Preis-Trendpfeil anzeigen",
     editorTitle: "Titel",
@@ -188,8 +198,9 @@ class TankeBilligerCard extends HTMLElement {
   setConfig(config) {
     const entities = config.entities || [];
     const stations = config.stations || [];
-    if (!Array.isArray(entities) || !Array.isArray(stations)) {
-      throw new Error("'entities' and 'stations' must be lists");
+    const nearby = config.nearby || [];
+    if (!Array.isArray(entities) || !Array.isArray(stations) || !Array.isArray(nearby)) {
+      throw new Error("'entities', 'stations' and 'nearby' must be lists");
     }
     this._config = {
       style: "pylon",
@@ -201,9 +212,11 @@ class TankeBilligerCard extends HTMLElement {
       show_hours: true,
       show_trend: true,
       trend_hours: 24,
+      nearby_count: 3,
       ...config,
       entities,
       stations,
+      nearby,
     };
     this._render();
   }
@@ -223,7 +236,7 @@ class TankeBilligerCard extends HTMLElement {
   getCardSize() {
     if (!this._config) return 3;
     const stationIds = new Set(this._config.stations);
-    return 1 + this._config.entities.length * 2 + Math.ceil(stationIds.size / 2);
+    return 1 + this._config.entities.length * 2 + Math.ceil(stationIds.size / 2) + this._config.nearby.length * 3;
   }
 
   getGridOptions() {
@@ -470,6 +483,10 @@ class TankeBilligerCard extends HTMLElement {
       focus: showAll || key === focusStation,
     }));
     if (states["zone.home"]) entities.push({ entity: "zone.home", focus: false });
+    for (const id of this._config.nearby) {
+      const tracker = states[id]?.attributes?.tracker;
+      if (tracker && states[tracker]) entities.push({ entity: tracker, focus: false });
+    }
     return entities;
   }
 
@@ -670,8 +687,51 @@ class TankeBilligerCard extends HTMLElement {
     return `<div class="section-title">${esc(t.myStations)}</div><div class="sgrid">${cards.join("")}</div>`;
   }
 
+  _nearbySection() {
+    if (!this._config.nearby.length) return "";
+    const t = STRINGS[this._lang];
+    const limit = Math.min(Math.max(Number(this._config.nearby_count) || 3, 1), 5);
+    let head = null;
+    const blocks = this._config.nearby.map((id) => {
+      const state = this._hass.states[id];
+      if (!state) return `<div class="row muted">${esc(t.missing)}: ${esc(id)}</div>`;
+      const a = state.attributes;
+      if (a.tracker && !head) head = a;
+      const list = (Array.isArray(a.nearby_stations) ? a.nearby_stations : []).slice(0, limit);
+      const waiting = !list.length && a.tracker_located === false;
+      const rows = list.length
+        ? list
+            .map((s, i) => {
+              const detail = [
+                this._config.show_address ? s.address : null,
+                s.distance_km != null ? `${this._number(s.distance_km, 1)} ${t.km}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return `<div class="nrow${i === 0 ? " best" : ""}" data-entity="${esc(id)}">
+                <div class="ninfo">
+                  <div class="nameline">
+                    <div class="sname">${esc(s.station || s.brand || "")}</div>
+                    ${this._navLink(s)}
+                    ${this._hoursBadge(s, s.is_open !== false)}
+                  </div>
+                  <div class="meta">${esc(detail)}</div>
+                </div>
+                <div class="nprice">${renderPrice(s.price, this._decimal, false)}</div>
+              </div>`;
+            })
+            .join("")
+        : `<div class="meta nempty">${esc(waiting ? t.nearbyWaiting : t.nearbyEmpty)}</div>`;
+      return `<div class="nblock">${this._fuelTag(a.fuel)}<div class="nlist">${rows}</div></div>`;
+    });
+    const title = head
+      ? `${t.nearbyOf} ${head.tracker_name || head.tracker} · ${this._number(head.radius_km, 1)} ${t.km}`
+      : t.nearbyOf;
+    return `<div class="section-title"><ha-icon icon="mdi:crosshairs-gps"></ha-icon> ${esc(title)}</div>${blocks.join("")}`;
+  }
+
   _attribution() {
-    const ids = [...this._config.entities, ...this._config.stations];
+    const ids = [...this._config.entities, ...this._config.stations, ...this._config.nearby];
     for (const id of ids) {
       const attribution = this._hass.states[id]?.attributes?.attribution;
       if (attribution) return attribution;
@@ -685,9 +745,10 @@ class TankeBilligerCard extends HTMLElement {
     const title = this._config.title ?? t.title;
     const rows = this._config.entities.map((id) => this._fuelRow(id)).join("");
     const stations = this._stationsSection();
+    const nearby = this._nearbySection();
     const pylon = this._config.style !== "plain";
     const empty =
-      !this._config.entities.length && !this._config.stations.length
+      !this._config.entities.length && !this._config.stations.length && !this._config.nearby.length
         ? `<div class="row muted">${esc(t.emptyHint)}</div>`
         : "";
 
@@ -699,6 +760,7 @@ class TankeBilligerCard extends HTMLElement {
         </div>
         ${rows ? `<div class="rows">${rows}</div>` : ""}
         ${empty}
+        ${nearby}
         ${stations}
         <div class="foot">${esc(this._attribution())}</div>
       </ha-card>`;
@@ -796,6 +858,20 @@ const CARD_CSS = `
   .sprice .tag { min-width: 0; padding: 2px 7px; font-size: 0.7em; }
   .sprice-value { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1em; }
   .sprice-value sup { font-size: 0.75em; }
+  .section-title ha-icon { --mdc-icon-size: 16px; vertical-align: -3px; color: #42a5f5; }
+  .nblock { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--tb-line); }
+  .nblock:last-of-type { border-bottom: none; }
+  .nblock > .tag { margin-top: 8px; }
+  .nlist { min-width: 0; }
+  .nrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+  .nrow + .nrow { border-top: 1px dashed var(--tb-line); }
+  .ninfo { min-width: 0; }
+  .nrow .nameline { flex-wrap: wrap; }
+  .nrow .nameline .sname { flex: 0 1 auto; }
+  .nprice { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.25em; white-space: nowrap; }
+  .nprice sup { font-size: 0.7em; }
+  .nrow.best .nprice { color: #66bb6a; }
+  .nempty { padding: 8px 0; }
   .foot { margin-top: 12px; font-size: 0.7em; color: var(--tb-muted); }
   .backdrop {
     position: fixed; inset: 0; z-index: 9999; display: flex;
@@ -882,6 +958,8 @@ class TankeBilligerCardEditor extends HTMLElement {
         title: t.editorTitle,
         entities: t.editorEntities,
         stations: t.editorStations,
+        nearby: t.editorNearby,
+        nearby_count: t.editorNearbyCount,
         style: t.editorStyle,
         show_average: t.editorShowAverage,
         show_address: t.editorShowAddress,
@@ -908,6 +986,8 @@ class TankeBilligerCardEditor extends HTMLElement {
       { name: "title", selector: { text: {} } },
       { name: "entities", selector: picker },
       { name: "stations", selector: picker },
+      { name: "nearby", selector: picker },
+      { name: "nearby_count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
       {
         name: "style",
         selector: {

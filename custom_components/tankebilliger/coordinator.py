@@ -2,24 +2,40 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from collections.abc import Collection
+from dataclasses import replace
+from datetime import datetime, timedelta
 import logging
+import time
 from typing import Protocol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE, STATE_HOME
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import TankData, TankeBilligerError, TankRateLimitError
+from .api import (
+    Station,
+    TankData,
+    TankeBilligerError,
+    TankRateLimitError,
+    haversine_km,
+)
 from .const import (
     CONF_FUELS,
     CONF_MAP_STATIONS,
+    CONF_NEARBY_RADIUS,
+    CONF_NEARBY_TRACKER,
     CONF_SCAN_INTERVAL,
     CONF_STATIONS,
     DEFAULT_MAP_STATIONS,
+    DEFAULT_NEARBY_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FUELS,
+    NEARBY_MIN_INTERVAL,
+    NEARBY_MOVE_KM,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +49,15 @@ class TankClient(Protocol):
     attribution: str
 
     async def async_fetch(self, fuels: list[str], tracked: list[str]) -> TankData: ...
+
+    async def async_fetch_nearby(
+        self,
+        fuels: Collection[str],
+        lat: float,
+        lon: float,
+        radius_km: float,
+        area: TankData,
+    ) -> dict[str, Station]: ...
 
 
 class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
@@ -55,6 +80,14 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.map_stations: int = int(
             entry.options.get(CONF_MAP_STATIONS, DEFAULT_MAP_STATIONS)
         )
+        self.nearby_tracker: str | None = entry.options.get(CONF_NEARBY_TRACKER) or None
+        self.nearby_radius: float = float(
+            entry.options.get(CONF_NEARBY_RADIUS, DEFAULT_NEARBY_RADIUS)
+        )
+        self.nearby_origin: tuple[float, float] | None = None
+        self._nearby: dict[str, Station] = {}
+        self._nearby_fetched = 0.0
+        self._nearby_timer: CALLBACK_TYPE | None = None
 
     @property
     def map_fuels(self) -> list[str]:
@@ -63,8 +96,93 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
 
     async def _async_update_data(self) -> TankData:
         try:
-            return await self.client.async_fetch(self.fuels, self.tracked)
+            data = await self.client.async_fetch(self.fuels, self.tracked)
         except TankRateLimitError as err:
             raise UpdateFailed("Rate limit exceeded, retrying at next interval") from err
         except TankeBilligerError as err:
             raise UpdateFailed(str(err)) from err
+        if self.nearby_tracker:
+            data.nearby = await self._async_load_nearby(data)
+        return data
+
+    def tracker_position(self) -> tuple[float, float] | None:
+        """Coordinates of the configured tracker, or None while they are unknown."""
+        if not self.nearby_tracker:
+            return None
+        state = self.hass.states.get(self.nearby_tracker)
+        if state is None:
+            return None
+        lat = state.attributes.get(ATTR_LATITUDE)
+        lon = state.attributes.get(ATTR_LONGITUDE)
+        if lat is None or lon is None:
+            # Trackers that only report a zone (router based) are at home.
+            if state.state == STATE_HOME:
+                return self.hass.config.latitude, self.hass.config.longitude
+            return None
+        # Only about 100 m precise coordinates leave Home Assistant.
+        try:
+            return round(float(lat), 3), round(float(lon), 3)
+        except (TypeError, ValueError):
+            return None
+
+    async def _async_load_nearby(self, area: TankData) -> dict[str, Station]:
+        """Stations around the tracker; keeps the last result if the lookup fails."""
+        position = self.tracker_position()
+        if position is None:
+            return self._nearby
+        try:
+            nearby = await self.client.async_fetch_nearby(
+                self.fuels, *position, self.nearby_radius, area
+            )
+        except TankeBilligerError as err:
+            _LOGGER.debug("Nearby stations not updated: %s", err)
+            return self._nearby
+        self._nearby = nearby
+        self.nearby_origin = position
+        self._nearby_fetched = time.monotonic()
+        return nearby
+
+    @callback
+    def async_track_tracker(self) -> CALLBACK_TYPE:
+        """Refresh the nearby stations when the tracker moved; returns the unsubscribe."""
+        assert self.nearby_tracker is not None
+        unsubscribe = async_track_state_change_event(
+            self.hass, [self.nearby_tracker], self._tracker_changed
+        )
+
+        @callback
+        def _stop() -> None:
+            unsubscribe()
+            self._cancel_nearby_timer()
+
+        return _stop
+
+    def _cancel_nearby_timer(self) -> None:
+        if self._nearby_timer is not None:
+            self._nearby_timer()
+            self._nearby_timer = None
+
+    @callback
+    def _tracker_changed(self, event: Event[EventStateChangedData]) -> None:
+        position = self.tracker_position()
+        if position is None or self.data is None:
+            return
+        origin = self.nearby_origin
+        if origin is not None and haversine_km(*origin, *position) < NEARBY_MOVE_KM:
+            return
+        # A moving car must not hammer the API: at most one lookup per interval.
+        wait = NEARBY_MIN_INTERVAL - (time.monotonic() - self._nearby_fetched)
+        self._cancel_nearby_timer()
+        if wait <= 0:
+            self.config_entry.async_create_task(self.hass, self._async_refresh_nearby())
+        else:
+            self._nearby_timer = async_call_later(
+                self.hass, wait, self._async_refresh_nearby
+            )
+
+    async def _async_refresh_nearby(self, _now: datetime | None = None) -> None:
+        self._nearby_timer = None
+        if self.data is None:
+            return
+        nearby = await self._async_load_nearby(self.data)
+        self.async_set_updated_data(replace(self.data, nearby=nearby))

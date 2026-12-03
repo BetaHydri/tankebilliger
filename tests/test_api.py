@@ -213,3 +213,46 @@ def test_normalize_ts():
     assert api.normalize_ts("2026-09-30 08:15:02+02") == "2026-09-30T08:15:02+02:00"
     assert api.normalize_ts("2026-09-30T08:15:02.000Z") == "2026-09-30T08:15:02.000Z"
     assert api.normalize_ts(None) is None
+
+
+def test_nearby_top_and_summary():
+    data = api.TankData(
+        stations={},
+        nearby={
+            "a": _located("a", 1.80),
+            "b": _located("b", 1.70),
+            "closed": _located("closed", 1.50, is_open=False),
+            "c": _located("c", 1.90),
+        },
+    )
+    assert [s.id for s in data.nearby_top("e10", 2)] == ["b", "a"]
+    assert data.nearby_top("e10", 0) == []
+    assert data.nearby_top("diesel", 3) == []
+    summary = data.nearby_summary("e10")
+    assert summary.cheapest.id == "b" and summary.count == 3
+    assert data.find_station("c").id == "c"
+    assert data.find_station("missing") is None
+
+
+def test_map_stations_include_nearby():
+    data = api.TankData(
+        stations={"a": _located("a", 1.80)},
+        nearby={"n1": _located("n1", 1.60), "n2": _located("n2", 1.99)},
+    )
+    assert {s.id for s in data.map_stations("e10", 1)} == {"a", "n1"}
+
+
+def test_infranode_nearby_filters_by_radius():
+    import asyncio
+
+    near, far = _station("near", 1.70), _station("far", 1.60)
+    near.lat, near.lon = 50.9380, 6.9610
+    far.lat, far.lon = 51.2, 7.5
+    area = api.TankData(stations={"near": near, "far": far})
+    client = api.InfraNodeClient(None, "koeln")
+    found = asyncio.run(
+        client.async_fetch_nearby(["e10"], 50.9375, 6.9603, 3.0, area)
+    )
+    assert list(found) == ["near"]
+    assert found["near"].distance_km < 0.2
+    assert area.stations["near"].distance_km == 1.0

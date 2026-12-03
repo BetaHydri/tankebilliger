@@ -18,6 +18,7 @@ like. Keep the file names so the documentation keeps working.
 | `card-stations-en.png`, `card-stations-de.png` | Card with favourite stations |
 | `map-markers-en.png`, `map-markers-de.png` | Map dialog with price markers (Cologne sample) |
 | `card-navigation-en.png`, `card-navigation-de.png` | Card with navigation icons (`show_navigation`) |
+| `card-nearby-en.png`, `card-nearby-de.png` | Card with the nearby search around a tracker (`nearby`) |
 
 ## Suggested screenshots to add
 

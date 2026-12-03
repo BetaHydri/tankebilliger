@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- Add the nearby search around a tracker. Select a device tracker or a person
+  (for example your car or phone) and a radius in the integration options. The
+  integration searches the stations around the current position of the
+  tracker. A new search starts when the tracker moved at least 1 km, at most
+  every 2 minutes.
+- Add the sensor "Cheapest *type* nearby" per fuel type with the attributes
+  `nearby_stations`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`,
+  `average` and `stations`.
+- Add map markers for the cheapest stations around the tracker.
+- Add the card option `nearby` with a new section for the stations around the
+  tracker, and `nearby_count` (1 to 5, default 3). The map dialog also shows
+  the tracker.
+
+### Notes
+
+- With TankPuls the search runs directly around the tracker. InfraNode has no
+  radius search, so only the stations of the chosen city are filtered.
+- The position of the tracker is sent to TankPuls as the search centre,
+  rounded to about 100 metres.
+
 ## [0.2.1] - 2026-12-03
 
 ### Changed

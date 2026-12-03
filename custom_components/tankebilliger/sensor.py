@@ -9,7 +9,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import FUEL_LABELS, PRICE_UNIT
+from .api import Station
+from .const import FUEL_LABELS, NEARBY_LIST_SIZE, PRICE_UNIT
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
 from .entity import TankeBilligerAreaEntity, TankeBilligerStationEntity
 
@@ -24,6 +25,8 @@ async def async_setup_entry(
     for fuel in coordinator.fuels:
         entities.append(CheapestPriceSensor(coordinator, fuel))
         entities.append(AveragePriceSensor(coordinator, fuel))
+        if coordinator.nearby_tracker:
+            entities.append(NearbyCheapestPriceSensor(coordinator, fuel))
     for station_id in coordinator.tracked:
         for fuel in coordinator.fuels:
             entities.append(StationPriceSensor(coordinator, station_id, fuel))
@@ -95,6 +98,72 @@ class AveragePriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEntity):
         if summary is None:
             return None
         return {"fuel": self._fuel, "median": summary.median, "stations": summary.count}
+
+
+def _station_attributes(station: Station, fuel: str) -> dict[str, Any]:
+    return {
+        "station": station.name,
+        "brand": station.brand,
+        "address": station.address,
+        "distance_km": station.distance_km,
+        "station_id": station.id,
+        "latitude": station.lat,
+        "longitude": station.lon,
+        "is_open": station.is_open,
+        "open_24h": station.open_24h,
+        "opening_hours": station.opening_hours,
+        "price": station.prices.get(fuel),
+        "price_since": station.price_since.get(fuel),
+    }
+
+
+class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEntity):
+    """Cheapest open station within the radius around the configured tracker."""
+
+    _attr_translation_key = "nearby_cheapest_price"
+
+    def __init__(self, coordinator: TankeBilligerCoordinator, fuel: str) -> None:
+        super().__init__(coordinator)
+        self._fuel = fuel
+        self._attr_translation_placeholders = {"fuel": FUEL_LABELS[fuel]}
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_nearby_{fuel}"
+
+    @property
+    def native_value(self) -> float | None:
+        top = self.coordinator.data.nearby_top(self._fuel, 1)
+        return top[0].prices[self._fuel] if top else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        coordinator = self.coordinator
+        data = coordinator.data
+        tracker = coordinator.hass.states.get(coordinator.nearby_tracker or "")
+        base: dict[str, Any] = {
+            "fuel": self._fuel,
+            "nearby": True,
+            "tracker": coordinator.nearby_tracker,
+            "tracker_name": tracker.name if tracker else None,
+            "tracker_located": coordinator.tracker_position() is not None,
+            "radius_km": coordinator.nearby_radius,
+            "nearby_stations": [],
+        }
+        summary = data.nearby_summary(self._fuel)
+        if summary is None:
+            return base
+        station = summary.cheapest
+        return {
+            **_station_attributes(station, self._fuel),
+            **base,
+            "station_latitude": station.lat,
+            "station_longitude": station.lon,
+            "average": summary.average,
+            "median": summary.median,
+            "stations": summary.count,
+            "nearby_stations": [
+                _station_attributes(s, self._fuel)
+                for s in data.nearby_top(self._fuel, NEARBY_LIST_SIZE)
+            ],
+        }
 
 
 class OpenStationsSensor(TankeBilligerAreaEntity, SensorEntity):
