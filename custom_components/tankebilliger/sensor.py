@@ -9,7 +9,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import Charger, OpenChargeMapClient, Station
+from .api import Charger, Station
 from .const import CHARGER_LIST_SIZE, FUEL_LABELS, NEARBY_LIST_SIZE, PRICE_UNIT
 from .coordinator import TankeBilligerConfigEntry, TankeBilligerCoordinator
 from .entity import TankeBilligerAreaEntity, TankeBilligerStationEntity
@@ -194,7 +194,7 @@ class NearbyChargersSensor(TankeBilligerAreaEntity, SensorEntity):
 
     def __init__(self, coordinator: TankeBilligerCoordinator) -> None:
         super().__init__(coordinator)
-        self._attr_attribution = OpenChargeMapClient.attribution
+        self._attr_attribution = coordinator.charger_attribution
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_nearby_chargers"
 
     @property

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import re
+import time
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from statistics import mean, median
@@ -19,8 +21,20 @@ TANKPULS_URL = "https://api.tankpuls.de"
 INFRANODE_URL = "https://infranode.dev/api/v1"
 OCM_URL = "https://api.openchargemap.io/v3/poi"
 OCM_LIMIT = 40
+OVERPASS_URLS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
+OSM_LIMIT = 60
+BNETZA_LIMIT = 60
+BNETZA_MAX_CITY_KM = 50
+BNETZA_CITIES_TTL = 86400
+BNETZA_SITES_TTL = 21600
+CHARGER_MERGE_KM = 0.1
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 HEADERS = {"Accept": "application/json", "User-Agent": "HomeAssistant-TankeBilliger/0.1"}
+
+_LOGGER = logging.getLogger(__name__)
 
 _ATTRIBUTION = "Preise: MTS-K über Tankerkönig (CC BY 4.0)"
 
@@ -64,7 +78,7 @@ class TankAuthError(TankeBilligerError):
 
 @dataclass(slots=True)
 class Charger:
-    """A public charging site from Open Charge Map; there are no prices."""
+    """A public charging site from OpenStreetMap or Open Charge Map; there are no prices."""
 
     id: str
     name: str
@@ -81,6 +95,7 @@ class Charger:
     cost: str | None = None
     connectors: list[dict[str, Any]] = field(default_factory=list)
     updated: str | None = None
+    source: str = "ocm"
 
     @property
     def address(self) -> str:
@@ -571,3 +586,322 @@ class OpenChargeMapClient:
                 )
                 chargers[charger.id] = charger
         return chargers
+
+
+# OSM socket tag -> (connector title, current type)
+_OSM_SOCKETS = {
+    "type2": ("Type 2", "AC"),
+    "type2_cable": ("Type 2 (cable)", "AC"),
+    "type2_combo": ("CCS (Type 2)", "DC"),
+    "type1": ("Type 1", "AC"),
+    "type1_combo": ("CCS (Type 1)", "DC"),
+    "chademo": ("CHAdeMO", "DC"),
+    "tesla_supercharger": ("Tesla Supercharger", "DC"),
+    "tesla_supercharger_ccs": ("CCS (Tesla)", "DC"),
+    "tesla_destination": ("Tesla Destination", "AC"),
+    "schuko": ("Schuko", "AC"),
+}
+_OSM_NUMBER = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kw|w)?", re.IGNORECASE)
+
+
+def _osm_power_kw(value: str | None) -> float | None:
+    """Highest power in an OSM output value such as `22 kW`, `11;22` or `150000 W`."""
+    powers = []
+    for number, unit in _OSM_NUMBER.findall(value or ""):
+        power = float(number.replace(",", "."))
+        if unit.lower() == "w" or (not unit and power > 1000):
+            power /= 1000
+        powers.append(power)
+    return max(powers) if powers else None
+
+
+def parse_osm_element(element: dict[str, Any]) -> Charger | None:
+    """Convert an OpenStreetMap `amenity=charging_station`; None for private or unlocated ones."""
+    tags = element.get("tags") or {}
+    if tags.get("access") in ("private", "no"):
+        return None
+    center = element.get("center") or {}
+    lat = element.get("lat", center.get("lat"))
+    lon = element.get("lon", center.get("lon"))
+    if element.get("id") is None or lat is None or lon is None:
+        return None
+
+    sockets: dict[str, dict[str, Any]] = {}
+    for key, value in tags.items():
+        parts = key.split(":")
+        if parts[0] != "socket" or value == "no":
+            continue
+        if len(parts) == 2:
+            entry = sockets.setdefault(parts[1], {"quantity": 1, "power_kw": None})
+            entry["quantity"] = int(value) if value.isdigit() else 1
+        elif len(parts) == 3 and parts[2] == "output":
+            entry = sockets.setdefault(parts[1], {"quantity": 1, "power_kw": None})
+            entry["power_kw"] = _osm_power_kw(value)
+    connectors = []
+    for kind, entry in sockets.items():
+        if entry["quantity"] < 1:
+            continue
+        title, current = _OSM_SOCKETS.get(kind, (kind.replace("_", " ").title(), "AC"))
+        connectors.append(
+            {
+                "type": title,
+                "power_kw": entry["power_kw"],
+                "current": current,
+                "quantity": entry["quantity"],
+            }
+        )
+    powers = [c["power_kw"] for c in connectors if c["power_kw"]]
+    if not powers:
+        station_power = _osm_power_kw(tags.get("charging_station:output"))
+        powers = [station_power] if station_power else []
+    capacity = tags.get("capacity")
+    operator = tags.get("operator") or tags.get("network") or tags.get("brand")
+    return Charger(
+        id=f"osm-{str(element.get('type', 'node'))[0]}{element['id']}",
+        name=tags.get("name") or operator or "Ladestation",
+        operator=operator,
+        street=" ".join(
+            p for p in (tags.get("addr:street"), tags.get("addr:housenumber")) if p
+        )
+        or None,
+        postcode=tags.get("addr:postcode"),
+        city=tags.get("addr:city"),
+        lat=float(lat),
+        lon=float(lon),
+        max_power_kw=max(powers) if powers else None,
+        points=int(capacity) if capacity and capacity.isdigit() else None,
+        usage=tags.get("access"),
+        cost=tags.get("charge") or None,
+        connectors=connectors,
+        source="osm",
+    )
+
+
+class OverpassChargerClient:
+    """OpenStreetMap via the Overpass API: charging sites around a point, no key needed."""
+
+    attribution = "\u00a9 OpenStreetMap-Mitwirkende (ODbL)"
+
+    def __init__(self, session: aiohttp.ClientSession) -> None:
+        self._session = session
+
+    async def async_fetch(
+        self, lat: float, lon: float, radius_km: float, limit: int = OSM_LIMIT
+    ) -> dict[str, Charger]:
+        query = (
+            f"[out:json][timeout:20];nwr[\"amenity\"=\"charging_station\"]"
+            f"(around:{int(radius_km * 1000)},{lat},{lon});out center tags;"
+        )
+        body: Any = None
+        failure: TankeBilligerError | None = None
+        for url in OVERPASS_URLS:
+            try:
+                body = await _get_json(self._session, url, {"data": query})
+                break
+            except (TankConnectionError, TankRateLimitError) as err:
+                failure = err
+        if body is None:
+            raise failure or TankDataError("No Overpass server answered")
+        if not isinstance(body, dict) or not isinstance(body.get("elements"), list):
+            raise TankDataError("Unexpected Overpass response")
+        found: list[Charger] = []
+        for raw in body["elements"]:
+            charger = parse_osm_element(raw)
+            if charger is not None:
+                charger.distance_km = round(
+                    haversine_km(lat, lon, charger.lat, charger.lon), 2
+                )
+                found.append(charger)
+        found.sort(key=lambda c: c.distance_km or 0)
+        return {c.id: c for c in found[:limit]}
+
+
+def _bnetza_connector(raw: dict[str, Any]) -> tuple[str, str]:
+    """Short title and current type for a Bundesnetzagentur connector description."""
+    text = str(raw.get("type") or "")
+    current = "DC" if text.upper().startswith("DC") else "AC"
+    for needle, title in (
+        ("CCS", "CCS (Type 2)"),
+        ("CHAdeMO", "CHAdeMO"),
+        ("Typ 2", "Type 2"),
+        ("Schuko", "Schuko"),
+    ):
+        if needle.lower() in text.lower():
+            return title, current
+    return text or "?", current
+
+
+def parse_bnetza_stations(stations: list[Any]) -> list[Charger]:
+    """Group Bundesnetzagentur entries on the same spot and operator into one site."""
+    sites: dict[tuple[float, float, str | None], Charger] = {}
+    for raw in stations:
+        if not isinstance(raw, dict) or raw.get("status") != "In Betrieb":
+            continue
+        try:
+            lat, lon = float(raw["lat"]), float(raw["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        operator = raw.get("operator") or None
+        site = sites.get((round(lat, 4), round(lon, 4), operator))
+        if site is None:
+            site = sites[(round(lat, 4), round(lon, 4), operator)] = Charger(
+                id=f"bnetza-{raw.get('station_id') or len(sites)}",
+                name=operator or "Ladestation",
+                operator=operator,
+                street=None,
+                postcode=raw.get("post_code"),
+                city=raw.get("place"),
+                lat=lat,
+                lon=lon,
+                points=0,
+                source="bnetza",
+            )
+        site.points = (site.points or 0) + int(raw.get("points") or 1)
+        powers = [float(raw.get("power_kw") or 0)]
+        for conn in raw.get("connectors") or []:
+            if not isinstance(conn, dict):
+                continue
+            title, current = _bnetza_connector(conn)
+            power = float(conn.get("power_kw") or 0) or None
+            powers.append(power or 0)
+            known = next(
+                (
+                    c
+                    for c in site.connectors
+                    if c["type"] == title and c["power_kw"] == power
+                ),
+                None,
+            )
+            if known:
+                known["quantity"] += 1
+            else:
+                site.connectors.append(
+                    {"type": title, "power_kw": power, "current": current, "quantity": 1}
+                )
+        best = max(powers + [site.max_power_kw or 0])
+        site.max_power_kw = best or None
+    return list(sites.values())
+
+
+class BnetzaChargerClient:
+    """Bundesnetzagentur charging register via InfraNode: the nearest city bucket, no key."""
+
+    attribution = "Bundesnetzagentur (CC BY 4.0) via InfraNode"
+
+    def __init__(self, session: aiohttp.ClientSession) -> None:
+        self._session = session
+        self._cities: list[tuple[str, float, float]] = []
+        self._cities_at = 0.0
+        self._sites: dict[str, tuple[float, list[Charger]]] = {}
+
+    async def _nearest_city(self, lat: float, lon: float) -> str | None:
+        if not self._cities or time.monotonic() - self._cities_at > BNETZA_CITIES_TTL:
+            body = await _get_json(self._session, f"{INFRANODE_URL}/cities")
+            data = body.get("data") if isinstance(body, dict) else None
+            if not isinstance(data, list):
+                raise TankDataError("Unexpected InfraNode city list")
+            self._cities = [
+                (c["slug"], c["geo"]["lat"], c["geo"]["lon"])
+                for c in data
+                if isinstance(c, dict) and c.get("slug") and isinstance(c.get("geo"), dict)
+            ]
+            self._cities_at = time.monotonic()
+        if not self._cities:
+            return None
+        slug, clat, clon = min(
+            self._cities, key=lambda c: haversine_km(lat, lon, c[1], c[2])
+        )
+        return slug if haversine_km(lat, lon, clat, clon) <= BNETZA_MAX_CITY_KM else None
+
+    async def async_fetch(
+        self, lat: float, lon: float, radius_km: float, limit: int = BNETZA_LIMIT
+    ) -> dict[str, Charger]:
+        slug = await self._nearest_city(lat, lon)
+        if slug is None:
+            return {}
+        cached = self._sites.get(slug)
+        if cached is None or time.monotonic() - cached[0] > BNETZA_SITES_TTL:
+            body = await _get_json(self._session, f"{INFRANODE_URL}/cities/{slug}/charging")
+            try:
+                stations = body["data"]["payload"]["stations"]
+            except (KeyError, TypeError) as err:
+                raise TankDataError("Unexpected InfraNode charging response") from err
+            if not isinstance(stations, list):
+                raise TankDataError("Unexpected InfraNode charging response")
+            cached = (time.monotonic(), parse_bnetza_stations(stations))
+            self._sites[slug] = cached
+        found = []
+        for charger in cached[1]:
+            distance = haversine_km(lat, lon, charger.lat, charger.lon)
+            if distance <= radius_km:
+                found.append(replace(charger, distance_km=round(distance, 2)))
+        found.sort(key=lambda c: c.distance_km or 0)
+        return {c.id: c for c in found[:limit]}
+
+
+def merge_chargers(
+    primary: dict[str, Charger], secondary: dict[str, Charger]
+) -> dict[str, Charger]:
+    """Add the secondary sites; one next to a primary site only fills in missing power data."""
+    merged = dict(primary)
+    for charger in secondary.values():
+        twin = next(
+            (
+                p
+                for p in primary.values()
+                if haversine_km(p.lat, p.lon, charger.lat, charger.lon) < CHARGER_MERGE_KM
+            ),
+            None,
+        )
+        if twin is None:
+            merged[charger.id] = charger
+        elif (charger.max_power_kw or 0) > (twin.max_power_kw or 0):
+            twin.max_power_kw = charger.max_power_kw
+            twin.connectors = charger.connectors or twin.connectors
+    return merged
+
+
+class ChargerClient:
+    """Charging sites from OpenStreetMap and the Bundesnetzagentur, plus Open Charge Map with a key.
+
+    A source that fails is only logged; its last result is kept and the others still work.
+    """
+
+    def __init__(self, session: aiohttp.ClientSession, ocm_key: str | None = None) -> None:
+        # Order is the merge priority: the first source wins names and details.
+        self._sources: list[tuple[str, Any]] = []
+        names = []
+        if ocm_key:
+            self._sources.append(("Open Charge Map", OpenChargeMapClient(session, ocm_key)))
+            names.append(OpenChargeMapClient.attribution)
+        self._sources.append(("OpenStreetMap", OverpassChargerClient(session)))
+        names.append(OverpassChargerClient.attribution)
+        self._sources.append(("Bundesnetzagentur", BnetzaChargerClient(session)))
+        names.append(BnetzaChargerClient.attribution)
+        self.attribution = "Ladestationen: " + " \u00b7 ".join(names)
+        self._last: dict[str, dict[str, Charger]] = {}
+        self._down: set[str] = set()
+
+    async def async_fetch(
+        self, lat: float, lon: float, radius_km: float
+    ) -> dict[str, Charger]:
+        merged: dict[str, Charger] = {}
+        for name, source in self._sources:
+            try:
+                found = await source.async_fetch(lat, lon, radius_km)
+            except Exception as err:  # noqa: BLE001 - a broken source must not break the rest
+                found = self._last.get(name, {})
+                if name not in self._down:
+                    self._down.add(name)
+                    _LOGGER.warning(
+                        "Charging source %s is not available, skipping it: %s", name, err
+                    )
+                else:
+                    _LOGGER.debug("Charging source %s still not available: %s", name, err)
+            else:
+                self._last[name] = found
+                if name in self._down:
+                    self._down.discard(name)
+                    _LOGGER.info("Charging source %s is available again", name)
+            merged = merge_chargers(merged, found)
+        return merged

@@ -47,9 +47,18 @@ const STRINGS = {
     chargersOf: "Charging stations near",
     chargersEmpty: "No charging station within the radius",
     points: "points",
-    editorChargers: "Charging station sensor (Open Charge Map)",
+    editorChargers: "Charging stations sensor",
     editorChargerCount: "Charging stations shown",
-    editorNearby: "Nearby price sensors (tracker)",
+    editorChargerMinPower: "Minimum power in kW (50 = fast chargers only)",
+    helpEntities: "One sensor per fuel type: the cheapest station of the search area.",
+    helpStations: "Price sensors of single stations you picked, for example your favourite one.",
+    helpNearby: "Cheapest stations around your tracker. Needs the nearby search in the integration options.",
+    helpChargers: "List of charging stations around the tracker. Needs the option to show charging stations.",
+    helpChargerCount: "Up to 10. The sensor always has the 12 nearest.",
+    editorStationsCollapsed: "Stations collapsed at start",
+    editorNearbyCollapsed: "Nearby search collapsed at start",
+    editorChargersCollapsed: "Charging stations collapsed at start",
+    editorNearby: "Nearby price sensors",
     editorNearbyCount: "Stations per fuel type (nearby)",
     editorShowHours: "Show opening hours",
     editorShowTrend: "Show price trend arrow",
@@ -103,9 +112,18 @@ const STRINGS = {
     chargersOf: "Ladestationen in der Nähe von",
     chargersEmpty: "Keine Ladestation im Umkreis",
     points: "Ladepunkte",
-    editorChargers: "Sensor Ladestationen (Open Charge Map)",
+    editorChargers: "Sensor Ladestationen",
     editorChargerCount: "Angezeigte Ladestationen",
-    editorNearby: "Preissensoren in der Nähe (Tracker)",
+    editorChargerMinPower: "Mindestleistung in kW (50 = nur Schnelllader)",
+    helpEntities: "Ein Sensor pro Kraftstoff: die günstigste Tankstelle im Suchgebiet.",
+    helpStations: "Preissensoren einzelner Tankstellen, die Sie ausgewählt haben, z. B. Ihre Lieblingstankstelle.",
+    helpNearby: "Günstigste Tankstellen rund um Ihren Tracker. Benötigt die Umkreissuche in den Integrationsoptionen.",
+    helpChargers: "Liste der Ladestationen rund um den Tracker. Benötigt die Option Ladestationen anzeigen.",
+    helpChargerCount: "Bis zu 10. Der Sensor enthält immer die 12 nächsten.",
+    editorStationsCollapsed: "Tankstellen zu Beginn eingeklappt",
+    editorNearbyCollapsed: "Umkreissuche zu Beginn eingeklappt",
+    editorChargersCollapsed: "Ladestationen zu Beginn eingeklappt",
+    editorNearby: "Preissensoren in der Nähe",
     editorNearbyCount: "Tankstellen pro Kraftstoff (Umkreis)",
     editorShowHours: "Öffnungszeiten anzeigen",
     editorShowTrend: "Preis-Trendpfeil anzeigen",
@@ -165,6 +183,15 @@ class TankeBilligerCard extends HTMLElement {
     this._config = null;
     this._hass = null;
     this._mapCard = null;
+    this._open = {};
+    this.shadowRoot.addEventListener(
+      "toggle",
+      (ev) => {
+        const key = ev.target.dataset && ev.target.dataset.section;
+        if (key) this._open[key] = ev.target.open;
+      },
+      true
+    );
     this._onKey = (ev) => {
       if (ev.key === "Escape") this._closeMap();
     };
@@ -198,11 +225,11 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    const entities = Object.values((hass && hass.states) || {})
-      .filter((s) => s.entity_id.startsWith("sensor.") && s.attributes.fuel && "average" in s.attributes)
-      .slice(0, 3)
-      .map((s) => s.entity_id);
-    return { entities, style: "pylon" };
+    const found = sensorGroups(hass);
+    const config = { entities: found.entities.slice(0, 3), style: "pylon" };
+    if (found.nearby.length) config.nearby = found.nearby;
+    if (found.chargers.length) config.chargers = found.chargers.slice(0, 1);
+    return config;
   }
 
   setConfig(config) {
@@ -230,12 +257,17 @@ class TankeBilligerCard extends HTMLElement {
       trend_hours: 24,
       nearby_count: 3,
       charger_count: 3,
+      charger_min_power: 0,
+      stations_collapsed: false,
+      nearby_collapsed: false,
+      chargers_collapsed: false,
       ...config,
       entities,
       stations,
       nearby,
       chargers,
     };
+    this._open = {};
     this._render();
   }
 
@@ -286,6 +318,19 @@ class TankeBilligerCard extends HTMLElement {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
+  }
+
+  /** Section with a clickable title; `<key>_collapsed` sets the initial state, a click overrides it. */
+  _collapsible(key, iconHtml, title, hintHtml, bodyHtml) {
+    const open = this._open[key] ?? !this._config[`${key}_collapsed`];
+    return `<details class="sect" data-section="${key}"${open ? " open" : ""}>
+      <summary class="section-title">
+        <span class="stitle">${iconHtml}${esc(title)}</span>
+        ${hintHtml ? `<span class="shint">${hintHtml}</span>` : ""}
+        <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
+      </summary>
+      ${bodyHtml}
+    </details>`;
   }
 
   _fuelTag(fuel) {
@@ -709,7 +754,7 @@ class TankeBilligerCard extends HTMLElement {
         </div>`;
     });
 
-    return `<div class="section-title">${esc(t.myStations)}</div><div class="sgrid">${cards.join("")}</div>`;
+    return this._collapsible("stations", "", t.myStations, "", `<div class="sgrid">${cards.join("")}</div>`);
   }
 
   _nearbySection() {
@@ -717,12 +762,19 @@ class TankeBilligerCard extends HTMLElement {
     const t = STRINGS[this._lang];
     const limit = Math.min(Math.max(Number(this._config.nearby_count) || 3, 1), 5);
     let head = null;
+    const hints = [];
     const blocks = this._config.nearby.map((id) => {
       const state = this._hass.states[id];
       if (!state) return `<div class="row muted">${esc(t.missing)}: ${esc(id)}</div>`;
       const a = state.attributes;
       if (a.tracker && !head) head = a;
       const list = (Array.isArray(a.nearby_stations) ? a.nearby_stations : []).slice(0, limit);
+      if (list.length && list[0].price != null) {
+        const meta = FUELS[a.fuel];
+        hints.push(
+          `<span class="hint-item">${esc(meta ? meta.short : String(a.fuel || "").toUpperCase())} ${renderPrice(list[0].price, this._decimal, false)}</span>`
+        );
+      }
       const waiting = !list.length && a.tracker_located === false;
       const rows = list.length
         ? list
@@ -752,20 +804,39 @@ class TankeBilligerCard extends HTMLElement {
     const title = head
       ? `${t.nearbyOf} ${head.tracker_name || head.tracker} · ${this._number(head.radius_km, 1)} ${t.km}`
       : t.nearbyOf;
-    return `<div class="section-title"><ha-icon icon="mdi:crosshairs-gps"></ha-icon> ${esc(title)}</div>${blocks.join("")}`;
+    return this._collapsible(
+      "nearby",
+      '<ha-icon icon="mdi:crosshairs-gps"></ha-icon> ',
+      title,
+      hints.join(""),
+      blocks.join("")
+    );
   }
 
   _chargersSection() {
     if (!this._config.chargers.length) return "";
     const t = STRINGS[this._lang];
-    const limit = Math.min(Math.max(Number(this._config.charger_count) || 3, 1), 5);
+    const limit = Math.min(Math.max(Number(this._config.charger_count) || 3, 1), 10);
+    const minPower = Number(this._config.charger_min_power) || 0;
     let head = null;
+    let hint = "";
     const blocks = this._config.chargers.map((id) => {
       const state = this._hass.states[id];
       if (!state) return `<div class="row muted">${esc(t.missing)}: ${esc(id)}</div>`;
       const a = state.attributes;
       if (a.tracker && !head) head = a;
-      const list = (Array.isArray(a.chargers) ? a.chargers : []).slice(0, limit);
+      const list = (Array.isArray(a.chargers) ? a.chargers : [])
+        .filter((c) => (c.max_power_kw || 0) >= minPower)
+        .slice(0, limit);
+      if (list.length && !hint) {
+        const first = list[0];
+        hint = [
+          first.distance_km != null ? `${this._number(first.distance_km, 1)} ${t.km}` : null,
+          first.max_power_kw ? `${this._number(first.max_power_kw, first.max_power_kw % 1 ? 1 : 0)} kW` : null,
+        ]
+          .filter(Boolean)
+          .join(" \u00b7 ");
+      }
       if (!list.length) {
         const waiting = a.tracker_located === false;
         return `<div class="meta nempty">${esc(waiting ? t.nearbyWaiting : t.chargersEmpty)}</div>`;
@@ -807,7 +878,13 @@ class TankeBilligerCard extends HTMLElement {
     const title = head
       ? `${t.chargersOf} ${head.tracker_name || head.tracker} · ${this._number(head.radius_km, 1)} ${t.km}`
       : t.chargersOf;
-    return `<div class="section-title"><ha-icon icon="mdi:ev-station"></ha-icon> ${esc(title)}</div>${blocks.join("")}`;
+    return this._collapsible(
+      "chargers",
+      '<ha-icon icon="mdi:ev-station"></ha-icon> ',
+      title,
+      esc(hint),
+      blocks.join("")
+    );
   }
 
   _attribution() {
@@ -950,6 +1027,20 @@ const CARD_CSS = `
   .sprice-value { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1em; }
   .sprice-value sup { font-size: 0.75em; }
   .section-title ha-icon { --mdc-icon-size: 16px; vertical-align: -3px; color: #42a5f5; }
+  summary.section-title {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none;
+  }
+  summary.section-title::-webkit-details-marker { display: none; }
+  summary.section-title::marker { content: ""; }
+  .stitle { flex: 1; min-width: 0; }
+  .shint {
+    display: none; text-transform: none; letter-spacing: 0; font-weight: 600;
+    color: var(--tb-text); font-size: 1.05em; white-space: nowrap;
+  }
+  details.sect:not([open]) .shint { display: inline-flex; gap: 10px; }
+  .hint-item sup { font-size: 0.75em; }
+  .section-title .chev { color: var(--tb-muted); --mdc-icon-size: 20px; transition: transform 0.2s; }
+  details.sect[open] > summary .chev { transform: rotate(180deg); }
   .nblock { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--tb-line); }
   .nblock:last-of-type { border-bottom: none; }
   .nblock > .tag { margin-top: 8px; }
@@ -1000,6 +1091,20 @@ const CARD_CSS = `
   .dfoot a { color: var(--primary-color); }
 `;
 
+// Sorts the TankeBilliger sensors by what they show, so the editor offers only fitting ones.
+function sensorGroups(hass) {
+  const groups = { entities: [], stations: [], nearby: [], chargers: [] };
+  for (const s of Object.values((hass && hass.states) || {})) {
+    if (!s.entity_id.startsWith("sensor.")) continue;
+    const a = s.attributes || {};
+    if (a.charger_list) groups.chargers.push(s.entity_id);
+    else if (a.nearby) groups.nearby.push(s.entity_id);
+    else if (a.fuel && "average" in a) groups.entities.push(s.entity_id);
+    else if (a.fuel && a.station_id) groups.stations.push(s.entity_id);
+  }
+  return groups;
+}
+
 class TankeBilligerCardEditor extends HTMLElement {
   constructor() {
     super();
@@ -1010,7 +1115,10 @@ class TankeBilligerCardEditor extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (this._form) this._form.hass = hass;
+    if (!this._form) return;
+    this._form.hass = hass;
+    const signature = JSON.stringify(sensorGroups(hass));
+    if (signature !== this._signature) this._updateSchema();
   }
 
   setConfig(config) {
@@ -1024,6 +1132,7 @@ class TankeBilligerCardEditor extends HTMLElement {
     const form = document.createElement("ha-form");
     form.hass = this._hass;
     form.computeLabel = (schema) => this._label(schema.name);
+    form.computeHelper = (schema) => this._helper(schema.name);
     form.addEventListener("value-changed", (ev) => {
       ev.stopPropagation();
       this._config = { ...this._config, ...ev.detail.value };
@@ -1038,6 +1147,25 @@ class TankeBilligerCardEditor extends HTMLElement {
     this._form = form;
     this._updateSchema();
     this.appendChild(form);
+  }
+
+  _helper(name) {
+    const lang =
+      ((this._hass && (this._hass.locale?.language || this._hass.language)) || "en")
+        .toLowerCase()
+        .startsWith("de")
+        ? "de"
+        : "en";
+    const t = STRINGS[lang];
+    return (
+      {
+        entities: t.helpEntities,
+        stations: t.helpStations,
+        nearby: t.helpNearby,
+        chargers: t.helpChargers,
+        charger_count: t.helpChargerCount,
+      }[name] || ""
+    );
   }
 
   _label(name) {
@@ -1057,6 +1185,10 @@ class TankeBilligerCardEditor extends HTMLElement {
         nearby_count: t.editorNearbyCount,
         chargers: t.editorChargers,
         charger_count: t.editorChargerCount,
+        charger_min_power: t.editorChargerMinPower,
+        stations_collapsed: t.editorStationsCollapsed,
+        nearby_collapsed: t.editorNearbyCollapsed,
+        chargers_collapsed: t.editorChargersCollapsed,
         style: t.editorStyle,
         show_average: t.editorShowAverage,
         show_address: t.editorShowAddress,
@@ -1078,15 +1210,25 @@ class TankeBilligerCardEditor extends HTMLElement {
         ? "de"
         : "en";
     const t = STRINGS[lang];
-    const picker = { entity: { multiple: true, domain: "sensor", integration: "tankebilliger" } };
+    const found = sensorGroups(this._hass);
+    this._signature = JSON.stringify(found);
+    const picker = (ids) => ({
+      entity: {
+        multiple: true,
+        domain: "sensor",
+        integration: "tankebilliger",
+        ...(ids.length ? { include_entities: ids } : {}),
+      },
+    });
     this._form.schema = [
       { name: "title", selector: { text: {} } },
-      { name: "entities", selector: picker },
-      { name: "stations", selector: picker },
-      { name: "nearby", selector: picker },
+      { name: "entities", selector: picker(found.entities) },
+      { name: "stations", selector: picker(found.stations) },
+      { name: "nearby", selector: picker(found.nearby) },
       { name: "nearby_count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
-      { name: "chargers", selector: picker },
-      { name: "charger_count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
+      { name: "chargers", selector: picker(found.chargers) },
+      { name: "charger_count", selector: { number: { min: 1, max: 10, step: 1, mode: "box" } } },
+      { name: "charger_min_power", selector: { number: { min: 0, max: 350, step: 1, mode: "box", unit_of_measurement: "kW" } } },
       {
         name: "style",
         selector: {
@@ -1109,6 +1251,9 @@ class TankeBilligerCardEditor extends HTMLElement {
           { name: "show_navigation", selector: { boolean: {} } },
           { name: "show_hours", selector: { boolean: {} } },
           { name: "show_trend", selector: { boolean: {} } },
+          { name: "stations_collapsed", selector: { boolean: {} } },
+          { name: "nearby_collapsed", selector: { boolean: {} } },
+          { name: "chargers_collapsed", selector: { boolean: {} } },
         ],
       },
       {

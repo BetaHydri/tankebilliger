@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- Charging stations also come from OpenStreetMap and the Bundesnetzagentur
+  register (via InfraNode), both without a key. This adds the DC fast
+  chargers that Open Charge Map often lacks. Open Charge Map stays optional.
+- Card: the sections stations, nearby and charging can start collapsed
+  (`stations_collapsed`, `nearby_collapsed`, `chargers_collapsed`).
+- Card: `charger_min_power` hides slow chargers, `charger_count` goes up to
+  10. The charging sensor now carries the 12 nearest sites.
+- Card editor: help texts, and each list offers only the fitting sensors. A
+  new card preselects the cheapest, nearby and charging sensors.
+
+### Changed
+
+- A charging source that is not reachable no longer affects the integration.
+  It is logged once as a warning, its last data is kept, and the other
+  sources keep working.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

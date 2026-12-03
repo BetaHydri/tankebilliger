@@ -369,6 +369,102 @@ def test_open_charge_map_client_rejects_bad_key():
             asyncio.run(client.async_validate())
 
 
+class _Source:
+    def __init__(self, result=None, error=None):
+        self.result, self.error = result, error
+
+    async def async_fetch(self, lat, lon, radius_km):
+        if self.error:
+            raise self.error
+        return self.result
+
+
+def _charger(cid, lat, power=None, source="osm"):
+    return api.Charger(
+        id=cid, name=cid, operator=None, street=None, postcode=None, city=None,
+        lat=lat, lon=11.6, max_power_kw=power, source=source,
+    )
+
+
+def test_charger_client_survives_failing_sources(caplog):
+    import asyncio
+
+    client = api.ChargerClient(_Session(200, {}))
+    good = _Source({"ok": _charger("ok", 48.19)})
+    client._sources = [
+        ("A", _Source(error=RuntimeError("boom"))),
+        ("B", good),
+        ("C", _Source(error=TimeoutError())),
+    ]
+    with caplog.at_level("WARNING"):
+        found = asyncio.run(client.async_fetch(48.19, 11.6, 5.0))
+        asyncio.run(client.async_fetch(48.19, 11.6, 5.0))
+    assert list(found) == ["ok"]
+    assert sum("not available" in r.getMessage() for r in caplog.records) == 2
+
+    # A source that was good once keeps its last data while it is down.
+    good.error = RuntimeError("down")
+    assert list(asyncio.run(client.async_fetch(48.19, 11.6, 5.0))) == ["ok"]
+
+
+def test_charger_client_never_raises_when_all_sources_fail():
+    import asyncio
+
+    client = api.ChargerClient(_Session(200, {}))
+    client._sources = [("A", _Source(error=api.TankConnectionError("x")))]
+    assert asyncio.run(client.async_fetch(48.19, 11.6, 5.0)) == {}
+
+
+def test_parse_bnetza_stations_groups_and_filters():
+    ccs = {"type": "DC Fahrzeugkupplung Typ Combo 2 (CCS)", "power_kw": 150}
+    typ2 = {"type": "AC Typ 2 Steckdose", "power_kw": 22}
+    base = {"operator": "X", "lat": 48.19, "lon": 11.64, "status": "In Betrieb", "points": 2}
+    sites = api.parse_bnetza_stations(
+        [
+            {**base, "station_id": "1", "power_kw": 150, "connectors": [ccs, ccs]},
+            {**base, "station_id": "2", "power_kw": 22, "connectors": [typ2]},
+            {**base, "station_id": "3", "status": "Außer Betrieb"},
+            {"operator": "Y", "status": "In Betrieb"},
+        ]
+    )
+    assert len(sites) == 1
+    site = sites[0]
+    assert site.max_power_kw == 150 and site.points == 4 and site.source == "bnetza"
+    dc = [c for c in site.connectors if c["current"] == "DC"]
+    assert dc == [{"type": "CCS (Type 2)", "power_kw": 150, "current": "DC", "quantity": 2}]
+
+
+def test_bnetza_client_picks_nearest_city():
+    import asyncio
+
+    class Routed:
+        def __init__(self):
+            self.calls = []
+
+        def get(self, url, params=None, headers=None, timeout=None):
+            self.calls.append(url)
+            if url.endswith("/cities"):
+                body = {"data": [
+                    {"slug": "berlin", "geo": {"lat": 52.52, "lon": 13.4}},
+                    {"slug": "muenchen", "geo": {"lat": 48.137, "lon": 11.575}},
+                ]}
+            else:
+                body = {"data": {"payload": {"stations": [
+                    {"operator": "X", "lat": 48.191, "lon": 11.639, "status": "In Betrieb",
+                     "power_kw": 150, "points": 2, "station_id": "1"},
+                    {"operator": "Far", "lat": 48.9, "lon": 11.6, "status": "In Betrieb",
+                     "power_kw": 22, "station_id": "2"},
+                ]}}}
+            return _Resp(200, body)
+
+    session = Routed()
+    client = api.BnetzaChargerClient(session)
+    found = asyncio.run(client.async_fetch(48.19, 11.64, 5.0))
+    assert list(found) == ["bnetza-1"]
+    assert session.calls[1].endswith("/cities/muenchen/charging")
+    assert asyncio.run(client.async_fetch(0.0, 0.0, 5.0)) == {}
+
+
 def test_charger_marker_svg():
     marker = _load_marker()
     svg = marker.render_charger_marker(150)

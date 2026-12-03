@@ -54,8 +54,12 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `stations` | list | | Price sensors of tracked stations (see below) |
 | `nearby` | list | | "Cheapest ... nearby" sensors, one per fuel type (see below) |
 | `nearby_count` | number | `3` | Stations per fuel type in the nearby section (1 to 5) |
-| `chargers` | list | | "Charging stations nearby" sensor (optional feature, needs an Open Charge Map key) |
-| `charger_count` | number | `3` | Charging sites shown in the charging section (1 to 5) |
+| `chargers` | list | | "Charging stations nearby" sensor (optional feature, works without a key) |
+| `charger_count` | number | `3` | Charging sites shown in the charging section (1 to 10) |
+| `charger_min_power` | number | `0` | Hide sites below this power in kW, for example `50` for fast chargers only |
+| `stations_collapsed` | boolean | `false` | Start with the stations section collapsed |
+| `nearby_collapsed` | boolean | `false` | Start with the nearby section collapsed |
+| `chargers_collapsed` | boolean | `false` | Start with the charging section collapsed |
 | `title` | string | "Fuel prices" | Card title |
 | `style` | string | `pylon` | `pylon` (dark price pylon) or `plain` (follows your theme) |
 | `show_average` | boolean | `true` | Show average and the difference in cent |
@@ -69,6 +73,11 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
 At least one of `entities`, `stations` or `nearby` is required.
+
+The visual editor only offers the sensors that fit each list and explains
+them. The stub config of a new card already selects the cheapest sensors, the
+nearby sensors and the charging sensor. A collapsed section shows a one-line
+summary and opens with a click.
 
 ### entities
 
@@ -127,9 +136,8 @@ Further details are in the
 ### chargers
 
 Optional: public charging stations for electric cars around the same tracker,
-from Open Charge Map. They are off by default and need a free API key, which is
-only asked for when you switch them on. How to get the key and how to switch
-them on is described in the
+from OpenStreetMap and the Bundesnetzagentur (no key) and optionally Open
+Charge Map. They are off by default. How to switch them on is described in the
 [README](../README.md#charging-stations-optional). Then add the sensor
 **Charging stations nearby** to `chargers`:
 
@@ -142,6 +150,7 @@ nearby:
 chargers:
   - sensor.home_charging_stations_nearby
 charger_count: 3
+charger_min_power: 50
 ```
 
 ![Card with fuel prices and charging stations](../images/card-chargers-en.png)

@@ -22,10 +22,10 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
 > **Ebenfalls neu: Ladestationen für Elektroautos (optional).** Die
 > Umkreissuche kann auch öffentliche Ladestationen rund um den Tracker
-> anzeigen, mit Leistung in kW und Steckertypen. Dafür brauchst du einen
-> kostenlosen Open-Charge-Map-API-Key, aber nur, wenn du die Funktion
-> einschaltest. Siehe [Ladestationen](#ladestationen-optional), dort steht auch,
-> wie du den Key bekommst.
+> anzeigen, mit Leistung in kW und Steckertypen, auch DC-Schnelllader. Das
+> funktioniert **ohne Key**, mit Daten von OpenStreetMap und der
+> Bundesnetzagentur. Ein kostenloser Open-Charge-Map-Key ist optional und
+> liefert weitere Standorte. Siehe [Ladestationen](#ladestationen-optional).
 
 ![TankeBilliger-Karte](images/card-pylon-de.png)
 
@@ -54,9 +54,9 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
   einen Umkreis, und die günstigsten Tankstellen rund um die aktuelle Position
   werden dynamisch gesucht. Sie erscheinen in einem eigenen Bereich der Karte,
   als Kartenmarker und als Sensoren.
-- **Optional: Ladestationen für Elektroautos** rund um den Tracker von Open
-  Charge Map, mit Leistung und Steckertypen (ohne Preise). Ein kostenloser
-  API-Key wird nur benötigt, wenn du das einschaltest.
+- **Optional: Ladestationen für Elektroautos** rund um den Tracker von
+  OpenStreetMap und der Bundesnetzagentur (ohne Key), dazu Open Charge Map mit
+  optionalem kostenlosem Key. Mit Leistung und Steckertypen, ohne Preise.
 - Zwei Datenquellen zur Auswahl: **TankPuls** (Standort und Radius) oder
   **InfraNode** (Stadt). Beide benötigen weder Registrierung noch API-Key.
 - Beliebige Kombination aus **Super E5**, **Super E10** und **Diesel**.
@@ -190,8 +190,8 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
 | Tracker für die Umkreissuche | Optional. Ein Device-Tracker oder eine Person. Schaltet die [Umkreissuche](#umkreissuche-rund-um-einen-tracker) ein. |
 | Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
-| Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker und einen API-Key. |
-| Open-Charge-Map-API-Key | Nur nötig, wenn Ladestationen eingeschaltet sind. Siehe [so bekommst du den Key](#so-bekommst-du-den-kostenlosen-api-key). |
+| Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker, keinen Key. |
+| Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -290,8 +290,17 @@ ist die Umkreissuche wieder aus.
 ## Ladestationen (optional)
 
 Die Umkreissuche kann auch öffentliche Ladestationen für Elektroautos rund um
-den Tracker anzeigen. Die Daten kommen von
-[Open Charge Map](https://openchargemap.org), einer Community-Datenbank. Du
+den Tracker anzeigen. Die Daten kommen aus drei Quellen, die zusammengeführt
+werden. Eine Quelle, die nicht erreichbar ist, wird nur im Log gemeldet und
+übersprungen, die anderen arbeiten weiter:
+
+| Quelle | Key | Lizenz | Stärke |
+| --- | --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org) | nein | ODbL | Community-Daten, gut in Städten |
+| [Bundesnetzagentur](https://www.bundesnetzagentur.de) (über InfraNode) | nein | CC BY 4.0 | Amtliches Register, vollständig bei DC-Schnellladern |
+| [Open Charge Map](https://openchargemap.org) | optional, kostenlos | gemischt, z. B. CC BY-SA 4.0 | Community-Datenbank, liefert weitere Standorte |
+
+Du
 siehst Standort, Betreiber, Steckertypen, Leistung in kW und die Anzahl der
 Ladepunkte. **Es gibt keine Preise und keine Live-Verfügbarkeit:** Die Preise
 hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie,
@@ -299,14 +308,14 @@ einheitliche Quelle.
 
 ![Karte mit Spritpreisen und Ladestationen](images/card-chargers-de.png)
 
-### Einen Key brauchst du nur, wenn du es einschaltest
+### Der Key ist optional
 
-Ladestationen sind **standardmäßig aus**. Solange sie aus sind, braucht die
-Integration weder ein Open-Charge-Map-Konto noch einen Key. Erst wenn du in den
-Optionen **Ladestationen anzeigen** einschaltest, fragt sie nach einem
-kostenlosen API-Key.
+Ladestationen sind **standardmäßig aus**. Wenn du in den Optionen
+**Ladestationen anzeigen** einschaltest, funktionieren sie sofort, ohne Konto
+und ohne Key. Der kostenlose Open-Charge-Map-Key liefert nur weitere Standorte.
+Lass das Feld leer, wenn du ihn nicht möchtest.
 
-### So bekommst du den kostenlosen API-Key
+### So bekommst du den optionalen API-Key
 
 1. Öffne
    [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications)
@@ -325,9 +334,9 @@ kostenlosen API-Key.
    **Konfigurieren** öffnen.
 2. Einen **Tracker für die Umkreissuche** wählen (Ladestationen brauchen ihn)
    und den **Umkreis der Suche** festlegen.
-3. **Ladestationen anzeigen** einschalten und den Key in **Open-Charge-Map-API-Key**
-   einfügen.
-4. Speichern. Die Integration prüft den Key bei Open Charge Map. Wird er
+3. **Ladestationen anzeigen** einschalten. Optional einen Key in
+   **Open-Charge-Map-API-Key** einfügen.
+4. Speichern. Ein eingegebener Key wird bei Open Charge Map geprüft. Wird er
    abgelehnt, bleibst du im Formular und siehst eine Fehlermeldung.
 
 Der Eintrag lädt sich neu und legt den Sensor **Ladestationen in der Nähe** an,
@@ -343,12 +352,13 @@ nearby:
 chargers:
   - sensor.zuhause_ladestationen_in_der_nahe
 charger_count: 3
+charger_min_power: 50
 ```
 
 ### Was du bekommst
 
 - Den Sensor **Ladestationen in der Nähe**. Sein Wert ist die Anzahl der
-  Ladestandorte im Umkreis. Die Attribute `chargers` (die fünf nächsten
+  Ladestandorte im Umkreis. Die Attribute `chargers` (die zwölf nächsten
   Standorte mit Name, Betreiber, Adresse, Entfernung, `max_power_kw`,
   Anschlüssen und Anzahl der Ladepunkte), `tracker`, `radius_km` und
   `nearest_distance_km` kannst du in Automatisierungen nutzen.
@@ -358,7 +368,8 @@ charger_count: 3
 - In der Karte den Bereich **Ladestationen in der Nähe von *Name des
   Trackers*** mit Entfernung, Leistung (AC oder DC), Steckertypen, Anzahl der
   Ladepunkte und einem Navigations-Symbol. `charger_count` legt fest, wie viele
-  Standorte erscheinen (1 bis 5, Standard 3).
+  Standorte erscheinen (1 bis 10, Standard 3). `charger_min_power` blendet
+  langsamere Standorte aus, zum Beispiel zeigt `50` nur Schnelllader.
 
 ### Gut zu wissen
 
@@ -369,14 +380,16 @@ charger_count: 3
 - Es werden nur Standorte gelistet, die nicht als außer Betrieb gemeldet sind.
   Ob ein Ladepunkt gerade frei ist, gehört nicht zu den Daten.
 - **Datenschutz:** Wie bei den Tankstellen wird die Position des Trackers, auf
-  etwa 100 Meter gerundet, an Open Charge Map gesendet, zusammen mit deinem
-  API-Key. Solange die Option aus ist, wird nichts gesendet.
-- Der Key wird in der Home-Assistant-Konfiguration der Integration gespeichert.
-  Gib Sicherungen deiner Konfiguration nicht an andere weiter.
-- Die Daten von Open Charge Map haben gemischte Lizenzen, je nach Datenanbieter,
-  zum Beispiel CC BY-SA 4.0. Die Quelle steht in den Attributen und auf der
-  Karte. Open Charge Map ist ein kostenloser Dienst mit einer Fair-Use-Regel,
-  wähle also keine sehr kurzen Aktualisierungsintervalle.
+  etwa 100 Meter gerundet, an die Ladequellen gesendet (Overpass für
+  OpenStreetMap, und Open Charge Map zusammen mit deinem Key, falls du einen
+  eingetragen hast). Die Daten der Bundesnetzagentur werden pro Stadt ohne
+  deine Position geladen. Solange die Option aus ist, wird nichts gesendet.
+- Ein eingegebener Key wird in der Home-Assistant-Konfiguration der Integration
+  gespeichert. Gib Sicherungen deiner Konfiguration nicht an andere weiter.
+- Jede Quelle hat ihre eigene Lizenz, siehe Tabelle oben. Die Quellen stehen in
+  den Attributen und auf der Karte. Open Charge Map ist ein kostenloser Dienst
+  mit einer Fair-Use-Regel, wähle also keine sehr kurzen
+  Aktualisierungsintervalle.
 
 ## Entitäten
 
@@ -565,9 +578,16 @@ Die Preise hängen vom Anbieter und vom Tarif ab, und es gibt dafür keine freie
 einheitliche Quelle.
 
 **Brauche ich für die Ladestationen ein Konto?**
-Nur wenn du sie einschaltest. Dann brauchst du einen kostenlosen
-Open-Charge-Map-API-Key, siehe
-[so bekommst du den Key](#so-bekommst-du-den-kostenlosen-api-key).
+Nein. OpenStreetMap und die Bundesnetzagentur brauchen weder Konto noch Key.
+Ein kostenloser Open-Charge-Map-API-Key ist optional und liefert weitere
+Standorte, siehe
+[so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key).
+
+**Warum sehe ich eine Ladestation nicht?**
+Prüfe, ob **Ladestationen anzeigen** an ist, ein Tracker gewählt ist und der
+Sensor in der Liste `chargers` der Karte steht. Senke `charger_min_power` oder
+erhöhe `charger_count` und den Umkreis. Nicht erreichbare Quellen stehen als
+Warnung im Log, siehe [Fehlerbehebung](#fehlerbehebung).
 
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
@@ -627,9 +647,11 @@ logger:
   dauerhafte Speicherung der Preise". Eine regelmäßige Aktualisierung in
   Home Assistant lässt sich damit streng genommen nicht vereinbaren. Nutze
   InfraNode daher mit einem langen Intervall oder bevorzuge TankPuls.
-- **Open Charge Map (optional, Ladestationen):** Wird nur genutzt, wenn du
-  Ladestationen einschaltest. Die Daten haben je nach Datenanbieter gemischte
-  Lizenzen, zum Beispiel CC BY-SA 4.0. Für den API-Key gelten die
+- **Ladestationen (optional):** Nur genutzt, wenn du sie einschaltest.
+  OpenStreetMap-Daten stehen unter der ODbL, das Register der
+  Bundesnetzagentur unter CC BY 4.0 (geliefert von InfraNode). Open Charge Map
+  ist optional und hat je nach Datenanbieter gemischte Lizenzen, zum Beispiel
+  CC BY-SA 4.0. Für dessen API-Key gelten die
   [Nutzungsbedingungen von Open Charge Map](https://openchargemap.org/site/about/terms)
   und die Fair-Use-Regel.
 - **Dieses Projekt:** MIT-Lizenz, siehe [LICENSE](LICENSE).

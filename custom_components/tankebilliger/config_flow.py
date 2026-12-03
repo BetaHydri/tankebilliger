@@ -276,12 +276,10 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
             elif user_input.get(CONF_SHOW_CHARGERS):
-                # The key is only needed (and only checked) when charging stations are on.
+                # OpenStreetMap needs no key; a given Open Charge Map key is checked.
                 if not user_input.get(CONF_NEARBY_TRACKER):
                     errors["base"] = "tracker_required"
-                elif not key:
-                    errors[CONF_OCM_KEY] = "ocm_key_required"
-                else:
+                elif key:
                     try:
                         await OpenChargeMapClient(
                             async_get_clientsession(self.hass), key

@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import (
     Charger,
-    OpenChargeMapClient,
+    ChargerClient,
     Station,
     TankData,
     TankeBilligerError,
@@ -92,11 +92,11 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.nearby_origin: tuple[float, float] | None = None
         self._nearby: dict[str, Station] = {}
         self._chargers: dict[str, Charger] = {}
-        # Charging sites are optional and only need the key when switched on.
+        # Charging sites are optional; OpenStreetMap needs no key, Open Charge Map adds data with one.
         key = str(entry.options.get(CONF_OCM_KEY) or "").strip()
-        self._charger_client: OpenChargeMapClient | None = (
-            OpenChargeMapClient(async_get_clientsession(hass), key)
-            if self.nearby_tracker and key and entry.options.get(CONF_SHOW_CHARGERS)
+        self._charger_client: ChargerClient | None = (
+            ChargerClient(async_get_clientsession(hass), key or None)
+            if self.nearby_tracker and entry.options.get(CONF_SHOW_CHARGERS)
             else None
         )
         self._nearby_fetched = 0.0
@@ -105,6 +105,10 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
     @property
     def chargers_enabled(self) -> bool:
         return self._charger_client is not None
+
+    @property
+    def charger_attribution(self) -> str | None:
+        return self._charger_client.attribution if self._charger_client else None
 
     @property
     def map_fuels(self) -> list[str]:

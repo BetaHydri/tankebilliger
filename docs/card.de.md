@@ -55,8 +55,12 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `stations` | Liste | | Preissensoren beobachteter Tankstellen (siehe unten) |
 | `nearby` | Liste | | Sensoren "Günstigster ... in der Nähe", einer je Kraftstoff (siehe unten) |
 | `nearby_count` | Zahl | `3` | Tankstellen je Kraftstoff im Bereich Umkreis (1 bis 5) |
-| `chargers` | Liste | | Sensor "Ladestationen in der Nähe" (optionale Funktion, braucht einen Open-Charge-Map-Key) |
-| `charger_count` | Zahl | `3` | Angezeigte Ladestandorte im Bereich Laden (1 bis 5) |
+| `chargers` | Liste | | Sensor "Ladestationen in der Nähe" (optionale Funktion, funktioniert ohne Key) |
+| `charger_count` | Zahl | `3` | Angezeigte Ladestandorte im Bereich Laden (1 bis 10) |
+| `charger_min_power` | Zahl | `0` | Standorte unter dieser Leistung in kW ausblenden, z. B. `50` nur für Schnelllader |
+| `stations_collapsed` | Wahrheitswert | `false` | Bereich Tankstellen zu Beginn eingeklappt |
+| `nearby_collapsed` | Wahrheitswert | `false` | Bereich Umkreis zu Beginn eingeklappt |
+| `chargers_collapsed` | Wahrheitswert | `false` | Bereich Laden zu Beginn eingeklappt |
 | `title` | Text | "Spritpreise" | Titel der Karte |
 | `style` | Text | `pylon` | `pylon` (dunkle Preistafel) oder `plain` (folgt dem Theme) |
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
@@ -70,6 +74,12 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
 Mindestens `entities`, `stations` oder `nearby` ist erforderlich.
+
+Der visuelle Editor bietet nur die Sensoren an, die zur jeweiligen Liste
+passen, und erklärt sie. Eine neue Karte wählt bereits die günstigsten
+Sensoren, die Umkreis-Sensoren und den Ladestationen-Sensor vor. Ein
+eingeklappter Bereich zeigt eine Zusammenfassung in einer Zeile und öffnet
+sich per Klick.
 
 ### entities
 
@@ -131,9 +141,8 @@ Weitere Einzelheiten stehen in der
 ### chargers
 
 Optional: öffentliche Ladestationen für Elektroautos rund um denselben Tracker,
-von Open Charge Map. Sie sind standardmäßig aus und brauchen einen kostenlosen
-API-Key, der erst abgefragt wird, wenn du sie einschaltest. Wie du den Key
-bekommst und die Funktion einschaltest, steht in der
+von OpenStreetMap und der Bundesnetzagentur (ohne Key) und optional Open Charge
+Map. Sie sind standardmäßig aus. Wie du die Funktion einschaltest, steht in der
 [README](../README.de.md#ladestationen-optional). Füge dann den Sensor
 **Ladestationen in der Nähe** unter `chargers` ein:
 
@@ -146,6 +155,7 @@ nearby:
 chargers:
   - sensor.zuhause_ladestationen_in_der_nahe
 charger_count: 3
+charger_min_power: 50
 ```
 
 ![Karte mit Spritpreisen und Ladestationen](../images/card-chargers-de.png)

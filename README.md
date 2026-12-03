@@ -18,9 +18,10 @@ works with the built-in map card.
 
 > **Also new: charging stations for electric cars (optional).** The nearby
 > search can show public charging stations around the tracker as well, with
-> power in kW and connector types. This needs a free Open Charge Map API key,
-> but only if you switch it on. See [Charging stations](#charging-stations-optional)
-> for how to get the key.
+> power in kW and connector types, including DC fast chargers. This works
+> **without any key**, from OpenStreetMap and the Bundesnetzagentur register.
+> A free Open Charge Map key is optional and adds more sites. See
+> [Charging stations](#charging-stations-optional).
 
 ![TankeBilliger card](images/card-pylon-en.png)
 
@@ -50,8 +51,8 @@ works with the built-in map card.
   dynamically. They show up in their own section of the card, as map markers
   and as sensors.
 - **Optional: charging stations for electric cars** around the tracker from
-  Open Charge Map, with power and connector types (no prices). A free API key
-  is only needed if you switch this on.
+  OpenStreetMap and the Bundesnetzagentur (no key), plus Open Charge Map with
+  an optional free key. With power and connector types, no prices.
 - Two data sources to choose from: **TankPuls** (location and radius) or
   **InfraNode** (city). Neither needs a registration or an API key.
 - Any combination of **Super E5**, **Super E10** and **Diesel**, for example
@@ -182,8 +183,8 @@ the entry. You can change:
 | Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
 | Tracker for the nearby search | Optional. A device tracker or person. Switches the [nearby search](#nearby-search-around-a-tracker) on. |
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
-| Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker and an API key. |
-| Open Charge Map API key | Only needed when charging stations are switched on. See [how to get the key](#how-to-get-the-free-api-key). |
+| Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker, no key. |
+| Open Charge Map API key | Optional, adds more sites. See [how to get the key](#how-to-get-the-optional-api-key). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -276,21 +277,31 @@ address, distance from the tracker, opening hours and a navigation icon.
 ## Charging stations (optional)
 
 The nearby search can also show public charging stations for electric cars
-around the tracker. The data comes from
-[Open Charge Map](https://openchargemap.org), a community database. You see the
+around the tracker. The data comes from three sources that are merged. A
+source that is not reachable is only logged and skipped, the others keep
+working:
+
+| Source | Key | License | Strength |
+| --- | --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org) | no | ODbL | Community data, good in cities |
+| [Bundesnetzagentur](https://www.bundesnetzagentur.de) (via InfraNode) | no | CC BY 4.0 | Official register, complete for DC fast chargers |
+| [Open Charge Map](https://openchargemap.org) | optional, free | mixed, e.g. CC BY-SA 4.0 | Community database, adds more sites |
+
+You see the
 location, operator, connector types, power in kW and the number of charging
 points. **There are no prices and no live availability:** prices depend on the
 provider and the tariff, and there is no free, uniform source for them.
 
 ![Card with fuel prices and charging stations](images/card-chargers-en.png)
 
-### You only need a key if you switch it on
+### The key is optional
 
-Charging stations are **off by default**. As long as they are off, the
-integration needs no Open Charge Map account and no key. Only when you switch
-on **Show charging stations** in the options does it ask for a free API key.
+Charging stations are **off by default**. When you switch on **Show charging
+stations** they work right away, without any account or key. The free Open
+Charge Map key only adds more sites. Leave the field empty if you do not want
+it.
 
-### How to get the free API key
+### How to get the optional API key
 
 1. Open
    [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications)
@@ -307,9 +318,9 @@ on **Show charging stations** in the options does it ask for a free API key.
 1. Open **Settings**, **Devices & services**, **TankeBilliger**, **Configure**.
 2. Select a **Tracker for the nearby search** (charging stations need it) and
    set the **Nearby search radius**.
-3. Switch on **Show charging stations** and paste the key into **Open Charge
-   Map API key**.
-4. Save. The integration checks the key with Open Charge Map. If the key is
+3. Switch on **Show charging stations**. Optionally paste a key into **Open
+   Charge Map API key**.
+4. Save. A key you entered is checked with Open Charge Map. If it is
    rejected you stay in the form and see an error.
 
 The entry reloads and creates the sensor **Charging stations nearby**, for
@@ -325,12 +336,13 @@ nearby:
 chargers:
   - sensor.home_charging_stations_nearby
 charger_count: 3
+charger_min_power: 50
 ```
 
 ### What you get
 
 - The sensor **Charging stations nearby**. Its value is the number of charging
-  sites within the radius. The attributes `chargers` (the five closest sites
+  sites within the radius. The attributes `chargers` (the twelve closest sites
   with name, operator, address, distance, `max_power_kw`, connectors and number
   of points), `tracker`, `radius_km` and `nearest_distance_km` can be used in
   automations.
@@ -339,8 +351,9 @@ charger_count: 3
   map card. The map dialog of the card shows them too.
 - In the card, the section **Charging stations near *name of the tracker***
   with distance, power (AC or DC), connector types, number of points and a
-  navigation icon. `charger_count` sets how many sites are shown (1 to 5,
-  default 3).
+  navigation icon. `charger_count` sets how many sites are shown (1 to 10,
+  default 3). `charger_min_power` hides slower sites, for example `50` shows
+  fast chargers only.
 
 ### Good to know
 
@@ -350,14 +363,15 @@ charger_count: 3
 - Only sites that are not reported as out of service are listed. Whether a
   charging point is free right now is not part of the data.
 - **Privacy:** like for the fuel stations, the position of the tracker, rounded
-  to about 100 metres, is sent to Open Charge Map, together with your API key.
+  to about 100 metres, is sent to the charging sources (Overpass for
+  OpenStreetMap, and Open Charge Map together with your key if you set one).
+  The Bundesnetzagentur data is downloaded per city without your position.
   Nothing is sent as long as the option is off.
-- The key is stored in the Home Assistant configuration of the integration. Do
-  not share backups of your configuration with others.
-- The data of Open Charge Map has mixed licenses, depending on the data
-  provider, for example CC BY-SA 4.0. The source is named in the attributes and
-  on the card. Open Charge Map is a free service with a fair use policy, so do
-  not set very short update intervals.
+- A key you entered is stored in the Home Assistant configuration of the
+  integration. Do not share backups of your configuration with others.
+- Each source has its own license, see the table above. The sources are named
+  in the attributes and on the card. Open Charge Map is a free service with a
+  fair use policy, so do not set very short update intervals.
 
 ## Entities
 
@@ -539,8 +553,15 @@ Charging stations yes, prices no. See
 tariff, and there is no free, uniform source.
 
 **Do I need an account for the charging stations?**
-Only if you switch them on. Then you need a free Open Charge Map API key, see
-[how to get the key](#how-to-get-the-free-api-key).
+No. OpenStreetMap and the Bundesnetzagentur need neither an account nor a key.
+A free Open Charge Map API key is optional and adds more sites, see
+[how to get the key](#how-to-get-the-optional-api-key).
+
+**Why do I not see a charging station?**
+Check that **Show charging stations** is on, a tracker is selected and the
+sensor is in the `chargers` list of the card. Lower `charger_min_power` or
+increase `charger_count` and the radius. Unreachable sources are named in the
+log as a warning, see [Troubleshooting](#troubleshooting).
 
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a
@@ -599,11 +620,13 @@ logger:
   no automated permanent retrieval in the background and no permanent storage
   of the prices". Regular updates in Home Assistant strictly speaking do not
   fit this. Use InfraNode with a long interval or prefer TankPuls.
-- **Open Charge Map (optional, charging stations):** Only used when you switch
-  on charging stations. The data has mixed licenses depending on the data
-  provider, for example CC BY-SA 4.0, and the
+- **Charging stations (optional):** Only used when you switch them on.
+  OpenStreetMap data is licensed under the ODbL, the register of the
+  Bundesnetzagentur under CC BY 4.0 (delivered by InfraNode). Open Charge Map
+  is optional and has mixed licenses depending on the data provider, for
+  example CC BY-SA 4.0. For its API key the
   [terms of Open Charge Map](https://openchargemap.org/site/about/terms) and
-  its fair use policy apply to the API key.
+  its fair use policy apply.
 - **This project:** MIT license, see [LICENSE](LICENSE).
 
 The integration is an unofficial project and is not affiliated with the named
