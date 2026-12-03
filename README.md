@@ -276,6 +276,12 @@ markers, centred on the station. Buttons at the top switch the fuel type.
 A plain map card shows the markers of all fuel types at once, so several
 badges can sit on top of each other at the same station.
 
+Markers that are close together are grouped by the map (clustering). A group
+shows the initials of the stations instead of prices, for example "ESD ESS
+ESS +5". Click the cluster button at the top right of the map (the dotted
+icon below the zoom buttons) to switch clustering off, then every marker
+shows its price. In a map card you can set `cluster: false` instead.
+
 ![Map dialog with price markers](images/map-markers-en.png)
 
 The map is the built-in map card of Home Assistant, so tiles and style follow

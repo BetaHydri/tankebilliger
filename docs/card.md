@@ -187,7 +187,10 @@ Tips:
   lines. Use the markers (`geo_location_sources`) for the cheapest stations.
   The position of the cheapest station is in the attributes
   `station_latitude` and `station_longitude`.
-- Add `cluster: false` to the map card to keep all markers separate.
+- Add `cluster: false` to the map card to keep all markers separate. With
+  clustering on, close markers are grouped and show station initials (for
+  example "ESD ESS ESS +5") instead of prices. In the full-screen map panel,
+  the cluster button at the top right (below the zoom buttons) switches it.
 
 ## How it works
 

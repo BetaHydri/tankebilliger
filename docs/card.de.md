@@ -190,7 +190,11 @@ Tipps:
   Tankstellen mit Linien verbinden. Nutze für die günstigsten Tankstellen die
   Marker (`geo_location_sources`). Die Position steht in den Attributen
   `station_latitude` und `station_longitude`.
-- Mit `cluster: false` in der Karten-Karte bleiben alle Marker einzeln.
+- Mit `cluster: false` in der Karten-Karte bleiben alle Marker einzeln. Mit
+  Clustering werden nahe Marker gruppiert und zeigen statt der Preise
+  Kürzel der Tankstellen (zum Beispiel "ESD ESS ESS +5"). In der
+  Vollbild-Karte schaltet die Cluster-Schaltfläche oben rechts (unter den
+  Zoom-Knöpfen) das um.
 
 ## Funktionsweise
 

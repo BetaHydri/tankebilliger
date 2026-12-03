@@ -286,6 +286,13 @@ oben wechseln die Kraftstoffart. Eine normale Karten-Karte zeigt die Marker
 aller Kraftstoffarten gleichzeitig, an einer Tankstelle können deshalb
 mehrere Buttons übereinander liegen.
 
+Marker, die nah beieinander liegen, fasst die Karte zu Gruppen zusammen
+(Clustering). Eine Gruppe zeigt statt der Preise die Kürzel der Tankstellen,
+zum Beispiel "ESD ESS ESS +5". Mit der Cluster-Schaltfläche oben rechts in
+der Karte (das gepunktete Symbol unter den Zoom-Knöpfen) schaltest du das
+Clustering aus, dann zeigt jeder Marker seinen Preis. In einer Karten-Karte
+kannst du stattdessen `cluster: false` setzen.
+
 ![Kartendialog mit Preismarkern](images/map-markers-de.png)
 
 Die Karte ist die eingebaute Karten-Karte von Home Assistant, Kacheln und
