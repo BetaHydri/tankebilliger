@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.geo_location import GeoLocationEntity
+from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -44,10 +44,11 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(_sync))
 
 
-class StationGeoLocation(TankeBilligerEntity, GeoLocationEntity):
+class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
     """A station as marker on the map; the picture is a price badge."""
 
     _attr_icon = "mdi:gas-station"
+    _attr_source = DOMAIN
     _attr_unit_of_measurement = UnitOfLength.KILOMETERS
     _attr_should_poll = False
 
@@ -65,10 +66,6 @@ class StationGeoLocation(TankeBilligerEntity, GeoLocationEntity):
     def available(self) -> bool:
         station = self.station
         return super().available and station is not None and station.lat is not None
-
-    @property
-    def source(self) -> str:
-        return DOMAIN
 
     @property
     def latitude(self) -> float | None:

@@ -31,6 +31,7 @@ const STRINGS = {
     source: "Source",
     unavailable: "Unavailable",
     openMap: "Show on map",
+    emptyHint: "Select at least one sensor in the card editor.",
     showAll: "Show all",
     close: "Close",
     externalMap: "Open in Google Maps",
@@ -63,6 +64,7 @@ const STRINGS = {
     source: "Quelle",
     unavailable: "Nicht verfügbar",
     openMap: "Auf Karte zeigen",
+    emptyHint: "Wähle im Karteneditor mindestens einen Sensor aus.",
     showAll: "Alle anzeigen",
     close: "Schließen",
     externalMap: "In Google Maps öffnen",
@@ -158,9 +160,6 @@ class TankeBilligerCard extends HTMLElement {
     const stations = config.stations || [];
     if (!Array.isArray(entities) || !Array.isArray(stations)) {
       throw new Error("'entities' and 'stations' must be lists");
-    }
-    if (!entities.length && !stations.length) {
-      throw new Error("Add at least one entry to 'entities' or 'stations'");
     }
     this._config = {
       style: "pylon",
@@ -456,6 +455,10 @@ class TankeBilligerCard extends HTMLElement {
     const rows = this._config.entities.map((id) => this._fuelRow(id)).join("");
     const stations = this._stationsSection();
     const pylon = this._config.style !== "plain";
+    const empty =
+      !this._config.entities.length && !this._config.stations.length
+        ? `<div class="row muted">${esc(t.emptyHint)}</div>`
+        : "";
 
     this._content.innerHTML = `
       <ha-card class="${pylon ? "pylon" : "plain"}">
@@ -464,6 +467,7 @@ class TankeBilligerCard extends HTMLElement {
           <span class="title">${esc(title)}</span>
         </div>
         ${rows ? `<div class="rows">${rows}</div>` : ""}
+        ${empty}
         ${stations}
         <div class="foot">${esc(this._attribution())}</div>
       </ha-card>`;
