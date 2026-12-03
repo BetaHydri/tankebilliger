@@ -403,6 +403,7 @@ Project status and decisions are kept in
 ## See Also
 
 - [Card documentation](docs/card.md)
+- [Changelog](CHANGELOG.md)
 - [TankPuls API](https://api.tankpuls.de/docs)
 - [InfraNode fuel price API](https://infranode.dev/daten/spritpreise-api/)
 - [Tankerkönig](https://www.tankerkoenig.de)

@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.1.2] - 2026-12-03
+
+### Added
+
+- Add map markers per station and fuel type (E5, E10, Diesel). Each marker
+  entity has the attribute `fuel`.
+- Add fuel buttons to the map dialog of the dashboard card to switch the fuel
+  type.
+- Add a map section with screenshot to the documentation (Cologne sample).
+
+### Changed
+
+- Replace the marker entities of 0.1.1, which showed only the first fuel type.
+  The new entities are created after a restart.
+
+## [0.1.1] - 2026-12-03
+
+### Fixed
+
+- Fix the import of the map marker platform (`GeolocationEvent`).
+- Allow an empty card configuration in the visual editor.
+
+## [0.1.0] - 2026-12-03
+
+### Added
+
+- Add the integration with the data sources TankPuls and InfraNode.
+- Add sensors for the cheapest price and the average price per fuel type.
+- Add favourite stations as devices with prices and opening status.
+- Add the Lovelace card `custom:tankebilliger-card` in a dark price pylon style
+  and a plain style.
+- Add price badge map markers (`geo_location`) and a map dialog in the card.
+- Add German and English user interface and documentation.
+
+[0.1.2]: https://github.com/BetaHydri/tankebilliger/releases/tag/v0.1.2
+[0.1.1]: https://github.com/BetaHydri/tankebilliger/commit/dcecb6b
+[0.1.0]: https://github.com/BetaHydri/tankebilliger/commit/6744280

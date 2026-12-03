@@ -415,6 +415,7 @@ Den Projektstand und die Entscheidungen findest du in
 ## See Also
 
 - [Kartendokumentation](docs/card.de.md)
+- [Changelog](CHANGELOG.md)
 - [TankPuls API](https://api.tankpuls.de/docs)
 - [InfraNode Spritpreise-API](https://infranode.dev/daten/spritpreise-api/)
 - [Tankerkönig](https://www.tankerkoenig.de)
