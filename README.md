@@ -370,7 +370,9 @@ charger_min_power: 50
   charging point is free right now is not part of the data.
 - The power is the highest power listed for a single connector, as the source
   gives it. The total of a charging device with several points is not used,
-  so four points of 11 kW show 11 kW, not 44 kW.
+  so four points of 11 kW show 11 kW, not 44 kW. A site with AC and DC
+  connectors shows both, for example 150 kW DC and 22 kW AC. AC or DC is only
+  shown when the source says so.
 - **Privacy:** like for the fuel stations, the position of the tracker, rounded
   to about 100 metres, is sent to the charging sources (Overpass for
   OpenStreetMap, and Open Charge Map together with your key if you set one).

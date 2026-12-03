@@ -368,11 +368,15 @@ class TankeBilligerCard extends HTMLElement {
     return lat == null || lon == null ? null : { lat, lon };
   }
 
-  /** Current type (AC or DC) as listed for the connector with the given power; empty if unknown. */
-  _currentOf(connectors, kw) {
-    const top = (connectors || []).filter((x) => x.power_kw === kw);
-    if (!top.length) return "";
-    return top.some((x) => /^DC/i.test(x.current || "")) ? "DC" : "AC";
+  /** Highest listed power per current type, fastest first, e.g. [{current: "DC", kw: 150}, {current: "AC", kw: 22}]. */
+  _powerByCurrent(connectors) {
+    const best = {};
+    for (const x of connectors || []) {
+      if (!x.power_kw) continue;
+      const cur = /^DC/i.test(x.current || "") ? "DC" : /^AC/i.test(x.current || "") ? "AC" : "";
+      best[cur] = Math.max(best[cur] || 0, x.power_kw);
+    }
+    return ["DC", "AC", ""].filter((k) => best[k]).map((k) => ({ current: k, kw: best[k] }));
   }
 
   /** Price trend from the recorder history: the last change of the price within `trend_hours`. */
@@ -875,15 +879,13 @@ class TankeBilligerCard extends HTMLElement {
     if (a.charger) {
       icon = "mdi:ev-station";
       title = a.name || a.operator || a.friendly_name || "";
-      const power = a.max_power_kw
-        ? `${this._number(a.max_power_kw, a.max_power_kw % 1 ? 1 : 0)} kW ${this._currentOf(
-            a.connectors,
-            a.max_power_kw
-          )}`.trim()
-        : "";
+      const power = this._powerByCurrent(a.connectors)
+        .map((p) => `${this._number(p.kw, p.kw % 1 ? 1 : 0)} kW ${p.current}`.trim())
+        .join(" \u00b7 ");
       const connectors = (a.connectors || [])
         .map((x) => {
-          const kw = x.power_kw ? ` \u00b7 ${this._number(x.power_kw, x.power_kw % 1 ? 1 : 0)} kW` : "";
+          const cur = /^DC/i.test(x.current || "") ? " DC" : /^AC/i.test(x.current || "") ? " AC" : "";
+          const kw = x.power_kw ? ` \u00b7 ${this._number(x.power_kw, x.power_kw % 1 ? 1 : 0)} kW${cur}` : "";
           return `<div>${x.quantity > 1 ? `${x.quantity}\u00d7 ` : ""}${esc(x.type || "?")}${kw}</div>`;
         })
         .join("");
@@ -1153,7 +1155,6 @@ class TankeBilligerCard extends HTMLElement {
             .filter(Boolean)
             .join(" · ");
           const types = [...new Set((c.connectors || []).map((x) => x.type).filter(Boolean))].slice(0, 3);
-          const current = this._currentOf(c.connectors, c.max_power_kw);
           const extra = [
             types.join(", "),
             c.points ? `${c.points} ${t.points}` : null,
@@ -1161,11 +1162,19 @@ class TankeBilligerCard extends HTMLElement {
           ]
             .filter(Boolean)
             .join(" · ");
-          const power = c.max_power_kw
-            ? `${this._number(c.max_power_kw, c.max_power_kw % 1 ? 1 : 0)} kW${
-                current ? `<small>${current}</small>` : ""
-              }`
-            : "";
+          const byCurrent = this._powerByCurrent(c.connectors);
+          const power = byCurrent.length
+            ? byCurrent
+                .map(
+                  (p) =>
+                    `<div class="npw">${this._number(p.kw, p.kw % 1 ? 1 : 0)} kW${
+                      p.current ? `<small>${p.current}</small>` : ""
+                    }</div>`
+                )
+                .join("")
+            : c.max_power_kw
+              ? `<div class="npw">${this._number(c.max_power_kw, c.max_power_kw % 1 ? 1 : 0)} kW</div>`
+              : "";
           return `<div class="nrow" data-entity="${esc(id)}">
             <div class="ninfo">
               <div class="nameline">
@@ -1367,7 +1376,7 @@ const CARD_CSS = `
   .nempty { padding: 8px 0; }
   .clist { padding: 2px 0; }
   .ncharge { font-weight: 700; font-size: 1.15em; color: #42a5f5; white-space: nowrap; text-align: right; }
-  .ncharge small { display: block; font-size: 0.6em; color: var(--tb-muted); font-weight: 600; }
+  .ncharge small { display: inline; margin-left: 3px; font-size: 0.6em; color: var(--tb-muted); font-weight: 600; }
   .clist + .clist { border-top: 1px solid var(--tb-line); }
   .foot { margin-top: 12px; font-size: 0.7em; color: var(--tb-muted); }
   .backdrop {

@@ -448,6 +448,21 @@ def test_bnetza_device_power_is_not_point_power():
     assert sites[0].max_power_kw == 11.0 and sites[0].points == 4
 
 
+def test_bnetza_current_comes_from_the_listed_type():
+    ac = {"type": "AC Typ 2 Steckdose", "power_kw": 22}
+    dc = {"type": "DC CHAdeMO", "power_kw": 50}
+    unknown = {"type": "Typ 2", "power_kw": 11}
+    site = api.parse_bnetza_stations(
+        [
+            {
+                "operator": "X", "lat": 48.18, "lon": 11.63, "status": "In Betrieb",
+                "station_id": "1", "points": 3, "connectors": [ac, dc, unknown],
+            }
+        ]
+    )[0]
+    assert sorted(c["current"] for c in site.connectors) == ["", "AC", "DC"]
+
+
 def test_bnetza_client_picks_nearest_city():
     import asyncio
 

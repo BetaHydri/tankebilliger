@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-03
+
+### Changed
+
+- Card: a charging site with AC and DC connectors now shows both powers, for
+  example "150 kW DC" and "22 kW AC", in the list and in the details panel.
+  The details panel also names AC or DC for every connector line.
+- AC or DC is only shown when the source says so. The Bundesnetzagentur type
+  must start with AC or DC, otherwise it stays empty instead of being
+  guessed as AC. The same goes for unknown OpenStreetMap socket types.
+
 ## [0.5.9] - 2026-12-03
 
 ### Fixed

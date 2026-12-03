@@ -641,7 +641,7 @@ def parse_osm_element(element: dict[str, Any]) -> Charger | None:
     for kind, entry in sockets.items():
         if entry["quantity"] < 1:
             continue
-        title, current = _OSM_SOCKETS.get(kind, (kind.replace("_", " ").title(), "AC"))
+        title, current = _OSM_SOCKETS.get(kind, (kind.replace("_", " ").title(), ""))
         connectors.append(
             {
                 "type": title,
@@ -719,7 +719,8 @@ class OverpassChargerClient:
 def _bnetza_connector(raw: dict[str, Any]) -> tuple[str, str]:
     """Short title and current type for a Bundesnetzagentur connector description."""
     text = str(raw.get("type") or "")
-    current = "DC" if text.upper().startswith("DC") else "AC"
+    upper = text.upper()
+    current = "DC" if upper.startswith("DC") else "AC" if upper.startswith("AC") else ""
     for needle, title in (
         ("CCS", "CCS (Type 2)"),
         ("CHAdeMO", "CHAdeMO"),

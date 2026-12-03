@@ -386,7 +386,9 @@ charger_min_power: 50
 - Die Leistung ist die höchste Leistung, die für einen einzelnen Anschluss
   angegeben ist, so wie die Quelle sie liefert. Die Gesamtleistung einer
   Ladeeinrichtung mit mehreren Ladepunkten wird nicht verwendet, vier Punkte
-  mit je 11 kW zeigen also 11 kW, nicht 44 kW.
+  mit je 11 kW zeigen also 11 kW, nicht 44 kW. Ein Standort mit AC- und
+  DC-Anschlüssen zeigt beides, zum Beispiel 150 kW DC und 22 kW AC. AC oder
+  DC steht nur da, wenn die Quelle es angibt.
 - Es werden nur Standorte gelistet, die nicht als außer Betrieb gemeldet sind.
   Ob ein Ladepunkt gerade frei ist, gehört nicht zu den Daten.
 - **Datenschutz:** Wie bei den Tankstellen wird die Position des Trackers, auf
