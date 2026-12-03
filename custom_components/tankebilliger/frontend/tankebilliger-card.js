@@ -635,7 +635,9 @@ class TankeBilligerCard extends HTMLElement {
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
-    await this._mountMap(this._mapEntities(entityId, showAll, chosen), external);
+    const mapEntities = this._mapEntities(entityId, showAll, chosen);
+    const focusId = showAll ? null : (mapEntities.find((e) => e.focus) || {}).entity;
+    await this._mountMap(mapEntities, external, focusId);
   }
 
   /** Map of one charging site: all charging markers, the clicked one in focus. */
@@ -677,10 +679,10 @@ class TankeBilligerCard extends HTMLElement {
         entities.push({ entity: tracker, focus: false });
       }
     }
-    await this._mountMap(entities, external);
+    await this._mountMap(entities, external, focusId);
   }
 
-  async _mountMap(entities, external) {
+  async _mountMap(entities, external, focusId = null) {
     try {
       const helpers = await window.loadCardHelpers();
       const card = helpers.createCardElement({
@@ -695,7 +697,7 @@ class TankeBilligerCard extends HTMLElement {
       this._mapCard = card;
       const host = this._dialog.querySelector("#dmap");
       if (host) host.appendChild(card);
-      this._scaleMarkers(card);
+      this._scaleMarkers(card, focusId);
     } catch (err) {
       this._closeMap();
       window.open(external, "_blank", "noopener,noreferrer");
@@ -703,7 +705,8 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   // The HA map card draws fixed size markers; grow them with the zoom level of its Leaflet map.
-  async _scaleMarkers(card) {
+  // The marker of the clicked station or charging site (focusId) gets a halo and is drawn on top.
+  async _scaleMarkers(card, focusId = null) {
     for (let i = 0; i < 40; i++) {
       await new Promise((resolve) => setTimeout(resolve, 250));
       if (this._mapCard !== card) return;
@@ -713,7 +716,10 @@ class TankeBilligerCard extends HTMLElement {
       const style = document.createElement("style");
       style.textContent =
         "ha-entity-marker:not([floating]){display:block}" +
-        "ha-entity-marker{transform:scale(var(--tb-marker-scale,1));transform-origin:center}";
+        "ha-entity-marker{transform:scale(var(--tb-marker-scale,1));transform-origin:center}" +
+        "ha-entity-marker[data-tb-focus]{transform:scale(calc(var(--tb-marker-scale,1) * 1.4));" +
+        "filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px #ffc107)}" +
+        ".leaflet-marker-icon:has(> ha-entity-marker[data-tb-focus]){z-index:100000 !important}";
       haMap.shadowRoot.appendChild(style);
       const apply = () => {
         const scale = Math.min(2.5, Math.max(0.9, 1 + (leaflet.getZoom() - 14) * 0.25));
@@ -721,12 +727,31 @@ class TankeBilligerCard extends HTMLElement {
       };
       leaflet.on("zoomend", apply);
       apply();
+      if (focusId) {
+        // The map card redraws its markers on updates, so mark the focused one again each time.
+        const mark = () => {
+          for (const el of haMap.shadowRoot.querySelectorAll("ha-entity-marker")) {
+            const id = el.entityId || el.getAttribute("entity-id");
+            if (id === focusId) {
+              if (!el.hasAttribute("data-tb-focus")) el.setAttribute("data-tb-focus", "");
+            } else if (el.hasAttribute("data-tb-focus")) {
+              el.removeAttribute("data-tb-focus");
+            }
+          }
+        };
+        if (this._markObserver) this._markObserver.disconnect();
+        this._markObserver = new MutationObserver(mark);
+        this._markObserver.observe(haMap.shadowRoot, { childList: true, subtree: true });
+        mark();
+      }
       return;
     }
   }
 
   _closeMap() {
     document.removeEventListener("keydown", this._onKey);
+    if (this._markObserver) this._markObserver.disconnect();
+    this._markObserver = null;
     this._mapCard = null;
     if (this._dialog) this._dialog.innerHTML = "";
   }

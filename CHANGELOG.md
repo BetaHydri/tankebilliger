@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.5] - 2026-12-03
+
+### Changed
+
+- Card: when a station or charging site name opens the map dialog, its
+  marker is now highlighted (larger, with a halo and drawn on top), so it is
+  clear which one it is when several are close together.
+
 ## [0.5.4] - 2026-12-03
 
 ### Added
