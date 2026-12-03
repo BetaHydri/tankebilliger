@@ -490,12 +490,15 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             },
         )
 
-    @staticmethod
-    def _station_options(entry: TankeBilligerConfigEntry) -> list[SelectOptionDict]:
+    def _station_options(self, entry: TankeBilligerConfigEntry) -> list[SelectOptionDict]:
         tracked = entry.options.get(CONF_STATIONS, [])
-        known = {}
         if entry.state is ConfigEntryState.LOADED:
             known = entry.runtime_data.data.stations
+        else:
+            # While the entry reloads, the stations of the last update are still known.
+            known = self.hass.data.get(DOMAIN, {}).get("stations", {}).get(
+                entry.entry_id, {}
+            )
 
         ordered = sorted(
             (s for s in known.values() if s.in_area),

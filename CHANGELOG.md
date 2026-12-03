@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-03
+
+### Fixed
+
+- The integration loaded slowly with a tracker, because the setup waited for
+  the nearby and charging station lookups. With slow OpenStreetMap servers
+  that took minutes, and all sensors were unavailable meanwhile. The setup now
+  only loads the stations of the search area; the nearby search and the
+  charging stations follow in the background right after.
+- The option **Tracked stations** showed only IDs and an empty list while the
+  integration was reloading, for example right after saving the options. The
+  station names of the last update are now remembered across a reload.
+
 ## [0.9.0] - 2026-12-03
 
 ### Added

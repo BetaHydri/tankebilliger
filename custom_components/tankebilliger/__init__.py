@@ -83,6 +83,12 @@ async def async_setup_entry(
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    if coordinator.nearby_tracker:
+        entry.async_create_background_task(
+            hass,
+            coordinator.async_load_nearby_in_background(),
+            f"{DOMAIN} first nearby lookup",
+        )
     return True
 
 

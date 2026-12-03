@@ -368,6 +368,10 @@ address, distance from the tracker, opening hours and a navigation icon.
 - **Dynamic:** when the tracker has moved at least 1 km, the stations around
   the new position are searched, at most once every 2 minutes, so a moving car
   does not flood the service. In addition the normal update interval applies.
+- **At start:** the integration loads the stations of the search area first.
+  The nearby search and the charging stations follow in the background a few
+  seconds later, so the nearby sensors are briefly empty after a start or
+  reload.
 - **TankPuls** searches directly around the tracker, even far away from your
   main search area. **InfraNode** has no radius search of its own, so inside
   Germany the nearby search of an InfraNode entry uses TankPuls.

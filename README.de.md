@@ -387,6 +387,10 @@ ist die Umkreissuche wieder aus.
   Tankstellen rund um die neue Position gesucht, höchstens alle 2 Minuten.
   Ein fahrendes Auto überflutet den Dienst also nicht. Zusätzlich gilt das
   normale Aktualisierungsintervall.
+- **Beim Start:** Die Integration lädt zuerst die Tankstellen des
+  Suchgebiets. Umkreissuche und Ladestationen folgen wenige Sekunden später im
+  Hintergrund, die Umkreis-Sensoren sind nach einem Start oder Neuladen also
+  kurz leer.
 - **TankPuls** sucht direkt um den Tracker, auch weit weg von deinem
   Hauptgebiet. **InfraNode** hat keine eigene Radiussuche, daher nutzt die
   Umkreissuche eines InfraNode-Eintrags in Deutschland TankPuls.

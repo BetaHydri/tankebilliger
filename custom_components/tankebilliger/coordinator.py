@@ -150,8 +150,14 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             raise UpdateFailed(str(err)) from err
         except (KeyError, TypeError, ValueError, AttributeError, IndexError) as err:
             raise UpdateFailed(f"Unreadable data from the source: {err!r}") from err
+        # Remembered across reloads so the options still list station names meanwhile.
+        self.hass.data.setdefault(DOMAIN, {}).setdefault("stations", {})[
+            self.config_entry.entry_id
+        ] = data.stations
         if self.nearby_tracker:
-            await self._async_load_nearby(data)
+            # Setup must not wait for the slow nearby and charging lookups.
+            if self.data is not None:
+                await self._async_load_nearby(data)
             data.nearby = self._nearby
             data.chargers = self._chargers
         return data
@@ -252,3 +258,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.async_set_updated_data(
             replace(self.data, nearby=self._nearby, chargers=self._chargers)
         )
+
+    async def async_load_nearby_in_background(self) -> None:
+        """First nearby and charging lookup after the setup, without delaying it."""
+        await self._async_refresh_nearby()
