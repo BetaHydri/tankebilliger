@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.8] - 2026-12-03
+
+### Fixed
+
+- Card: the highlight in the map dialog works with the new map of Home
+  Assistant 2026.11, which no longer uses Leaflet. The selected station is
+  now marked as selected in the map itself, so it is not hidden in a marker
+  group, and it gets a clear orange ring.
+
 ## [0.5.7] - 2026-12-03
 
 ### Fixed

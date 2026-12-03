@@ -714,6 +714,52 @@ class TankeBilligerCard extends HTMLElement {
     }
   }
 
+  /** Newer Home Assistant (no Leaflet map): the focused marker is "selected", so it is never grouped, and gets a ring. */
+  _markNativeMap(haMap, focusId) {
+    this._focusId = focusId;
+    const style = document.createElement("style");
+    haMap.shadowRoot.appendChild(style);
+    const proto = Object.getPrototypeOf(haMap);
+    const desc = Object.getOwnPropertyDescriptor(proto, "entities");
+    let raw = desc && desc.get ? desc.get.call(haMap) : null;
+    let lastIn = null;
+    let lastOut = null;
+    let lastFocus = null;
+    const decorate = (list) => {
+      if (!Array.isArray(list)) return list;
+      const focus = this._focusId;
+      if (list === lastIn && focus === lastFocus) return lastOut;
+      lastIn = list;
+      lastFocus = focus;
+      lastOut = list.map((e) =>
+        typeof e === "string" ? { entity_id: e, selected: e === focus } : { ...e, selected: e.entity_id === focus }
+      );
+      return lastOut;
+    };
+    if (desc && desc.get && desc.set) {
+      Object.defineProperty(haMap, "entities", {
+        configurable: true,
+        get() {
+          return desc.get.call(this);
+        },
+        set(value) {
+          raw = value;
+          desc.set.call(this, decorate(value));
+        },
+      });
+    }
+    this._markFocus = () => {
+      const focus = this._focusId;
+      style.textContent =
+        focus && /^[\w.]+$/.test(focus)
+          ? `ha-entity-marker[entity-id="${focus}"]::part(marker){` +
+            "box-shadow:0 0 0 4px #fff,0 0 0 8px #ff6d00,0 0 20px 10px rgba(255,109,0,.85)}"
+          : "";
+      if (desc && desc.set && Array.isArray(raw)) desc.set.call(haMap, decorate(raw));
+    };
+    this._markFocus();
+  }
+
   // The HA map card draws fixed size markers; grow them with the zoom level of its Leaflet map.
   // The clicked station or charging site (focusId) gets an orange ring, drawn as its own Leaflet marker.
   async _scaleMarkers(card, focusId = null) {
@@ -721,6 +767,10 @@ class TankeBilligerCard extends HTMLElement {
       await new Promise((resolve) => setTimeout(resolve, 250));
       if (this._mapCard !== card) return;
       const haMap = card.shadowRoot && card.shadowRoot.querySelector("ha-map");
+      if (haMap && haMap.shadowRoot && typeof haMap.getView === "function") {
+        this._markNativeMap(haMap, focusId);
+        return;
+      }
       const leaflet = haMap && haMap.leafletMap;
       if (!leaflet || !haMap.shadowRoot) continue;
       const style = document.createElement("style");
