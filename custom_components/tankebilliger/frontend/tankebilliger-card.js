@@ -565,11 +565,15 @@ class TankeBilligerCard extends HTMLElement {
     }
 
     const label = this._config.map_label === "icon" ? "icon" : "state";
-    const entities = [...byStation.entries()].map(([key, { id, geo }]) => ({
-      entity: id,
-      ...(geo ? {} : { label_mode: label }),
-      focus: showAll || key === focusStation,
-    }));
+    let focusEntity = null;
+    const entities = [...byStation.entries()].map(([key, { id, geo }]) => {
+      if (key === focusStation) focusEntity = id;
+      return {
+        entity: id,
+        ...(geo ? {} : { label_mode: label }),
+        focus: showAll || key === focusStation,
+      };
+    });
     if (states["zone.home"]) entities.push({ entity: "zone.home", focus: false });
     for (const id of [...this._config.nearby, ...this._config.chargers]) {
       const tracker = states[id]?.attributes?.tracker;
@@ -582,7 +586,7 @@ class TankeBilligerCard extends HTMLElement {
         if (states[id].attributes.charger) entities.push({ entity: id, focus: false });
       }
     }
-    return entities;
+    return { entities, focusEntity };
   }
 
   async _openMap(entityId, showAll = false, fuel = null, stationId = null) {
@@ -642,9 +646,8 @@ class TankeBilligerCard extends HTMLElement {
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
-    const mapEntities = this._mapEntities(entityId, showAll, chosen, stationId);
-    const focusId = showAll ? null : (mapEntities.find((e) => e.focus) || {}).entity;
-    await this._mountMap(mapEntities, external, focusId);
+    const { entities: mapEntities, focusEntity } = this._mapEntities(entityId, showAll, chosen, stationId);
+    await this._mountMap(mapEntities, external, focusEntity);
   }
 
   /** Map of one charging site: all charging markers, the clicked one in focus. */
@@ -712,7 +715,7 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   // The HA map card draws fixed size markers; grow them with the zoom level of its Leaflet map.
-  // The marker of the clicked station or charging site (focusId) gets a halo and is drawn on top.
+  // The clicked station or charging site (focusId) gets an orange ring, drawn as its own Leaflet marker.
   async _scaleMarkers(card, focusId = null) {
     for (let i = 0; i < 40; i++) {
       await new Promise((resolve) => setTimeout(resolve, 250));
@@ -724,9 +727,9 @@ class TankeBilligerCard extends HTMLElement {
       style.textContent =
         "ha-entity-marker:not([floating]){display:block}" +
         "ha-entity-marker{transform:scale(var(--tb-marker-scale,1));transform-origin:center}" +
-        "ha-entity-marker[data-tb-focus]{transform:scale(calc(var(--tb-marker-scale,1) * 1.25));" +
-        "border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 7px #ff6d00,0 0 18px 9px rgba(255,109,0,.85)}" +
-        ".leaflet-marker-icon:has(> ha-entity-marker[data-tb-focus]){z-index:100000 !important}";
+        ".tb-ring{width:64px;height:64px;box-sizing:border-box;border-radius:50%;pointer-events:none;" +
+        "border:5px solid #ff6d00;box-shadow:0 0 0 3px #fff,0 0 20px 8px rgba(255,109,0,.85);" +
+        "transform:scale(var(--tb-marker-scale,1));transform-origin:center}";
       haMap.shadowRoot.appendChild(style);
       const apply = () => {
         const scale = Math.min(2.5, Math.max(0.9, 1 + (leaflet.getZoom() - 14) * 0.25));
@@ -734,31 +737,48 @@ class TankeBilligerCard extends HTMLElement {
       };
       leaflet.on("zoomend", apply);
       apply();
-      // The map card redraws its markers on updates, so the focused one is marked again each time.
+      // The ring is created once the map has markers and kept in place when it changes.
       this._focusId = focusId;
+      // Leaflet classes: from the map card, else taken from one of its existing markers.
+      const leafletLib = () => {
+        if (haMap.Leaflet && haMap.Leaflet.marker && haMap.Leaflet.divIcon) return haMap.Leaflet;
+        let Marker = null;
+        let DivIcon = null;
+        leaflet.eachLayer((layer) => {
+          if (!Marker && layer.getLatLng && layer.options && layer.options.icon) {
+            Marker = layer.constructor;
+            DivIcon = layer.options.icon.constructor;
+          }
+        });
+        return Marker ? { marker: (ll, o) => new Marker(ll, o), divIcon: (o) => new DivIcon(o) } : null;
+      };
       this._markFocus = () => {
         const focus = this._focusId;
-        const markers = [...haMap.shadowRoot.querySelectorAll("ha-entity-marker")];
-        let target = focus
-          ? markers.find((el) => (el.entityId || el.getAttribute("entity-id")) === focus)
-          : null;
         const attrs = focus && this._hass.states[focus] ? this._hass.states[focus].attributes : null;
         const pos = attrs ? this._pos(attrs) : null;
-        if (!target && pos) {
-          // Fall back to the position when the marker does not tell its entity.
-          leaflet.eachLayer((layer) => {
-            if (target || !layer.getLatLng || !layer.getElement) return;
-            const p = layer.getLatLng();
-            const icon = layer.getElement();
-            const el = icon && icon.querySelector("ha-entity-marker");
-            if (el && Math.abs(p.lat - pos.lat) < 1e-5 && Math.abs(p.lng - pos.lon) < 1e-5) target = el;
-          });
+        if (!pos) {
+          if (this._ring) leaflet.removeLayer(this._ring);
+          this._ring = null;
+          return;
         }
-        for (const el of markers) {
-          const on = el === target;
-          if (on && !el.hasAttribute("data-tb-focus")) el.setAttribute("data-tb-focus", "");
-          else if (!on && el.hasAttribute("data-tb-focus")) el.removeAttribute("data-tb-focus");
+        if (this._ring) {
+          const p = this._ring.getLatLng();
+          if (p.lat !== pos.lat || p.lng !== pos.lon) this._ring.setLatLng([pos.lat, pos.lon]);
+          return;
         }
+        const L = leafletLib();
+        if (!L) return;
+        this._ring = L.marker([pos.lat, pos.lon], {
+          icon: L.divIcon({
+            className: "",
+            html: '<div class="tb-ring"></div>',
+            iconSize: [64, 64],
+            iconAnchor: [32, 32],
+          }),
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: 10000,
+        }).addTo(leaflet);
       };
       if (this._markObserver) this._markObserver.disconnect();
       this._markObserver = new MutationObserver(this._markFocus);
@@ -774,6 +794,7 @@ class TankeBilligerCard extends HTMLElement {
     this._markObserver = null;
     this._markFocus = null;
     this._focusId = null;
+    this._ring = null;
     this._mapCard = null;
     if (this._dialog) this._dialog.innerHTML = "";
   }

@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.7] - 2026-12-03
+
+### Fixed
+
+- Card: the highlight in the map dialog was not visible. The ring is now
+  its own map layer at the position of the station, so it no longer depends
+  on the marker elements of the Home Assistant map. It is also shown with
+  **Show all**.
+
 ## [0.5.6] - 2026-12-03
 
 ### Added
