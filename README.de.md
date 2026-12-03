@@ -317,6 +317,8 @@ kostenlosen API-Key.
    Assistant*) und speichere.
 4. Der neue Key erscheint in der Liste in der Spalte **API Key**. Kopiere ihn.
 
+![Open Charge Map: My API Keys mit der Schaltfläche Register an Application](images/ocm-api-keys.png)
+
 ### Einschalten
 
 1. **Einstellungen**, **Geräte & Dienste**, **TankeBilliger**,

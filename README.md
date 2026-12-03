@@ -300,6 +300,8 @@ on **Show charging stations** in the options does it ask for a free API key.
    save.
 4. The new key appears in the list in the column **API Key**. Copy it.
 
+![Open Charge Map: My API Keys with the Register an Application button](images/ocm-api-keys.png)
+
 ### Switch it on
 
 1. Open **Settings**, **Devices & services**, **TankeBilliger**, **Configure**.
