@@ -383,6 +383,10 @@ charger_min_power: 50
   gesucht, es gelten also dieselben Regeln: eine neue Suche, nachdem sich der
   Tracker mindestens 1 km bewegt hat, höchstens alle 2 Minuten, dazu das
   normale Aktualisierungsintervall.
+- Die Leistung ist die höchste Leistung, die für einen einzelnen Anschluss
+  angegeben ist, so wie die Quelle sie liefert. Die Gesamtleistung einer
+  Ladeeinrichtung mit mehreren Ladepunkten wird nicht verwendet, vier Punkte
+  mit je 11 kW zeigen also 11 kW, nicht 44 kW.
 - Es werden nur Standorte gelistet, die nicht als außer Betrieb gemeldet sind.
   Ob ein Ladepunkt gerade frei ist, gehört nicht zu den Daten.
 - **Datenschutz:** Wie bei den Tankstellen wird die Position des Trackers, auf
@@ -449,7 +453,8 @@ Kraftstoffarten an.
 
 ## Dashboard-Karte
 
-Die Integration bringt eine eigene Lovelace-Karte mit, `custom:tankebilliger-card`.
+Die Integration bringt eine eigene Lovelace-Karte mit,
+`custom:tankebilliger-card`.
 Sie wird automatisch geladen, es ist nichts zu installieren. Sie zeigt
 
 - den günstigsten Preis je Kraftstoff wie auf einer Preistafel,
@@ -473,7 +478,8 @@ stations:
 | --- | --- | --- |
 | ![Preistafel](images/card-pylon-de.png) | ![Schlicht](images/card-plain-de.png) | ![Tankstellen](images/card-stations-de.png) |
 
-Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.md).
+Vollständige Dokumentation mit allen Optionen:
+[docs/card.de.md](docs/card.de.md).
 
 Öffnungszeiten und Trend: Eine Tankstelle zeigt "Schließt um 20:30", "Öffnet
 um 06:00" oder "24/7" (nur Datenquelle TankPuls), und ein kleiner roter Pfeil
@@ -483,7 +489,8 @@ braucht keine zusätzlichen Anfragen. Mit der Maus siehst du den alten Preis.
 Mit `show_hours: false` und `show_trend: false` schaltest du beides ab.
 
 Optionale Navigation: Mit `show_navigation: true` bekommt jede Tankstelle ein
-kleines Navigations-Symbol. Ein Tipp öffnet die Route zur Tankstelle in Google Maps,
+kleines Navigations-Symbol. Ein Tipp öffnet die Route zur Tankstelle in
+Google Maps,
 auf einem iPhone oder iPad in Apple Karten (`navigation_provider: auto`, auch
 `google` oder `apple`). Auf dem Handy startet das die Karten-App. Ziel ist die
 GPS-Position der Tankstelle. Erst beim Tippen auf das Symbol wird etwas an
@@ -514,8 +521,12 @@ oben wechseln die Kraftstoffart. Eine normale Karten-Karte zeigt die Marker
 aller Kraftstoffarten gleichzeitig, an einer Tankstelle können deshalb
 mehrere Buttons übereinander liegen.
 
-Im Kartendialog wachsen die Marker mit der Zoomstufe mit und bleiben so
-lesbar. Ein Klick auf einen Marker zeigt unter der Karte ein Detailfeld
+Im Kartendialog ist die geöffnete Tankstelle oder der Ladestandort mit einem
+orangen Ring markiert und wird nie in einer Gruppe versteckt, du findest sie
+also sofort. Ein Klick auf einen anderen Marker verschiebt den Ring. In
+älteren Home-Assistant-Versionen mit Leaflet-Karte wachsen die Marker
+zusätzlich mit der Zoomstufe. Ein Klick auf einen Marker zeigt unter der
+Karte ein Detailfeld
 statt des Verlaufsdialogs. Bei einer Tankstelle enthält es Preise, Adresse,
 Entfernung, Öffnungszeiten, die Zeit seit dem Preis und einen
 Navigationslink. Bei einem Ladestandort enthält es Betreiber, Adresse,

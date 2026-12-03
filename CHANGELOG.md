@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.9] - 2026-12-03
+
+### Fixed
+
+- Charging stations from the Bundesnetzagentur showed the total power of the
+  whole charging device as the power of a point (for example 44 kW AC for
+  four points of 11 kW). The power is now only the one listed for the
+  connectors, as in the register.
+- Card: AC or DC next to the power is taken from the connector that has this
+  power, not from any connector of the site.
+
 ## [0.5.8] - 2026-12-03
 
 ### Fixed
@@ -70,7 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.5.2] - 2026-12-03
 
 ### Fixed
-- Move the Open Charge Map URL into a description placeholder so that hassfest passes.
+- Move the Open Charge Map URL into a description placeholder so that
+  hassfest passes.
 
 ## [0.5.1] - 2026-12-03
 

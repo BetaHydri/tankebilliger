@@ -757,7 +757,8 @@ def parse_bnetza_stations(stations: list[Any]) -> list[Charger]:
                 source="bnetza",
             )
         site.points = (site.points or 0) + int(raw.get("points") or 1)
-        powers = [float(raw.get("power_kw") or 0)]
+        # The register's `power_kw` is the total of the whole charging device, not of one point.
+        powers: list[float] = []
         for conn in raw.get("connectors") or []:
             if not isinstance(conn, dict):
                 continue

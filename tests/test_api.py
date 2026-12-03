@@ -434,6 +434,20 @@ def test_parse_bnetza_stations_groups_and_filters():
     assert dc == [{"type": "CCS (Type 2)", "power_kw": 150, "current": "DC", "quantity": 2}]
 
 
+def test_bnetza_device_power_is_not_point_power():
+    # The register's device power (44 kW) is the total of four 11 kW points.
+    typ2 = {"type": "AC Typ 2 Steckdose", "power_kw": 11.0}
+    sites = api.parse_bnetza_stations(
+        [
+            {
+                "operator": "X", "lat": 48.18, "lon": 11.63, "status": "In Betrieb",
+                "station_id": "1", "power_kw": 44.0, "points": 4, "connectors": [typ2] * 4,
+            }
+        ]
+    )
+    assert sites[0].max_power_kw == 11.0 and sites[0].points == 4
+
+
 def test_bnetza_client_picks_nearest_city():
     import asyncio
 

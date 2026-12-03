@@ -368,6 +368,13 @@ class TankeBilligerCard extends HTMLElement {
     return lat == null || lon == null ? null : { lat, lon };
   }
 
+  /** Current type (AC or DC) as listed for the connector with the given power; empty if unknown. */
+  _currentOf(connectors, kw) {
+    const top = (connectors || []).filter((x) => x.power_kw === kw);
+    if (!top.length) return "";
+    return top.some((x) => /^DC/i.test(x.current || "")) ? "DC" : "AC";
+  }
+
   /** Price trend from the recorder history: the last change of the price within `trend_hours`. */
   _checkTrend() {
     if (!this._config || !this._config.show_trend || !this._hass) return;
@@ -868,9 +875,11 @@ class TankeBilligerCard extends HTMLElement {
     if (a.charger) {
       icon = "mdi:ev-station";
       title = a.name || a.operator || a.friendly_name || "";
-      const dc = (a.connectors || []).some((x) => /^DC/i.test(x.current || ""));
       const power = a.max_power_kw
-        ? `${this._number(a.max_power_kw, a.max_power_kw % 1 ? 1 : 0)} kW ${dc ? "DC" : "AC"}`
+        ? `${this._number(a.max_power_kw, a.max_power_kw % 1 ? 1 : 0)} kW ${this._currentOf(
+            a.connectors,
+            a.max_power_kw
+          )}`.trim()
         : "";
       const connectors = (a.connectors || [])
         .map((x) => {
@@ -1144,7 +1153,7 @@ class TankeBilligerCard extends HTMLElement {
             .filter(Boolean)
             .join(" · ");
           const types = [...new Set((c.connectors || []).map((x) => x.type).filter(Boolean))].slice(0, 3);
-          const dc = (c.connectors || []).some((x) => /^DC/i.test(x.current || ""));
+          const current = this._currentOf(c.connectors, c.max_power_kw);
           const extra = [
             types.join(", "),
             c.points ? `${c.points} ${t.points}` : null,
@@ -1153,7 +1162,9 @@ class TankeBilligerCard extends HTMLElement {
             .filter(Boolean)
             .join(" · ");
           const power = c.max_power_kw
-            ? `${this._number(c.max_power_kw, c.max_power_kw % 1 ? 1 : 0)} kW<small>${dc ? "DC" : "AC"}</small>`
+            ? `${this._number(c.max_power_kw, c.max_power_kw % 1 ? 1 : 0)} kW${
+                current ? `<small>${current}</small>` : ""
+              }`
             : "";
           return `<div class="nrow" data-entity="${esc(id)}">
             <div class="ninfo">

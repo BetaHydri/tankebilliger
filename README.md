@@ -368,6 +368,9 @@ charger_min_power: 50
   least 1 km, at most once every 2 minutes, plus the normal update interval.
 - Only sites that are not reported as out of service are listed. Whether a
   charging point is free right now is not part of the data.
+- The power is the highest power listed for a single connector, as the source
+  gives it. The total of a charging device with several points is not used,
+  so four points of 11 kW show 11 kW, not 44 kW.
 - **Privacy:** like for the fuel stations, the position of the tracker, rounded
   to about 100 metres, is sent to the charging sources (Overpass for
   OpenStreetMap, and Open Charge Map together with your key if you set one).
@@ -491,8 +494,11 @@ markers, centred on the station. Buttons at the top switch the fuel type.
 A plain map card shows the markers of all fuel types at once, so several
 badges can sit on top of each other at the same station.
 
-In the map dialog the markers grow with the zoom level, so they stay
-readable when you zoom in. A click on a marker shows a details panel below
+In the map dialog the station or charging site you opened is marked with an
+orange ring and is never hidden in a group, so you find it at once. A click on
+another marker moves the ring. In older Home Assistant versions with a
+Leaflet map, the markers also grow with the zoom level. A click on a marker
+shows a details panel below
 the map instead of the history dialog. For a station it lists prices,
 address, distance, opening hours, the time since the price and a navigation
 link. For a charging site it lists operator, address, distance, power (AC

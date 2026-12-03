@@ -350,7 +350,11 @@ sie installiert ist, sonst die Google-Maps-Webseite.
   eingebaute Karten-Karte von Home Assistant. Darunter steht ein Link zu
   Google Maps, der nur beim Anklicken geöffnet wird. Mit
   `show_map_link: false` deaktivierst du den Dialog.
-- Die Marker im Dialog wachsen mit der Zoomstufe. Ein Klick auf einen
+- Die geöffnete Tankstelle oder der Ladestandort ist mit einem orangen Ring
+  markiert und wird nie in einer Markergruppe versteckt. Ein Klick auf einen
+  anderen Marker verschiebt den Ring. In älteren Home-Assistant-Versionen
+  mit Leaflet-Karte wachsen die Marker zusätzlich mit der Zoomstufe. Ein
+  Klick auf einen
   Marker zeigt ein Detailfeld (Tankstelle: Preise, Adresse, Entfernung,
   Öffnungszeiten, Navigation; Ladestandort: Betreiber, Adresse,
   Entfernung, Leistung, Ladepunkte, Anschlüsse, Kosten, Zugang).

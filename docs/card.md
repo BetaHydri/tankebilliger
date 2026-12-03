@@ -339,7 +339,10 @@ otherwise the Google Maps website.
   card of Home Assistant. Below it is a link to Google Maps, which is only
   opened when you click it. Disable the dialog with
   `show_map_link: false`.
-- Markers in the dialog grow with the zoom level. A click on a marker
+- The station or charging site you opened is marked with an orange ring and
+  is never hidden in a marker group. A click on another marker moves the
+  ring. In older Home Assistant versions with a Leaflet map, markers also
+  grow with the zoom level. A click on a marker
   shows a details panel (station: prices, address, distance, hours,
   navigation; charging site: operator, address, distance, power, points,
   connectors, cost, access).
