@@ -138,6 +138,8 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
             "brand": station.brand,
             "address": station.address,
             "is_open": station.is_open,
+            "open_24h": station.open_24h,
+            "opening_hours": station.opening_hours,
             "fuel": self.fuel,
             "price": station.prices.get(self.fuel),
             "price_since": station.price_since.get(self.fuel),

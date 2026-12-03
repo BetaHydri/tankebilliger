@@ -47,6 +47,11 @@ const STRINGS = {
     chargersOf: "Charging stations near",
     chargersEmpty: "No charging station within the radius",
     points: "points",
+    connectorsLabel: "Connectors",
+    operatorLabel: "Operator",
+    costLabel: "Cost",
+    accessLabel: "Access",
+    priceSince: "Price since",
     editorChargers: "Charging stations sensor",
     editorChargerCount: "Charging stations shown",
     editorChargerMinPower: "Minimum power in kW (50 = fast chargers only)",
@@ -112,6 +117,11 @@ const STRINGS = {
     chargersOf: "Ladestationen in der Nähe von",
     chargersEmpty: "Keine Ladestation im Umkreis",
     points: "Ladepunkte",
+    connectorsLabel: "Anschlüsse",
+    operatorLabel: "Betreiber",
+    costLabel: "Kosten",
+    accessLabel: "Zugang",
+    priceSince: "Preis seit",
     editorChargers: "Sensor Ladestationen",
     editorChargerCount: "Angezeigte Ladestationen",
     editorChargerMinPower: "Mindestleistung in kW (50 = nur Schnelllader)",
@@ -195,6 +205,13 @@ class TankeBilligerCard extends HTMLElement {
     this._onKey = (ev) => {
       if (ev.key === "Escape") this._closeMap();
     };
+    // A click on a map marker shows our details instead of the history dialog of Home Assistant.
+    this._dialog.addEventListener("hass-more-info", (ev) => {
+      const id = ev.detail && ev.detail.entityId;
+      if (!this._mapCard || !id || !id.startsWith("geo_location.")) return;
+      ev.stopPropagation();
+      this._showDetail(id);
+    });
     this.shadowRoot.addEventListener("click", (ev) => {
       if (ev.target.closest("[data-nav]")) {
         ev.stopPropagation();
@@ -472,8 +489,8 @@ class TankeBilligerCard extends HTMLElement {
   }
 
   /** Opens turn-by-turn directions in Google or Apple Maps (the Maps app on phones); only on click. */
-  _navLink(attrs) {
-    if (!this._config.show_navigation) return "";
+  _navLink(attrs, force = false) {
+    if (!force && !this._config.show_navigation) return "";
     const pos = this._pos(attrs);
     const destination = pos ? `${pos.lat},${pos.lon}` : attrs.address;
     if (!destination) return "";
@@ -660,6 +677,87 @@ class TankeBilligerCard extends HTMLElement {
     document.removeEventListener("keydown", this._onKey);
     this._mapCard = null;
     if (this._dialog) this._dialog.innerHTML = "";
+  }
+
+  /** Details of a marker (station or charging site) as a panel over the map. */
+  _showDetail(entityId) {
+    const state = this._hass.states[entityId];
+    const dialog = this._dialog.querySelector(".dialog");
+    if (!state || !dialog) return;
+    const t = STRINGS[this._lang];
+    const a = state.attributes;
+    const line = (label, value) =>
+      value ? `<div class="drow"><span class="dlabel">${esc(label)}</span><span>${value}</span></div>` : "";
+    const distance = a.distance_km ?? (a.unit_of_measurement === "km" ? state.state : null);
+    const km = distance != null && distance !== "" ? `${this._number(distance, 1)} ${t.km}` : "";
+    let icon;
+    let title;
+    let body;
+    if (a.charger) {
+      icon = "mdi:ev-station";
+      title = a.name || a.operator || a.friendly_name || "";
+      const dc = (a.connectors || []).some((x) => /^DC/i.test(x.current || ""));
+      const power = a.max_power_kw
+        ? `${this._number(a.max_power_kw, a.max_power_kw % 1 ? 1 : 0)} kW ${dc ? "DC" : "AC"}`
+        : "";
+      const connectors = (a.connectors || [])
+        .map((x) => {
+          const kw = x.power_kw ? ` \u00b7 ${this._number(x.power_kw, x.power_kw % 1 ? 1 : 0)} kW` : "";
+          return `<div>${x.quantity > 1 ? `${x.quantity}\u00d7 ` : ""}${esc(x.type || "?")}${kw}</div>`;
+        })
+        .join("");
+      body = [
+        line(t.operatorLabel, a.operator ? esc(a.operator) : ""),
+        line("", a.address ? esc(a.address) : ""),
+        line("", km),
+        line("kW", power),
+        line(t.points, a.points ? String(a.points) : ""),
+        line(t.connectorsLabel, connectors),
+        line(t.costLabel, a.cost ? esc(a.cost) : ""),
+        line(t.accessLabel, a.usage ? esc(a.usage) : ""),
+      ].join("");
+    } else {
+      icon = "mdi:gas-station";
+      title = a.station || a.brand || a.friendly_name || "";
+      const prices = Object.keys(FUELS)
+        .filter((f) => a[f] != null)
+        .map(
+          (f) =>
+            `<div class="dprice">${this._fuelTag(f)}<span class="price">${renderPrice(
+              a[f],
+              this._decimal
+            )}</span></div>`
+        )
+        .join("");
+      const hours = this._config.show_hours ? this._hoursBadge(a, a.is_open !== false) : "";
+      body = [
+        line("", prices),
+        line("", a.brand && a.brand !== title ? esc(a.brand) : ""),
+        line("", a.address ? esc(a.address) : ""),
+        line("", km),
+        line("", hours),
+        line(t.priceSince, a.price_since ? esc(this._time(a.price_since)) : ""),
+      ].join("");
+    }
+    const old = dialog.querySelector(".detail");
+    if (old) old.remove();
+    const panel = document.createElement("div");
+    panel.className = "detail";
+    panel.innerHTML = `
+      <div class="dhead">
+        <ha-icon icon="${icon}"></ha-icon>
+        <div class="dtitle">${esc(title)}</div>
+        ${this._navLink(a, true)}
+        <button class="dbtn" data-detail-close aria-label="${esc(t.close)}" title="${esc(t.close)}">
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
+      </div>
+      <div class="dbody">${body}</div>`;
+    panel.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (ev.target.closest("[data-detail-close]")) panel.remove();
+    });
+    dialog.appendChild(panel);
   }
 
   _fuelRow(entityId) {
@@ -1089,6 +1187,7 @@ const CARD_CSS = `
     background: rgba(0, 0, 0, 0.55);
   }
   .dialog {
+    position: relative;
     width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column;
     background: var(--card-background-color, #fff); color: var(--primary-text-color);
     border-radius: 16px; overflow: hidden; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
@@ -1111,6 +1210,16 @@ const CARD_CSS = `
     font: inherit; font-size: 0.8em; font-weight: 700;
   }
   .dmap > * { display: block; }
+  .detail {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; max-height: 60%;
+    overflow: auto; border-radius: 14px; background: var(--card-background-color, #fff);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55); border: 1px solid var(--divider-color);
+  }
+  .dbody { padding: 0 16px 12px; }
+  .drow { display: flex; gap: 12px; padding: 3px 0; font-size: 0.9em; }
+  .dlabel { min-width: 84px; color: var(--secondary-text-color); }
+  .dprice { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+  .dprice .price { font-size: 1.3em; font-weight: 700; }
   .dfoot { padding: 8px 16px; font-size: 0.8em; }
   .dfoot a { color: var(--primary-color); }
 `;

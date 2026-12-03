@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.3] - 2026-12-03
+
+### Added
+
+- Card: a click on a marker in the map dialog now shows a details panel
+  instead of the history dialog of Home Assistant. For a charging site it
+  shows operator, address, distance, power (AC or DC), points, connectors,
+  cost and access. For a station it shows all prices, address, distance,
+  opening hours and since when the price is valid. Both have a navigation
+  button.
+
 ## [0.5.2] - 2026-12-03
 
 ### Fixed
