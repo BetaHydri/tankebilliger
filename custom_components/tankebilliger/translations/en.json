@@ -50,7 +50,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger options",
-        "description": "**Charging stations (optional):** They come from OpenStreetMap and need no key. An Open Charge Map API key is optional and adds more sites. Get a free key at [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications): sign in (a free account is enough), look under *My API Keys*, click *Register an Application*, fill in the form and copy the API key.",
+        "description": "**Charging stations (optional):** They come from OpenStreetMap and need no key. An Open Charge Map API key is optional and adds more sites. Get a free key at [openchargemap.org/profile/applications]({ocm_url}): sign in (a free account is enough), look under *My API Keys*, click *Register an Application*, fill in the form and copy the API key.",
         "data": {
           "fuels": "Fuel types",
           "radius": "Search radius",

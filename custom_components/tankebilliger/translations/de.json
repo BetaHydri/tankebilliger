@@ -50,7 +50,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger-Optionen",
-        "description": "**Ladestationen (optional):** Sie kommen von OpenStreetMap und brauchen keinen Key. Ein Open-Charge-Map-API-Key ist optional und ergänzt weitere Standorte. Einen kostenlosen Key bekommst du auf [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications): anmelden (ein kostenloses Konto genügt), unter *My API Keys* auf *Register an Application* klicken, das Formular ausfüllen und den API-Key kopieren.",
+        "description": "**Ladestationen (optional):** Sie kommen von OpenStreetMap und brauchen keinen Key. Ein Open-Charge-Map-API-Key ist optional und ergänzt weitere Standorte. Einen kostenlosen Key bekommst du auf [openchargemap.org/profile/applications]({ocm_url}): anmelden (ein kostenloses Konto genügt), unter *My API Keys* auf *Register an Application* klicken, das Formular ausfüllen und den API-Key kopieren.",
         "data": {
           "fuels": "Kraftstoffarten",
           "radius": "Suchradius",

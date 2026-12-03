@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-03
+
+### Fixed
+- Move the Open Charge Map URL into a description placeholder so that hassfest passes.
+
 ## [0.5.1] - 2026-12-03
 
 ### Changed
@@ -179,3 +184,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 [0.1.2]: https://github.com/BetaHydri/tankebilliger/releases/tag/v0.1.2
 [0.1.1]: https://github.com/BetaHydri/tankebilliger/commit/dcecb6b
 [0.1.0]: https://github.com/BetaHydri/tankebilliger/commit/6744280
+
