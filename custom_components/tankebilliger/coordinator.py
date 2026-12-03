@@ -26,6 +26,7 @@ from .api import (
     haversine_km,
 )
 from .const import (
+    CONF_API_KEY,
     CONF_FUELS,
     CONF_MAP_STATIONS,
     CONF_NEARBY_RADIUS,
@@ -34,6 +35,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
     CONF_STATIONS,
+    CONF_TRAVEL_FUELS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
     DEFAULT_SCAN_INTERVAL,
@@ -41,7 +43,9 @@ from .const import (
     FUELS,
     NEARBY_MIN_INTERVAL,
     NEARBY_MOVE_KM,
+    PRICE_UNIT,
 )
+from .roaming import Roamer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,7 +93,19 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self.nearby_radius: float = float(
             entry.options.get(CONF_NEARBY_RADIUS, DEFAULT_NEARBY_RADIUS)
         )
+        # Fuels that are only looked for abroad, e.g. HVO or premium diesel.
+        self.travel_fuels: list[str] = list(entry.options.get(CONF_TRAVEL_FUELS, []))
         self.nearby_origin: tuple[float, float] | None = None
+        self.nearby_country: str | None = None
+        self.nearby_unit: str = getattr(client, "price_unit", PRICE_UNIT)
+        self.nearby_decimals: int = getattr(client, "price_decimals", 3)
+        self._roamer = Roamer(
+            async_get_clientsession(hass),
+            client,
+            (hass.config.latitude, hass.config.longitude),
+            DEFAULT_NEARBY_RADIUS,
+            entry.options.get(CONF_API_KEY),
+        )
         self._nearby: dict[str, Station] = {}
         self._chargers: dict[str, Charger] = {}
         # Charging sites are optional; OpenStreetMap needs no key, Open Charge Map adds data with one.
@@ -111,9 +127,19 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         return self._charger_client.attribution if self._charger_client else None
 
     @property
+    def home_country(self) -> str:
+        return self._roamer.home_country
+
+    @property
+    def nearby_fuels(self) -> list[str]:
+        """Fuel types of the nearby search, in canonical order."""
+        extra = self.travel_fuels if self.nearby_tracker else []
+        return [f for f in FUELS if f in self.fuels or f in extra]
+
+    @property
     def map_fuels(self) -> list[str]:
         """Fuel types that get map markers, in canonical order."""
-        return [f for f in FUELS if f in self.fuels]
+        return self.nearby_fuels
 
     async def _async_update_data(self) -> TankData:
         try:
@@ -157,9 +183,14 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             return
         updated = False
         try:
-            self._nearby = await self.client.async_fetch_nearby(
-                self.fuels, *position, self.nearby_radius, area
+            result = await self._roamer.async_fetch_nearby(
+                self.nearby_fuels, *position, self.nearby_radius, area
             )
+            self._nearby = result.stations
+            self.nearby_country = result.country
+            if result.country is not None:
+                self.nearby_unit = result.unit
+                self.nearby_decimals = result.decimals
             updated = True
         except Exception as err:  # noqa: BLE001 - optional data must not break the update
             _LOGGER.debug("Nearby stations not updated: %s", err)

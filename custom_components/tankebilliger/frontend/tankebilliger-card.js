@@ -1117,12 +1117,16 @@ class TankeBilligerCard extends HTMLElement {
     const t = STRINGS[this._lang];
     const limit = Math.min(Math.max(Number(this._config.nearby_count) || 3, 1), 5);
     let head = null;
+    let headUnit = "";
     const hints = [];
     const blocks = this._config.nearby.map((id) => {
       const state = this._hass.states[id];
       if (!state) return `<div class="row muted">${esc(t.missing)}: ${esc(id)}</div>`;
       const a = state.attributes;
-      if (a.tracker && !head) head = a;
+      if (a.tracker && !head) {
+        head = a;
+        headUnit = a.unit_of_measurement || "";
+      }
       const list = (Array.isArray(a.nearby_stations) ? a.nearby_stations : []).slice(0, limit);
       if (list.length && list[0].price != null) {
         const meta = FUELS[a.fuel];
@@ -1156,8 +1160,10 @@ class TankeBilligerCard extends HTMLElement {
         : `<div class="meta nempty">${esc(waiting ? t.nearbyWaiting : t.nearbyEmpty)}</div>`;
       return `<div class="nblock">${this._fuelTag(a.fuel)}<div class="nlist">${rows}</div></div>`;
     });
+    // Abroad the prices are those of that country, so name it and its currency.
+    const abroad = head && head.roaming && head.country ? ` · ${head.country}${headUnit ? ` · ${headUnit}` : ""}` : "";
     const title = head
-      ? `${t.nearbyOf} ${head.tracker_name || head.tracker} · ${this._number(head.radius_km, 1)} ${t.km}`
+      ? `${t.nearbyOf} ${head.tracker_name || head.tracker} · ${this._number(head.radius_km, 1)} ${t.km}${abroad}`
       : t.nearbyOf;
     return this._collapsible(
       "nearby",

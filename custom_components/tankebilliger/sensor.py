@@ -27,7 +27,8 @@ async def async_setup_entry(
     for fuel in coordinator.fuels:
         entities.append(CheapestPriceSensor(coordinator, fuel))
         entities.append(AveragePriceSensor(coordinator, fuel))
-        if coordinator.nearby_tracker:
+    if coordinator.nearby_tracker:
+        for fuel in coordinator.nearby_fuels:
             entities.append(NearbyCheapestPriceSensor(coordinator, fuel))
     for station_id in coordinator.tracked:
         for fuel in coordinator.fuels:
@@ -129,6 +130,16 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
     """Cheapest open station within the radius around the configured tracker."""
 
     _attr_translation_key = "nearby_cheapest_price"
+    # The unit follows the country (EUR, DKK), so no long-term statistics.
+    _attr_state_class = None
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return self.coordinator.nearby_unit
+
+    @property
+    def suggested_display_precision(self) -> int:
+        return self.coordinator.nearby_decimals
 
     def __init__(self, coordinator: TankeBilligerCoordinator, fuel: str) -> None:
         super().__init__(coordinator)
@@ -153,6 +164,9 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
             "tracker_name": tracker.name if tracker else None,
             "tracker_located": coordinator.tracker_position() is not None,
             "radius_km": coordinator.nearby_radius,
+            "country": coordinator.nearby_country,
+            "home_country": coordinator.home_country,
+            "roaming": coordinator.nearby_country not in (None, coordinator.home_country),
             "nearby_stations": [],
         }
         summary = data.nearby_summary(self._fuel)

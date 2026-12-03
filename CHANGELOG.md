@@ -5,6 +5,46 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-03
+
+### Added
+
+- The nearby search follows the tracker into other countries. It detects the
+  country from the position of the tracker and asks the price source of that
+  country (Germany, France, Austria, Italy, Portugal, Spain, Croatia,
+  Denmark). A German entry now shows Danish prices in Denmark without an extra
+  entry. Near a border the entry's own country is asked first and the
+  neighbouring country is tried when it has no station in the radius. A
+  country without a source, such as Sweden, shows no stations.
+- Prices and unit of the nearby sensors follow the country, for example DKK/L
+  in Denmark. The new attributes `country`, `home_country` and `roaming` tell
+  where the prices come from. The card title names the country and the unit
+  abroad.
+- New option **Additional fuel types abroad**. These fuels, for example HVO or
+  premium diesel, are also searched in the nearby search wherever the source
+  of the current country lists them, and get their own nearby sensors and map
+  markers.
+- The selected fuel types are mapped to those of the country. Super E5, Super
+  E10 and Super 95 stand in for each other, so E10 shows the Super 95 price
+  in Denmark. Fuels a country does not list are skipped.
+- The Go'on API key option is available for every entry and is used when the
+  tracker is in Denmark.
+
+### Changed
+
+- The sensors **Cheapest *type* nearby** no longer have a state class and so
+  no long-term statistics, because their unit changes with the country. Home
+  Assistant may show a one-time repair notice for existing sensors.
+- The nearby search of an InfraNode entry in Germany now uses TankPuls, as
+  InfraNode only knows its own city.
+
+### Fixed
+
+- A charging source that failed no longer shows its last result from a
+  different place. The last result is only kept while the tracker is within
+  2 km of where it was fetched, so charging sites from the previous location
+  do not appear after a long drive.
+
 ## [0.8.2] - 2026-12-03
 
 ### Fixed

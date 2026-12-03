@@ -126,6 +126,14 @@ nearby_count: 3
 
 ![Karte mit der Umkreissuche](../images/card-nearby-de.png)
 
+Im Ausland nutzt der Bereich die Preisquelle des Landes, in dem der Tracker
+ist. Die Überschrift nennt dann auch das Land und die Einheit der Preise,
+zum Beispiel `In der Nähe von Wohnmobil · 5 km · DK · DKK/L`, und die Sensoren
+listen die Preise dieses Landes. Sensoren für Sorten, die das Land nicht
+führt (zum Beispiel HVO in Dänemark), melden, dass keine Tankstelle gefunden
+wurde. Die Sorten, die du im Ausland willst, wählst du in der Option
+**Zusätzliche Kraftstoffe im Ausland**.
+
 Der Bereich trägt die Überschrift **In der Nähe von *Name des Trackers***
 mit dem Umkreis. Je Kraftstoffart listet er die günstigsten geöffneten
 Tankstellen rund um die aktuelle Position des Trackers, die günstigste zuerst

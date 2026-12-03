@@ -23,7 +23,9 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 > Device-Tracker oder eine Person und einen Umkreis. Die Integration sucht
 > dann die Tankstellen rund um die aktuelle Position des Trackers, mit
 > aktuellen Preisen, auf einer Karte, auf der Karten-Karte und als Sensoren.
-> Die Suche fährt mit dir mit.
+> Die Suche fährt mit dir mit, **auch in andere Länder**: Im Ausland nutzt
+> sie die Preisquelle des jeweiligen Landes, mit dessen Währung und Sorten.
+> Ideal für eine Wohnmobilreise.
 > Siehe
 > [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker).
 
@@ -38,6 +40,13 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
 ## Neuigkeiten
 
+- **Neu in 0.9.0: Die Umkreissuche fährt mit ins Ausland.** Mit gewähltem
+  Tracker nutzt die Umkreissuche jetzt die Preisquelle des Landes, in dem der
+  Tracker ist. Ein deutscher Eintrag zeigt in Dänemark dänische Preise und in
+  Österreich österreichische, ohne zusätzliche Einträge. Preise und Einheit
+  folgen dem Land (zum Beispiel DKK/L). Die neue Option **Zusätzliche
+  Kraftstoffe im Ausland** sucht auch Sorten wie HVO oder Premium-Diesel,
+  wo das Land sie führt.
 - **Neu in 0.8.1: Plausibilitätsprüfung für Länderpreise.** Offensichtliche
   Eingabefehler in den landesweiten Preisdateien erscheinen nicht mehr als
   günstigster Preis, zum Beispiel Premium-Diesel mit 1,000 pro Liter in
@@ -84,7 +93,8 @@ Alle Änderungen stehen im [Changelog](CHANGELOG.md).
 - **Neu: Umkreissuche rund um einen Tracker.** Wähle dein Auto oder Handy und
   einen Umkreis, und die günstigsten Tankstellen rund um die aktuelle Position
   werden dynamisch gesucht. Sie erscheinen in einem eigenen Bereich der Karte,
-  als Kartenmarker und als Sensoren.
+  als Kartenmarker und als Sensoren. **Im Ausland wechselt sie zur Quelle
+  des Landes, in dem der Tracker ist**, ohne zusätzliche Einträge.
 - **Optional: Ladestationen für Elektroautos** rund um den Tracker von
   OpenStreetMap und der Bundesnetzagentur (ohne Key), dazu Open Charge Map mit
   optionalem kostenlosem Key. Mit Leistung und Steckertypen, ohne Preise.
@@ -140,6 +150,10 @@ Registrierung, nur Dänemark hat einen optionalen Key:
   Standort, siehe [Felder bei anderen Ländern](#felder-bei-anderen-ländern).
 - **Währung:** Die Preise erscheinen in der Einheit des Landes, so wie die
   Quelle sie liefert. Dänemark nutzt DKK pro Liter, die anderen € pro Liter.
+- **Auf Reisen:** Die [Umkreissuche](#umkreissuche-rund-um-einen-tracker)
+  nutzt diese Quellen für jedes Land, in dem der Tracker ist, nicht nur für
+  das Land des Eintrags. Das Land wird anhand der Position erkannt, auch
+  Deutschland (TankPuls) gehört dazu.
 - **Öffnungsstatus:** Diese Quellen sagen nicht, ob eine Tankstelle geöffnet
   ist. Eine Tankstelle mit Preis gilt als geöffnet, der Sensor **Geöffnet** ist
   also an, solange die Tankstelle einen Preis hat.
@@ -285,9 +299,10 @@ Dienste, ohne dir einen Vorteil zu bringen.
 | Tankstellen auf der Karte | Anzahl der günstigsten Tankstellen als Marker (0 = aus, Standard 10). |
 | Tracker für die Umkreissuche | Optional. Ein Device-Tracker oder eine Person. Schaltet die [Umkreissuche](#umkreissuche-rund-um-einen-tracker) ein. |
 | Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
+| Zusätzliche Kraftstoffe im Ausland | Optional. Sorten, die rund um den Tracker zusätzlich gesucht werden, wo die Quelle seines Landes sie führt, zum Beispiel HVO oder Premium-Diesel. Siehe [Kraftstoffe im Ausland](#umkreissuche-rund-um-einen-tracker). |
 | Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker, keinen Key. |
 | Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key). |
-| Go'on-API-Key | Nur Dänemark, optional. Ergänzt die Go'on-Tankstellen, siehe [Länder und Datenquellen](#länder-und-datenquellen). |
+| Go'on-API-Key | Optional. Ergänzt die Go'on-Tankstellen in Dänemark, auch wenn der Tracker in Dänemark ist, der Eintrag aber für ein anderes Land gilt, siehe [Länder und Datenquellen](#länder-und-datenquellen). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -373,13 +388,25 @@ ist die Umkreissuche wieder aus.
   Ein fahrendes Auto überflutet den Dienst also nicht. Zusätzlich gilt das
   normale Aktualisierungsintervall.
 - **TankPuls** sucht direkt um den Tracker, auch weit weg von deinem
-  Hauptgebiet. **InfraNode** hat keine Radiussuche: Es werden nur die
-  Tankstellen der gewählten Stadt gefiltert, der Tracker muss also in dieser
-  Stadt sein.
-- **Andere Länder** suchen um den Tracker nur im Land des Eintrags. Ist der
-  Tracker in einem anderen Land, wird nichts gefunden. Lege dafür je Land
-  einen Eintrag an. Österreich wählt den Umkreis selbst und liefert höchstens
-  die 10 nächsten Tankstellen je Sorte, der Umkreis ist dort also nicht exakt.
+  Hauptgebiet. **InfraNode** hat keine eigene Radiussuche, daher nutzt die
+  Umkreissuche eines InfraNode-Eintrags in Deutschland TankPuls.
+- **Im Ausland:** Die Umkreissuche erkennt das Land des Trackers und fragt die
+  Quelle dieses Landes (Deutschland, Frankreich, Österreich, Italien,
+  Portugal, Spanien, Kroatien, Dänemark). Preise und Einheit folgen ihr, in
+  Dänemark zum Beispiel DKK/L. Die Sensor-Attribute `country` und `roaming`
+  zeigen, woher die Preise stammen. Länder ohne Quelle, etwa Schweden, zeigen
+  nichts. Fällt eine Quelle aus, bleibt das letzte Ergebnis erhalten.
+  Österreich wählt den Umkreis selbst und liefert höchstens die 10 nächsten
+  Tankstellen je Sorte, der Umkreis ist dort also nicht exakt.
+- **Kraftstoffe im Ausland:** Deine gewählten Sorten werden auf die des
+  Landes abgebildet. Super E5 und E10 zeigen den Super-95-Preis, wo es nur
+  Super 95 gibt (und umgekehrt). Sorten, die ein Land nicht führt, entfallen.
+  Wähle **Zusätzliche Kraftstoffe im Ausland** (zum Beispiel HVO oder
+  Premium-Diesel), um dafür Sensoren zu bekommen. Sie zeigen Preise, wo die
+  Quelle sie führt, und bleiben sonst leer, etwa zu Hause in Deutschland.
+- **Go'on-Key:** Der optionale Go'on-API-Key aus den Optionen gilt auch, wenn
+  der Tracker in Dänemark ist, egal für welches Land der Eintrag angelegt
+  wurde.
 - **Zwei getrennte Suchen:** Die Sensoren **Günstigster *Sorte*** und
   **Durchschnitt *Sorte*** nutzen immer den festen Standort des Eintrags und
   den **Suchradius**. Nur die Sensoren **Günstigster *Sorte* in der Nähe**
@@ -388,8 +415,45 @@ ist die Umkreissuche wieder aus.
   nutzt den Standort deiner Home-Assistant-Installation. Solange die Position
   unbekannt ist, sagt die Karte das.
 - **Datenschutz:** Die Position des Trackers wird als Suchmittelpunkt an
-  TankPuls gesendet, auf etwa 100 Meter gerundet. Sonst wird nichts gesendet.
-  Wähle keinen Tracker, wenn du das nicht möchtest.
+  TankPuls gesendet, auf etwa 100 Meter gerundet. Im Ausland kann sie auch an
+  den Dienst des Landes gehen, sofern er nach Position sucht (Frankreich,
+  Österreich); die Dateien von Italien, Portugal, Spanien, Kroatien und
+  Dänemark werden komplett geladen und in Home Assistant gefiltert. Sonst wird
+  nichts gesendet. Wähle keinen Tracker, wenn du das nicht möchtest.
+
+### Auf Reisen im Ausland (Beispiel: Wohnmobil)
+
+Ein Eintrag genügt, zum Beispiel ein deutscher mit dem Tracker deines
+Wohnmobils:
+
+1. In den Optionen den Tracker wählen und die Sorten auswählen, die du
+   meist tankst, zum Beispiel **Diesel**.
+2. Unter **Zusätzliche Kraftstoffe im Ausland** wählen, was du dort zusätzlich
+   willst, wo es das gibt, zum Beispiel **Premium-Diesel** und **HVO**. Die
+   Integration legt dann die Sensoren **Günstigster Premium-Diesel in der
+   Nähe** und **Günstigster HVO in der Nähe** an. Zu Hause in Deutschland
+   bleiben sie leer, weil die deutsche Quelle sie nicht führt.
+3. Die Sensoren im Bereich `nearby` zur Karte hinzufügen.
+
+So läuft ein Grenzübertritt ab:
+
+- Der Tracker fährt nach Dänemark. Nach wenigen Minuten (höchstens eine
+  Abfrage alle 2 Minuten, nach mindestens 1 km Bewegung) wechseln die Sensoren
+  zu den dänischen Quellen und zeigen Preise in DKK/L. Der Titel der Karte
+  nennt Land und Einheit, zum Beispiel `In der Nähe von Wohnmobil · 5 km ·
+  DK · DKK/L`.
+- Diesel bleibt Diesel. Super E5 oder E10 zeigen den Super-95-Preis, wo es
+  nur Super 95 gibt. Premium-Diesel erscheint, wo das Land ihn führt
+  (Italien, Portugal, Spanien, Dänemark mit Shell), HVO nur in Italien.
+- Nahe der Grenze wird zuerst die Quelle des eigenen Landes des Eintrags
+  gefragt. Hat sie keine Tankstelle im Umkreis, wird das Nachbarland
+  versucht.
+- Zurück in Deutschland zeigen die Sensoren wieder Euro.
+
+Die Sensoren **Günstigster *Sorte* in der Nähe** führen keine
+Langzeitstatistik, weil sich ihre Einheit mit dem Land ändert. Nutze die
+Attribute `country` und `roaming` in Automatisierungen, zum Beispiel um nur im
+Ausland zu benachrichtigen.
 
 ## Ladestationen (optional)
 
@@ -519,7 +583,7 @@ Entitätseinstellungen.
 | Günstigster *Sorte* | Niedrigster Preis in €/L unter den geöffneten Tankstellen | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Durchschnitt *Sorte* | Mittelwert in €/L unter den geöffneten Tankstellen | `fuel`, `median`, `stations` (Anzahl der berücksichtigten Tankstellen) |
 | Geöffnete Tankstellen | Anzahl der aktuell geöffneten Tankstellen (Diagnose) | `total_stations`, `retrieved_at` |
-| Günstigster *Sorte* in der Nähe | Niedrigster Preis in €/L rund um den Tracker (nur mit Tracker, siehe [Umkreissuche](#umkreissuche-rund-um-einen-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
+| Günstigster *Sorte* in der Nähe | Niedrigster Preis rund um den Tracker, in der Währung des Landes, in dem der Tracker ist (€/L, DKK/L; nur mit Tracker, siehe [Umkreissuche](#umkreissuche-rund-um-einen-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `country`, `home_country`, `roaming`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
 | Ladestationen in der Nähe | Anzahl der Ladestandorte rund um den Tracker (nur mit eingeschalteten [Ladestationen](#ladestationen-optional)) | `chargers`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `nearest_distance_km`, `max_power_kw` |
 
 Geschlossene Tankstellen gehen nicht in Günstigster und Durchschnitt ein.

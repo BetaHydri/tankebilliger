@@ -57,12 +57,14 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
     CONF_STATIONS,
+    CONF_TRAVEL_FUELS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DE_FUELS,
     DOMAIN,
+    FUELS,
     MAX_MAP_STATIONS,
     MAX_RADIUS,
     MAX_SCAN_INTERVAL,
@@ -74,7 +76,6 @@ from .const import (
 from .coordinator import TankeBilligerConfigEntry
 from .countries import (
     COUNTRY_CLIENTS,
-    KEYED_COUNTRIES,
     async_fetch_goon,
     create_country_client,
 )
@@ -371,7 +372,6 @@ class TankeBilligerOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         entry: TankeBilligerConfigEntry = self.config_entry
         errors: dict[str, str] = {}
-        has_key_source = entry.data.get(CONF_COUNTRY) in KEYED_COUNTRIES
         if user_input is not None:
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
             api_key = str(user_input.get(CONF_API_KEY) or "").strip()
@@ -392,7 +392,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                         errors["base"] = "rate_limited"
                     except TankeBilligerError:
                         errors["base"] = "cannot_connect"
-            if has_key_source and api_key and not errors:
+            if api_key and not errors:
                 try:
                     await async_fetch_goon(async_get_clientsession(self.hass), api_key)
                 except TankAuthError:
@@ -425,13 +425,12 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             schema[
                 vol.Required(CONF_RADIUS, default=options.get(CONF_RADIUS, DEFAULT_RADIUS))
             ] = _RADIUS_SELECTOR
-        if has_key_source:
-            schema[
-                vol.Optional(
-                    CONF_API_KEY,
-                    description={"suggested_value": options.get(CONF_API_KEY)},
-                )
-            ] = _KEY_SELECTOR
+        schema[
+            vol.Optional(
+                CONF_API_KEY,
+                description={"suggested_value": options.get(CONF_API_KEY)},
+            )
+        ] = _KEY_SELECTOR
         schema[
             vol.Required(
                 CONF_SCAN_INTERVAL,
@@ -456,6 +455,11 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=options.get(CONF_NEARBY_RADIUS, DEFAULT_NEARBY_RADIUS),
             )
         ] = _RADIUS_SELECTOR
+        schema[
+            vol.Optional(
+                CONF_TRAVEL_FUELS, default=list(options.get(CONF_TRAVEL_FUELS, []))
+            )
+        ] = _fuel_selector(FUELS)
         schema[
             vol.Optional(
                 CONF_SHOW_CHARGERS,

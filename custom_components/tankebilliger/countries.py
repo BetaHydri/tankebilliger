@@ -1050,6 +1050,34 @@ COUNTRY_CLIENTS: dict[str, type[CountryClient]] = {
 }
 
 
+# Rough bounding boxes (lat min/max, lon min/max) of the countries with a source,
+# Germany included. They overlap at borders; the source that has stations decides.
+COUNTRY_BOXES: dict[str, tuple[float, float, float, float]] = {
+    "DE": (47.2, 55.1, 5.8, 15.1),
+    "AT": (46.3, 49.1, 9.5, 17.2),
+    "FR": (41.3, 51.2, -5.2, 9.7),
+    "IT": (35.4, 47.1, 6.6, 18.6),
+    "PT": (36.9, 42.2, -9.6, -6.1),
+    "ES": (35.9, 43.9, -9.4, 4.4),
+    "HR": (42.3, 46.6, 13.4, 19.5),
+    "DK": (54.4, 57.9, 7.7, 15.3),
+}
+
+
+def candidate_countries(lat: float, lon: float) -> list[str]:
+    """Countries whose box contains the point, the one with the nearest centre first."""
+
+    def centre_distance(box: tuple[float, float, float, float]) -> float:
+        return ((box[0] + box[1]) / 2 - lat) ** 2 + ((box[2] + box[3]) / 2 - lon) ** 2
+
+    inside = [
+        (centre_distance(box), code)
+        for code, box in COUNTRY_BOXES.items()
+        if box[0] <= lat <= box[1] and box[2] <= lon <= box[3]
+    ]
+    return [code for _, code in sorted(inside)]
+
+
 def create_country_client(
     session: aiohttp.ClientSession,
     code: str,

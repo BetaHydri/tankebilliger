@@ -442,6 +442,9 @@ def test_charger_client_survives_failing_sources(caplog):
     good.error = RuntimeError("down")
     assert list(asyncio.run(client.async_fetch(48.19, 11.6, 5.0))) == ["ok"]
 
+    # Far from the old position the old sites would be wrong, so nothing is kept.
+    assert asyncio.run(client.async_fetch(55.67, 12.57, 5.0)) == {}
+
 
 def test_charger_client_never_raises_when_all_sources_fail():
     import asyncio

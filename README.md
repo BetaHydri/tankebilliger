@@ -19,7 +19,9 @@ ready-made dashboard card and works with the built-in map card.
 > **New: nearby search around your car or phone.** Pick a device tracker or a
 > person and a radius. The integration then searches the stations around the
 > current position of the tracker, with live prices, on a card, on the map and
-> as sensors. The search follows you wherever you drive.
+> as sensors. The search follows you wherever you drive, **also into other
+> countries**: abroad it uses the price source of that country, with its
+> currency and fuel types. Ideal for a motorhome trip.
 > See [Nearby search around a tracker](#nearby-search-around-a-tracker).
 
 > **Also new: charging stations for electric cars (optional).** The nearby
@@ -33,6 +35,13 @@ ready-made dashboard card and works with the built-in map card.
 
 ## News
 
+- **New in 0.9.0: the nearby search follows you abroad.** With a tracker
+  selected, the nearby search now uses the price source of the country the
+  tracker is in, so a German entry shows Danish prices in Denmark and
+  Austrian prices in Austria, without extra entries. Prices and unit follow
+  the country (for example DKK/L). The new option **Additional fuel types
+  abroad** also searches fuels such as HVO or premium diesel wherever the
+  country lists them.
 - **New in 0.8.1: plausibility check for country prices.** Obvious entry
   errors in the national price files no longer show up as the cheapest
   price, for example premium diesel listed at 1.000 per litre in Italy. A
@@ -77,7 +86,8 @@ All changes are listed in the [changelog](CHANGELOG.md).
 - **New: nearby search around a tracker.** Choose your car or phone and a
   radius, and the cheapest stations around its current position are searched
   dynamically. They show up in their own section of the card, as map markers
-  and as sensors.
+  and as sensors. **Abroad it switches to the source of the country the
+  tracker is in**, without extra entries.
 - **Optional: charging stations for electric cars** around the tracker from
   OpenStreetMap and the Bundesnetzagentur (no key), plus Open Charge Map with
   an optional free key. With power and connector types, no prices.
@@ -131,6 +141,10 @@ registration, only Denmark has an optional key:
   location, see [Fields for other countries](#fields-for-other-countries).
 - **Currency:** prices are shown in the unit of the country, as the source
   gives them. Denmark uses DKK per litre, the others € per litre.
+- **Travelling:** the [nearby search](#nearby-search-around-a-tracker) uses
+  these sources for any country the tracker is in, not only the country of
+  the entry. The country is detected from the position, with Germany
+  (TankPuls) included.
 - **Open status:** these sources do not say whether a station is open. A
   station with a price counts as open, so the **Open** sensor is on whenever
   the station has a price.
@@ -271,9 +285,10 @@ the entry. You can change:
 | Stations on the map | Number of cheapest stations shown as markers (0 = off, default 10). |
 | Tracker for the nearby search | Optional. A device tracker or person. Switches the [nearby search](#nearby-search-around-a-tracker) on. |
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
+| Additional fuel types abroad | Optional. Fuels that are also searched around the tracker wherever the source of its country lists them, for example HVO or premium diesel. See [Fuel types abroad](#nearby-search-around-a-tracker). |
 | Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker, no key. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](#how-to-get-the-optional-api-key). |
-| Go'on API key | Denmark only, optional. Adds the Go'on stations, see [Countries and data sources](#countries-and-data-sources). |
+| Go'on API key | Optional. Adds the Go'on stations in Denmark, also when the tracker is in Denmark but the entry is for another country, see [Countries and data sources](#countries-and-data-sources). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -354,12 +369,25 @@ address, distance from the tracker, opening hours and a navigation icon.
   the new position are searched, at most once every 2 minutes, so a moving car
   does not flood the service. In addition the normal update interval applies.
 - **TankPuls** searches directly around the tracker, even far away from your
-  main search area. **InfraNode** has no radius search: it only filters the
-  stations of the chosen city, so the tracker has to be inside that city.
-- **Other countries** search around the tracker in the country of the entry
-  only. If the tracker is in another country, nothing is found. Add one entry
-  per country for that. Austria chooses the area itself and returns at most
-  the 10 nearest stations per fuel type, so the nearby radius is not exact.
+  main search area. **InfraNode** has no radius search of its own, so inside
+  Germany the nearby search of an InfraNode entry uses TankPuls.
+- **Abroad:** the nearby search detects the country of the tracker and asks
+  the source of that country (Germany, France, Austria, Italy, Portugal, Spain,
+  Croatia, Denmark). Prices and unit follow it, for example DKK/L in
+  Denmark. The sensor attributes `country` and `roaming` tell where the
+  prices come from. Countries without a source, such as Sweden, show nothing.
+  If a source is down, the last result is kept. Austria chooses the area
+  itself and returns at most the 10 nearest stations per fuel type, so the
+  nearby radius is not exact there.
+- **Fuel types abroad:** your selected fuel types are mapped to the ones of
+  the country. Super E5 and E10 show the Super 95 price where only Super 95
+  exists (and the other way round). Fuels a country does not list are
+  skipped. Select **Additional fuel types abroad** (for example HVO or
+  premium diesel) to get sensors for them. They show prices wherever the
+  source lists them, and stay empty elsewhere, for example at home in
+  Germany.
+- **Go'on key:** the optional Go'on API key from the options is also used
+  when the tracker is in Denmark, whatever the country of the entry.
 - **Two separate searches:** the sensors **Cheapest *type*** and **Average
   *type*** always use the fixed location of the entry and the **Search
   radius**. Only the sensors **Cheapest *type* nearby** follow the tracker and
@@ -368,8 +396,41 @@ address, distance from the tracker, opening hours and a navigation icon.
   uses the home location of Home Assistant. While the position is unknown the
   card says so.
 - **Privacy:** the position of the tracker is sent to TankPuls as the centre
-  of the search, rounded to about 100 metres. Nothing else is sent. Do not
+  of the search, rounded to about 100 metres. Abroad it can also go to the
+  service of that country, where the service searches by position (France,
+  Austria); the Italian, Portuguese, Spanish, Croatian and Danish files are
+  downloaded whole and filtered in Home Assistant. Nothing else is sent. Do not
   select a tracker if you do not want this.
+
+### Travelling abroad (example: motorhome)
+
+One entry is enough, for example a German one with your motorhome tracker:
+
+1. In the options choose the tracker and select the fuel types you usually
+   buy, for example **Diesel**.
+2. Under **Additional fuel types abroad** select what you also want where it
+   exists, for example **Premium diesel** and **HVO**. The integration then
+   creates the sensors **Cheapest Premium diesel nearby** and **Cheapest HVO
+   nearby**. At home in Germany they stay empty, because the German source
+   does not list them.
+3. Add the sensors to the `nearby` section of the card.
+
+Crossing the border works like this:
+
+- The tracker moves into Denmark. Within a few minutes (at most one lookup
+  every 2 minutes, after at least 1 km of movement) the sensors switch to the
+  Danish sources and show prices in DKK/L. The card title shows the country
+  and the unit, for example `Near Motorhome · 5 km · DK · DKK/L`.
+- Diesel stays Diesel. Super E5 or E10 show the Super 95 price where only
+  Super 95 exists. Premium diesel appears where the country lists it (Italy,
+  Portugal, Spain, Denmark with Shell), HVO only in Italy.
+- Near a border the source of the entry's own country is asked first. If it
+  has no station within the radius, the neighbouring country is tried.
+- Back in Germany the sensors show euros again.
+
+The sensors **Cheapest *type* nearby** do not keep long-term statistics,
+because their unit changes with the country. Use the attributes `country` and
+`roaming` in automations, for example to notify only abroad.
 
 ## Charging stations (optional)
 
@@ -492,7 +553,7 @@ exact ID in the entity settings.
 | Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
 | Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
-| Cheapest *type* nearby | Lowest price in €/L around the tracker (only with a tracker, see [nearby search](#nearby-search-around-a-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
+| Cheapest *type* nearby | Lowest price around the tracker, in the currency of the country the tracker is in (€/L, DKK/L; only with a tracker, see [nearby search](#nearby-search-around-a-tracker)) | `fuel`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `country`, `home_country`, `roaming`, `station`, `address`, `distance_km`, `average`, `stations`, `nearby_stations` |
 | Charging stations nearby | Number of charging sites around the tracker (only with [charging stations](#charging-stations-optional) switched on) | `chargers`, `tracker`, `tracker_name`, `tracker_located`, `radius_km`, `nearest_distance_km`, `max_power_kw` |
 
 Closed stations are not part of Cheapest and Average. If there is no open

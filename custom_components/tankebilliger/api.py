@@ -54,6 +54,7 @@ BNETZA_MAX_CITY_KM = 50
 BNETZA_CITIES_TTL = 86400
 BNETZA_SITES_TTL = 21600
 CHARGER_MERGE_KM = 0.1
+CHARGER_KEEP_KM = 2.0
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 HEADERS = {"Accept": "application/json", "User-Agent": "HomeAssistant-TankeBilliger/0.1"}
 
@@ -939,8 +940,15 @@ class ChargerClient:
         names.append(OverpassChargerClient.attribution)
         names.append(BnetzaChargerClient.attribution)
         self.attribution = "Ladestationen: " + " \u00b7 ".join(names)
-        self._last: dict[str, dict[str, Charger]] = {}
+        self._last: dict[str, tuple[float, float, dict[str, Charger]]] = {}
         self._down: set[str] = set()
+
+    def _kept(self, name: str, lat: float, lon: float) -> dict[str, Charger]:
+        """The last result of a source, but only while the position is still about the same."""
+        last = self._last.get(name)
+        if last is None or haversine_km(lat, lon, last[0], last[1]) > CHARGER_KEEP_KM:
+            return {}
+        return last[2]
 
     async def async_fetch(
         self, lat: float, lon: float, radius_km: float
@@ -950,7 +958,7 @@ class ChargerClient:
             try:
                 found = await source.async_fetch(lat, lon, radius_km)
             except Exception as err:  # noqa: BLE001 - a broken source must not break the rest
-                found = self._last.get(name, {})
+                found = self._kept(name, lat, lon)
                 if name not in self._down:
                     self._down.add(name)
                     _LOGGER.warning(
@@ -959,7 +967,7 @@ class ChargerClient:
                 else:
                     _LOGGER.debug("Charging source %s still not available: %s", name, err)
             else:
-                self._last[name] = found
+                self._last[name] = (lat, lon, found)
                 if name in self._down:
                     self._down.discard(name)
                     _LOGGER.info("Charging source %s is available again", name)

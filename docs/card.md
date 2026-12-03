@@ -122,6 +122,13 @@ nearby_count: 3
 
 ![Card with the nearby search](../images/card-nearby-en.png)
 
+Abroad the section uses the price source of the country the tracker is in. The
+heading then also names the country and the unit of its prices, for example
+`Near Motorhome · 5 km · DK · DKK/L`, and the sensors list that country's prices.
+Sensors for fuel types that country does not list (for example HVO in
+Denmark) show that no station was found. Add the fuel types you want abroad in
+the option **Additional fuel types abroad**.
+
 The section is headed **Near *name of the tracker*** with the radius. For each
 fuel type it lists the cheapest open stations around the current position of
 the tracker, cheapest first and in green, with address, distance from the
