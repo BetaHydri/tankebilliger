@@ -32,6 +32,9 @@
   beobachtete, Option `map_stations`), Marker-Bild als SVG-Preis-Button über
   `/api/tankebilliger/marker/{fuel}/{thousandths}.svg`. Karte öffnet beim
   Klick auf den Stationsnamen einen Dialog mit der HA-Karten-Karte.
+- [x] Kartenmarker je Kraftstoffart (`geo_location` je Station und Sorte,
+  Attribut `fuel`), Kartendialog mit Sorten-Buttons, Doku mit Screenshot
+  (`images/map-markers-*.png`, Köln-Beispiel), Version 0.1.2.
 
 ## Offen
 

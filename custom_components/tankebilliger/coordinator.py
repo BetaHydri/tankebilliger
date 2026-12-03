@@ -57,9 +57,9 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         )
 
     @property
-    def marker_fuel(self) -> str:
-        """Fuel whose price is drawn on the map marker."""
-        return next((f for f in FUELS if f in self.fuels), FUELS[0])
+    def map_fuels(self) -> list[str]:
+        """Fuel types that get map markers, in canonical order."""
+        return [f for f in FUELS if f in self.fuels]
 
     async def _async_update_data(self) -> TankData:
         try:

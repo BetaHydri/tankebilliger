@@ -139,9 +139,9 @@ stations:
 
 ## Prices on the Home Assistant map
 
-The integration creates a `geo_location` entity with a price badge for the
-cheapest stations and for tracked stations (see the option **Stations on the
-map**). Show them with the built-in **Map** card:
+The integration creates a `geo_location` entity with a price badge per fuel
+type for the cheapest stations and for tracked stations (see the option
+**Stations on the map**). Show them with the built-in **Map** card:
 
 ```yaml
 type: map
@@ -152,7 +152,10 @@ entities:
   - zone.home
 ```
 
-The badge shows the price of the first selected fuel type in its colour.
+A map card with `geo_location_sources` shows the badges of all fuel types at
+once. To show one fuel type only, list its marker entities under `entities`
+or use the map dialog of the dashboard card, which has buttons to switch the
+fuel type.
 
 You can also show single price sensors. No extra setup
 is needed: all price sensors of the integration carry `latitude` and
@@ -193,8 +196,10 @@ Tips:
 - Tap a price to open the history dialog of the sensor.
 - Tap a station name to open a map dialog with the price markers (the
   `geo_location` entities of the integration), centred on that station.
-  **Show all** fits all markers into the view. The dialog contains a link to
-  Google Maps, which is only opened when you click it. Disable the dialog with
+  Buttons at the top switch the fuel type.
+  **Show all** fits all markers into the view. The map is the built-in map
+  card of Home Assistant. Below it is a link to Google Maps, which is only
+  opened when you click it. Disable the dialog with
   `show_map_link: false`.
 - The card follows the language of your Home Assistant profile (German or
   English).

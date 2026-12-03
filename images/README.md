@@ -16,6 +16,7 @@ like. Keep the file names so the documentation keeps working.
 | `card-pylon-en.png`, `card-pylon-de.png` | Card with dark "price pylon" style |
 | `card-plain-en.png`, `card-plain-de.png` | Card with plain (theme) style |
 | `card-stations-en.png`, `card-stations-de.png` | Card with favourite stations |
+| `map-markers-en.png`, `map-markers-de.png` | Map dialog with price markers (Cologne sample) |
 
 ## Suggested screenshots to add
 
@@ -46,6 +47,10 @@ Die Kartenvorschauen wurden aus
 Köln erzeugt. Du kannst sie jederzeit durch echte Screenshots deines
 Dashboards ersetzen. Behalte dabei die Dateinamen bei, damit die Dokumentation
 weiter funktioniert.
+
+Die Kartendialog-Bilder (`map-markers-*.png`) entstehen mit
+`tests/make_map_preview.py` und `tests/map-preview.template.html` aus
+lebenden Preisen in Köln.
 
 ### Empfohlene Screenshots zum Ergänzen
 

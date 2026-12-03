@@ -142,8 +142,8 @@ stations:
 ## Preise auf der Home-Assistant-Karte
 
 Die Integration erzeugt für die günstigsten und für beobachtete Tankstellen
-eine `geo_location`-Entität mit Preis-Button (siehe Option **Tankstellen auf
-der Karte**). Zeige sie mit der eingebauten **Karten**-Karte:
+je Kraftstoffart eine `geo_location`-Entität mit Preis-Button (siehe Option
+**Tankstellen auf der Karte**). Zeige sie mit der eingebauten **Karten**-Karte:
 
 ```yaml
 type: map
@@ -154,7 +154,10 @@ entities:
   - zone.home
 ```
 
-Der Button zeigt den Preis der zuerst gewählten Kraftstoffart in deren Farbe.
+Eine Karten-Karte mit `geo_location_sources` zeigt die Buttons aller
+Kraftstoffarten gleichzeitig. Für nur eine Sorte trage ihre Marker-Entitäten
+unter `entities` ein oder nutze den Kartendialog der Dashboard-Karte, der
+Schaltflächen zum Wechseln der Kraftstoffart hat.
 
 Auch einzelne Preissensoren lassen sich anzeigen. Dafür ist nichts weiter
 einzurichten: Alle Preissensoren der
@@ -198,9 +201,11 @@ Tipps:
 - Ein Tipp auf den Preis öffnet den Verlaufsdialog des Sensors.
 - Ein Tipp auf den Stationsnamen öffnet einen Kartendialog mit den
   Preis-Markern (den `geo_location`-Entitäten der Integration), zentriert auf
-  die Tankstelle. **Alle anzeigen** passt die Ansicht an alle Marker an. Der
-  Dialog enthält einen Link zu Google Maps, der nur beim Anklicken geöffnet
-  wird. Mit `show_map_link: false` deaktivierst du den Dialog.
+  die Tankstelle. Schaltflächen oben wechseln die Kraftstoffart.
+  **Alle anzeigen** passt die Ansicht an alle Marker an. Die Karte ist die
+  eingebaute Karten-Karte von Home Assistant. Darunter steht ein Link zu
+  Google Maps, der nur beim Anklicken geöffnet wird. Mit
+  `show_map_link: false` deaktivierst du den Dialog.
 - Die Karte folgt der Sprache deines Home-Assistant-Profils (Deutsch oder
   Englisch).
 - Die Quellenzeile mit der Lizenz der Preisdaten (MTS-K über Tankerkönig,

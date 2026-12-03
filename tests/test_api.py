@@ -152,6 +152,7 @@ def test_map_stations_cheapest_plus_tracked():
     ids = [s.id for s in data.map_stations("e10", 1, tracked=["c", "far", "nopos"])]
     assert ids == ["b", "c", "far"]
     assert data.map_stations("e10", 0) == []
+    assert data.map_stations("diesel", 5, tracked=["a"]) == []
 
 
 def _load_marker():

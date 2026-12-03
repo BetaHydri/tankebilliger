@@ -150,7 +150,7 @@ class TankData:
         )[: max(limit, 0)]
         chosen = {s.id: s for s in cheapest}
         for station in located:
-            if station.id in tracked:
+            if station.id in tracked and fuel in station.prices:
                 chosen.setdefault(station.id, station)
         return list(chosen.values())
 

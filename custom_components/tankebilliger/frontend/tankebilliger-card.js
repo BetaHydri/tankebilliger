@@ -235,29 +235,43 @@ class TankeBilligerCard extends HTMLElement {
     )}">${esc(label)}</a>`;
   }
 
-  /** One marker per station: the geo_location marker if it exists, else a price sensor. */
-  _mapEntities(focusId, showAll) {
+  _geoIds() {
+    const states = this._hass.states;
+    return Object.keys(states).filter(
+      (id) => id.startsWith("geo_location.") && states[id].attributes.source === "tankebilliger"
+    );
+  }
+
+  /** Fuel types that have map markers (or, without markers, price sensors with a position). */
+  _mapFuels() {
+    const states = this._hass.states;
+    const found = new Set();
+    for (const id of this._geoIds()) found.add(states[id].attributes.fuel);
+    if (!found.size) {
+      for (const id of [...this._config.entities, ...this._config.stations]) {
+        const a = states[id]?.attributes;
+        if (a && a.latitude != null && a.longitude != null) found.add(a.fuel);
+      }
+    }
+    return Object.keys(FUELS).filter((f) => found.has(f));
+  }
+
+  /** One marker per station for the chosen fuel: geo_location marker if present, else a price sensor. */
+  _mapEntities(focusId, showAll, fuel) {
     const states = this._hass.states;
     const stationOf = (id) => states[id]?.attributes?.station_id || id;
     const focusStation = stationOf(focusId);
     const byStation = new Map();
 
-    const geoIds = Object.keys(states).filter(
-      (id) => id.startsWith("geo_location.") && states[id].attributes.source === "tankebilliger"
-    );
-    for (const id of geoIds) byStation.set(stationOf(id), { id, geo: true, price: 0 });
+    for (const id of this._geoIds()) {
+      if (states[id].attributes.fuel === fuel) byStation.set(stationOf(id), { id, geo: true });
+    }
 
     for (const id of [...this._config.entities, ...this._config.stations]) {
-      const s = states[id];
-      const a = s?.attributes;
-      if (!a || a.latitude == null || a.longitude == null) continue;
+      const a = states[id]?.attributes;
+      if (!a || a.fuel !== fuel || a.latitude == null || a.longitude == null) continue;
       const key = stationOf(id);
-      const current = byStation.get(key);
-      if (current?.geo) continue;
-      const price = isValue(s) ? Number(s.state) : Infinity;
-      if (!current || id === focusId || (current.id !== focusId && price < current.price)) {
-        byStation.set(key, { id, geo: false, price });
-      }
+      if (!byStation.has(key)) byStation.set(key, { id, geo: false });
     }
 
     const label = this._config.map_label === "icon" ? "icon" : "state";
@@ -270,13 +284,27 @@ class TankeBilligerCard extends HTMLElement {
     return entities;
   }
 
-  async _openMap(entityId, showAll = false) {
+  async _openMap(entityId, showAll = false, fuel = null) {
     const state = this._hass.states[entityId];
     if (!state) return;
     const t = STRINGS[this._lang];
     const a = state.attributes;
+    const fuels = this._mapFuels();
+    const chosen = fuels.includes(fuel) ? fuel : fuels.includes(a.fuel) ? a.fuel : fuels[0];
     const title = a.station || a.brand || state.attributes.friendly_name || "";
     const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.latitude)},${encodeURIComponent(a.longitude)}`;
+    const fuelButtons =
+      fuels.length > 1
+        ? `<div class="dfuels">${fuels
+            .map((f) => {
+              const meta = FUELS[f];
+              const active = f === chosen;
+              return `<button class="fbtn${active ? " active" : ""}" data-fuel="${f}" style="${
+                active ? `background:${meta.color};color:${meta.text};border-color:${meta.color}` : ""
+              }">${esc(meta.short)}</button>`;
+            })
+            .join("")}</div>`
+        : "";
     this._dialog.innerHTML = `
       <div class="backdrop" data-close>
         <div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -288,14 +316,18 @@ class TankeBilligerCard extends HTMLElement {
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
           </div>
+          ${fuelButtons}
           <div class="dmap" id="dmap"></div>
           <div class="dfoot"><a href="${external}" target="_blank" rel="noopener noreferrer">${esc(t.externalMap)}</a></div>
         </div>
       </div>`;
     const backdrop = this._dialog.querySelector(".backdrop");
     backdrop.addEventListener("click", (ev) => {
-      if (ev.target.closest("[data-toggle-all]")) {
-        this._openMap(entityId, !showAll);
+      const fuelBtn = ev.target.closest("[data-fuel]");
+      if (fuelBtn) {
+        this._openMap(entityId, showAll, fuelBtn.dataset.fuel);
+      } else if (ev.target.closest("[data-toggle-all]")) {
+        this._openMap(entityId, !showAll, chosen);
       } else if (ev.target === backdrop || ev.target.closest("button[data-close]")) {
         this._closeMap();
       }
@@ -307,7 +339,7 @@ class TankeBilligerCard extends HTMLElement {
       const helpers = await window.loadCardHelpers();
       const card = helpers.createCardElement({
         type: "map",
-        entities: this._mapEntities(entityId, showAll),
+        entities: this._mapEntities(entityId, showAll, chosen),
         auto_fit: true,
         default_zoom: 15,
         theme_mode: "auto",
@@ -572,6 +604,12 @@ const CARD_CSS = `
   }
   .dbtn ha-icon { --mdc-icon-size: 20px; }
   .dmap { min-height: 200px; overflow: auto; }
+  .dfuels { display: flex; gap: 8px; padding: 0 16px 10px; }
+  .fbtn {
+    cursor: pointer; border: 1px solid var(--divider-color); border-radius: 999px;
+    padding: 3px 14px; background: transparent; color: var(--primary-text-color);
+    font: inherit; font-size: 0.8em; font-weight: 700;
+  }
   .dmap > * { display: block; }
   .dfoot { padding: 8px 16px; font-size: 0.8em; }
   .dfoot a { color: var(--primary-color); }

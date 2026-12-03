@@ -41,7 +41,8 @@ works with the built-in map card.
   status.
 - Several entries possible, for example "Home" and "Work".
 - A bundled **Lovelace card** in a dark price pylon style or a plain style.
-- Prices as markers on the built-in **map card**.
+- Prices as markers on the built-in Home Assistant **map card**, with a map
+  dialog in the dashboard card that switches between fuel types.
 - German and English user interface and documentation.
 
 ## Important: Germany only
@@ -215,12 +216,11 @@ If a station reports no price for a type, the matching sensor is
 ### Map markers (`geo_location`)
 
 For the cheapest stations (number set by **Stations on the map**) and for all
-tracked stations the integration creates a `geo_location` entity. Its picture
-is a round price badge in the fuel colour (E5 red, E10 green, Diesel yellow)
-with the price of the first selected fuel type. The state is the distance in
-km, the attributes contain `price`, `e5`, `e10`, `diesel`, `address`,
-`brand`, `is_open` and `station_id`. Markers appear and disappear as the
-ranking changes.
+tracked stations the integration creates a `geo_location` entity per selected
+fuel type. Its picture is a round price badge in the fuel colour (E5 red, E10
+green, Diesel yellow). The state is the distance in km, the attributes
+contain `fuel`, `price`, `e5`, `e10`, `diesel`, `address`, `brand`, `is_open`
+and `station_id`. Markers appear and disappear as the ranking changes.
 
 ## Dashboard card
 
@@ -265,7 +265,16 @@ entities:
 ```
 
 In the dashboard card, a click on a station name opens a map dialog with these
-markers, centred on the station.
+markers, centred on the station. Buttons at the top switch the fuel type.
+A plain map card shows the markers of all fuel types at once, so several
+badges can sit on top of each other at the same station.
+
+![Map dialog with price markers](images/map-markers-en.png)
+
+The map is the built-in map card of Home Assistant, so tiles and style follow
+your installation. The screenshot is an illustration with sample data from
+Cologne. The small link below the map opens the location in Google Maps, only
+when you click it.
 
 You can also place individual price sensors on a map card, because they carry
 `latitude` and `longitude` attributes:

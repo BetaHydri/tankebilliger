@@ -43,7 +43,9 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - Mehrere Einträge möglich, zum Beispiel "Zuhause" und "Arbeit".
 - Mitgelieferte **Lovelace-Karte** als dunkle Preistafel oder im schlichten
   Stil.
-- Preise als Marker auf der eingebauten **Karten-Karte**.
+- Preise als Marker auf der eingebauten **Karten-Karte** von Home Assistant,
+  mit einem Kartendialog in der Dashboard-Karte, der zwischen den
+  Kraftstoffarten umschaltet.
 - Deutsche und englische Oberfläche und Dokumentation.
 
 ## Wichtig: Nur Deutschland
@@ -220,13 +222,12 @@ Meldet eine Tankstelle für eine Sorte keinen Preis, ist der zugehörige Sensor
 ### Kartenmarker (`geo_location`)
 
 Für die günstigsten Tankstellen (Anzahl über **Tankstellen auf der Karte**)
-und für alle beobachteten Tankstellen legt die Integration eine
-`geo_location`-Entität an. Ihr Bild ist ein runder Preis-Button in der
-Kraftstofffarbe (E5 rot, E10 grün, Diesel gelb) mit dem Preis der zuerst
-gewählten Kraftstoffart. Der Zustand ist die Entfernung in km, die Attribute
-enthalten `price`, `e5`, `e10`, `diesel`, `address`, `brand`, `is_open` und
-`station_id`. Marker erscheinen und verschwinden, wenn sich die Rangfolge
-ändert.
+und für alle beobachteten Tankstellen legt die Integration je gewählter
+Kraftstoffart eine `geo_location`-Entität an. Ihr Bild ist ein runder
+Preis-Button in der Kraftstofffarbe (E5 rot, E10 grün, Diesel gelb). Der
+Zustand ist die Entfernung in km, die Attribute enthalten `fuel`, `price`,
+`e5`, `e10`, `diesel`, `address`, `brand`, `is_open` und `station_id`. Marker
+erscheinen und verschwinden, wenn sich die Rangfolge ändert.
 
 ## Dashboard-Karte
 
@@ -272,7 +273,17 @@ entities:
 ```
 
 In der Dashboard-Karte öffnet ein Klick auf den Stationsnamen einen
-Kartendialog mit diesen Markern, zentriert auf die Tankstelle.
+Kartendialog mit diesen Markern, zentriert auf die Tankstelle. Schaltflächen
+oben wechseln die Kraftstoffart. Eine normale Karten-Karte zeigt die Marker
+aller Kraftstoffarten gleichzeitig, an einer Tankstelle können deshalb
+mehrere Buttons übereinander liegen.
+
+![Kartendialog mit Preismarkern](images/map-markers-de.png)
+
+Die Karte ist die eingebaute Karten-Karte von Home Assistant, Kacheln und
+Stil folgen also deiner Installation. Der Screenshot ist eine Illustration
+mit Beispieldaten aus Köln. Der kleine Link unter der Karte öffnet den
+Standort in Google Maps, aber erst bei einem Klick.
 
 Auch einzelne Preissensoren lassen sich auf einer Karten-Karte platzieren, da
 sie die Attribute `latitude` und `longitude` haben:

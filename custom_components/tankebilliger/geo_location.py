@@ -21,23 +21,26 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    entities: dict[str, StationGeoLocation] = {}
+    entities: dict[tuple[str, str], StationGeoLocation] = {}
 
     @callback
     def _sync() -> None:
         wanted = {
-            s.id
-            for s in coordinator.data.map_stations(
-                coordinator.marker_fuel, coordinator.map_stations, coordinator.tracked
+            (station.id, fuel)
+            for fuel in coordinator.map_fuels
+            for station in coordinator.data.map_stations(
+                fuel, coordinator.map_stations, coordinator.tracked
             )
         }
-        for station_id in [sid for sid in entities if sid not in wanted]:
-            entry.async_create_task(hass, entities.pop(station_id).async_remove())
+        for key in [k for k in entities if k not in wanted]:
+            entry.async_create_task(hass, entities.pop(key).async_remove())
         new = [
-            StationGeoLocation(coordinator, sid) for sid in wanted if sid not in entities
+            StationGeoLocation(coordinator, station_id, fuel)
+            for station_id, fuel in wanted
+            if (station_id, fuel) not in entities
         ]
         if new:
-            entities.update({e.station_id: e for e in new})
+            entities.update({(e.station_id, e.fuel): e for e in new})
             async_add_entities(new)
 
     _sync()
@@ -45,18 +48,22 @@ async def async_setup_entry(
 
 
 class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
-    """A station as marker on the map; the picture is a price badge."""
+    """A station as marker on the map for one fuel type; the picture is a price badge."""
 
     _attr_icon = "mdi:gas-station"
     _attr_source = DOMAIN
     _attr_unit_of_measurement = UnitOfLength.KILOMETERS
     _attr_should_poll = False
 
-    def __init__(self, coordinator: TankeBilligerCoordinator, station_id: str) -> None:
+    def __init__(
+        self, coordinator: TankeBilligerCoordinator, station_id: str, fuel: str
+    ) -> None:
         super().__init__(coordinator)
         self.station_id = station_id
+        self.fuel = fuel
         station = self.station
-        self._attr_name = station.name if station else station_id
+        name = station.name if station else station_id
+        self._attr_name = f"{name} {FUEL_LABELS[fuel]}"
 
     @property
     def station(self) -> Station | None:
@@ -65,7 +72,12 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
     @property
     def available(self) -> bool:
         station = self.station
-        return super().available and station is not None and station.lat is not None
+        return (
+            super().available
+            and station is not None
+            and station.lat is not None
+            and self.fuel in station.prices
+        )
 
     @property
     def latitude(self) -> float | None:
@@ -85,25 +97,23 @@ class StationGeoLocation(TankeBilligerEntity, GeolocationEvent):
     @property
     def entity_picture(self) -> str | None:
         station = self.station
-        fuel = self.coordinator.marker_fuel
-        if station is None or fuel not in station.prices:
+        if station is None or self.fuel not in station.prices:
             return None
-        return f"{MARKER_URL}/{fuel}/{round(station.prices[fuel] * 1000)}.svg"
+        return f"{MARKER_URL}/{self.fuel}/{round(station.prices[self.fuel] * 1000)}.svg"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         station = self.station
         if station is None:
             return None
-        fuel = self.coordinator.marker_fuel
-        attributes: dict[str, Any] = {
+        return {
+            "station": station.name,
             "station_id": station.id,
             "brand": station.brand,
             "address": station.address,
             "is_open": station.is_open,
-            "marker_fuel": FUEL_LABELS[fuel],
-            "price": station.prices.get(fuel),
-            "price_since": station.price_since.get(fuel),
+            "fuel": self.fuel,
+            "price": station.prices.get(self.fuel),
+            "price_since": station.price_since.get(self.fuel),
+            **station.prices,
         }
-        attributes.update(station.prices)
-        return attributes
