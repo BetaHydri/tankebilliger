@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.4] - 2026-12-03
+
+### Added
+
+- Card: the name of a charging site in the list is a link (with
+  `show_map_link`) that opens a map of the site, with all charging markers.
+
+### Changed
+
+- All twelve charging sites of the sensor get a map marker (was ten).
+
 ## [0.5.3] - 2026-12-03
 
 ### Added

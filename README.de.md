@@ -363,7 +363,7 @@ charger_min_power: 50
   Anschlüssen und Anzahl der Ladepunkte), `tracker`, `radius_km` und
   `nearest_distance_km` kannst du in Automatisierungen nutzen.
 - Blaue Kartenmarker mit Blitz und Leistung, zum Beispiel "150 kW", für die
-  zehn nächsten Standorte, in der Quelle `tankebilliger` der Karten-Karte. Der
+  zwölf nächsten Standorte, in der Quelle `tankebilliger` der Karten-Karte. Der
   Kartendialog der Karte zeigt sie auch.
 - In der Karte den Bereich **Ladestationen in der Nähe von *Name des
   Trackers*** mit Entfernung, Leistung (AC oder DC), Steckertypen, Anzahl der

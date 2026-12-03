@@ -224,6 +224,13 @@ class TankeBilligerCard extends HTMLElement {
         this._openMap(mapLink.dataset.map);
         return;
       }
+      const chargerLink = ev.target.closest("[data-charger-map]");
+      if (chargerLink) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._openChargerMap(chargerLink.dataset.chargerMap);
+        return;
+      }
       const target = ev.target.closest("[data-entity]");
       if (target && this._hass) {
         this.dispatchEvent(
@@ -628,12 +635,57 @@ class TankeBilligerCard extends HTMLElement {
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
+    await this._mountMap(this._mapEntities(entityId, showAll, chosen), external);
+  }
 
+  /** Map of one charging site: all charging markers, the clicked one in focus. */
+  async _openChargerMap(chargerId) {
+    const states = this._hass.states;
+    const t = STRINGS[this._lang];
+    const geo = this._geoIds().filter((id) => states[id].attributes.charger);
+    const focusId = geo.find((id) => states[id].attributes.id === chargerId);
+    if (!focusId) return;
+    const a = states[focusId].attributes;
+    const title = a.name || a.operator || "";
+    const pos = this._pos(a) || { lat: 0, lon: 0 };
+    const external = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pos.lat)},${encodeURIComponent(pos.lon)}`;
+    this._dialog.innerHTML = `
+      <div class="backdrop" data-close>
+        <div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+          <div class="dhead">
+            <ha-icon icon="mdi:ev-station"></ha-icon>
+            <div class="dtitle">${esc(title)}<div class="meta">${esc(a.address || "")}</div></div>
+            <button class="dbtn" data-close aria-label="${esc(t.close)}" title="${esc(t.close)}">
+              <ha-icon icon="mdi:close"></ha-icon>
+            </button>
+          </div>
+          <div class="dmap" id="dmap"></div>
+          <div class="dfoot"><a href="${external}" target="_blank" rel="noopener noreferrer">${esc(t.externalMap)}</a></div>
+        </div>
+      </div>`;
+    const backdrop = this._dialog.querySelector(".backdrop");
+    backdrop.addEventListener("click", (ev) => {
+      if (ev.target === backdrop || ev.target.closest("button[data-close]")) this._closeMap();
+    });
+    document.removeEventListener("keydown", this._onKey);
+    document.addEventListener("keydown", this._onKey);
+    const entities = geo.map((id) => ({ entity: id, focus: id === focusId }));
+    if (states["zone.home"]) entities.push({ entity: "zone.home", focus: false });
+    for (const id of this._config.chargers) {
+      const tracker = states[id]?.attributes?.tracker;
+      if (tracker && states[tracker] && !entities.some((e) => e.entity === tracker)) {
+        entities.push({ entity: tracker, focus: false });
+      }
+    }
+    await this._mountMap(entities, external);
+  }
+
+  async _mountMap(entities, external) {
     try {
       const helpers = await window.loadCardHelpers();
       const card = helpers.createCardElement({
         type: "map",
-        entities: this._mapEntities(entityId, showAll, chosen),
+        entities,
         auto_fit: true,
         default_zoom: 15,
         theme_mode: "auto",
@@ -986,7 +1038,13 @@ class TankeBilligerCard extends HTMLElement {
           return `<div class="nrow" data-entity="${esc(id)}">
             <div class="ninfo">
               <div class="nameline">
-                <div class="sname">${esc(c.name || c.operator || "")}</div>
+                <div class="sname">${
+                  this._config.show_map_link && c.latitude != null
+                    ? `<a href="#" data-charger-map="${esc(c.id)}" title="${esc(t.openMap)}">${esc(
+                        c.name || c.operator || ""
+                      )}</a>`
+                    : esc(c.name || c.operator || "")
+                }</div>
                 ${this._navLink(c)}
               </div>
               <div class="meta">${esc(detail)}</div>

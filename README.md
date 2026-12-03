@@ -347,7 +347,7 @@ charger_min_power: 50
   of points), `tracker`, `radius_km` and `nearest_distance_km` can be used in
   automations.
 - Blue map markers with a lightning bolt and the power, for example
-  "150 kW", for the ten closest sites, in the `tankebilliger` source of the
+  "150 kW", for the twelve closest sites, in the `tankebilliger` source of the
   map card. The map dialog of the card shows them too.
 - In the card, the section **Charging stations near *name of the tracker***
   with distance, power (AC or DC), connector types, number of points and a
