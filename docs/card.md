@@ -55,7 +55,8 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `show_average` | boolean | `true` | Show average and the difference in cent |
 | `show_address` | boolean | `true` | Show the address of the station |
 | `show_map_link` | boolean | `true` | Station name opens a map dialog with the station markers |
-| `show_navigation` | boolean | `false` | Small navigation icon next to the station name, opens Google Maps directions |
+| `show_navigation` | boolean | `false` | Small navigation icon next to the station name, opens directions in a maps app |
+| `navigation_provider` | string | `auto` | `auto` (Apple Maps on iPhone and iPad, Google Maps elsewhere), `google` or `apple` |
 | `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
 At least one of `entities` or `stations` is required.
@@ -196,9 +197,9 @@ Tips:
 ## Navigation link
 
 With `show_navigation: true` the card shows a small blue navigation icon next
-to every station name. A tap opens Google Maps with directions to the
-station. On a phone this starts the Maps app, so you can navigate straight to
-the station.
+to every station name. A tap opens directions to the station in Google Maps,
+or in Apple Maps on an iPhone or iPad. On a phone this starts the Maps app, so
+you can navigate straight to the station.
 
 ```yaml
 type: custom:tankebilliger-card
@@ -217,6 +218,12 @@ and `station_longitude` on the Cheapest sensors). If a station has no position,
 the address is used instead. The option is off by default, and no request to
 Google is made until you tap the icon. It can also be switched on in the
 visual card editor.
+
+The option `navigation_provider` chooses the maps app. With the default `auto`,
+iPhones and iPads use Apple Maps (`maps.apple.com`) and all other devices use
+Google Maps. Set `google` or `apple` to force one of them. On an iPhone the
+Google link also works: it opens the Google Maps app if it is installed, and
+otherwise the Google Maps website.
 
 ## How it works
 

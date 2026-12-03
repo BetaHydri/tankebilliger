@@ -256,9 +256,11 @@ stations:
 Full documentation with all options: [docs/card.md](docs/card.md).
 
 Optional navigation: with `show_navigation: true` every station gets a small
-navigation icon. A tap opens Google Maps with directions to the station, on a
-phone in the Maps app. The destination is the GPS position of the station.
-Nothing is sent to Google until you tap the icon.
+navigation icon. A tap opens directions to the station in Google Maps, or in
+Apple Maps on an iPhone or iPad (`navigation_provider: auto`, also `google` or
+`apple`). On a phone this starts the Maps app. The destination is the GPS
+position of the station. Nothing is sent to Google or Apple until you tap the
+icon.
 
 ![Card with navigation icons](images/card-navigation-en.png)
 

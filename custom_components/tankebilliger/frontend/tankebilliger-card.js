@@ -43,7 +43,11 @@ const STRINGS = {
     editorShowAverage: "Show average",
     editorShowAddress: "Show address",
     editorShowMap: "Show on map",
-    editorShowNav: "Show navigation link (Google Maps)",
+    editorShowNav: "Show navigation link",
+    editorNavProvider: "Navigation app",
+    providerAuto: "Automatic (Apple Maps on iPhone and iPad)",
+    providerGoogle: "Google Maps",
+    providerApple: "Apple Maps",
     editorMapLabel: "Map marker shows",
     labelState: "Price",
     labelIcon: "Gas station icon",
@@ -78,7 +82,11 @@ const STRINGS = {
     editorShowAverage: "Durchschnitt anzeigen",
     editorShowAddress: "Adresse anzeigen",
     editorShowMap: "Auf Karte zeigen",
-    editorShowNav: "Navigations-Link anzeigen (Google Maps)",
+    editorShowNav: "Navigations-Link anzeigen",
+    editorNavProvider: "Navigations-App",
+    providerAuto: "Automatisch (Apple Karten auf iPhone und iPad)",
+    providerGoogle: "Google Maps",
+    providerApple: "Apple Karten",
     editorMapLabel: "Marker auf der Karte zeigt",
     labelState: "Preis",
     labelIcon: "Tankstellen-Symbol",
@@ -175,6 +183,7 @@ class TankeBilligerCard extends HTMLElement {
       show_address: true,
       show_map_link: true,
       show_navigation: false,
+      navigation_provider: "auto",
       ...config,
       entities,
       stations,
@@ -240,15 +249,22 @@ class TankeBilligerCard extends HTMLElement {
     return lat == null || lon == null ? null : { lat, lon };
   }
 
-  /** Opens turn-by-turn directions in Google Maps (the Maps app on phones); only on click. */
+  /** Opens turn-by-turn directions in Google or Apple Maps (the Maps app on phones); only on click. */
   _navLink(attrs) {
     if (!this._config.show_navigation) return "";
     const pos = this._pos(attrs);
     const destination = pos ? `${pos.lat},${pos.lon}` : attrs.address;
     if (!destination) return "";
-    const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-      destination
-    )}&travelmode=driving`;
+    const provider = this._config.navigation_provider;
+    const ios =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const url =
+      provider === "apple" || (provider !== "google" && ios)
+        ? `https://maps.apple.com/?daddr=${encodeURIComponent(destination)}&dirflg=d`
+        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+            destination
+          )}&travelmode=driving`;
     const title = esc(STRINGS[this._lang].navigate);
     return `<a class="nav" data-nav href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${title}" aria-label="${title}"><ha-icon icon="mdi:navigation-variant"></ha-icon></a>`;
   }
@@ -714,6 +730,7 @@ class TankeBilligerCardEditor extends HTMLElement {
         show_address: t.editorShowAddress,
         show_map_link: t.editorShowMap,
         show_navigation: t.editorShowNav,
+        navigation_provider: t.editorNavProvider,
         map_label: t.editorMapLabel,
       }[name] || name
     );
@@ -753,6 +770,19 @@ class TankeBilligerCardEditor extends HTMLElement {
           { name: "show_map_link", selector: { boolean: {} } },
           { name: "show_navigation", selector: { boolean: {} } },
         ],
+      },
+      {
+        name: "navigation_provider",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "auto", label: t.providerAuto },
+              { value: "google", label: t.providerGoogle },
+              { value: "apple", label: t.providerApple },
+            ],
+          },
+        },
       },
       {
         name: "map_label",

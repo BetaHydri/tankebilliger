@@ -56,7 +56,8 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `show_average` | Wahrheitswert | `true` | Durchschnitt und Differenz in Cent anzeigen |
 | `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
 | `show_map_link` | Wahrheitswert | `true` | Stationsname öffnet einen Kartendialog mit den Stationsmarkern |
-| `show_navigation` | Wahrheitswert | `false` | Kleines Navigations-Symbol neben dem Stationsnamen, öffnet die Route in Google Maps |
+| `show_navigation` | Wahrheitswert | `false` | Kleines Navigations-Symbol neben dem Stationsnamen, öffnet die Route in einer Karten-App |
+| `navigation_provider` | Text | `auto` | `auto` (Apple Karten auf iPhone und iPad, sonst Google Maps), `google` oder `apple` |
 | `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
 Mindestens `entities` oder `stations` ist erforderlich.
@@ -200,9 +201,9 @@ Tipps:
 ## Navigations-Link
 
 Mit `show_navigation: true` zeigt die Karte neben jedem Stationsnamen ein
-kleines blaues Navigations-Symbol. Ein Tipp öffnet Google Maps mit der Route
-zur Tankstelle. Auf dem Handy startet das die Maps-App, du kannst also direkt
-zur Tankstelle navigieren.
+kleines blaues Navigations-Symbol. Ein Tipp öffnet die Route zur Tankstelle in
+Google Maps, auf einem iPhone oder iPad in Apple Karten. Auf dem Handy startet
+das die Karten-App, du kannst also direkt zur Tankstelle navigieren.
 
 ```yaml
 type: custom:tankebilliger-card
@@ -221,6 +222,12 @@ Ziel ist die GPS-Position der Tankstelle aus den Sensor-Attributen
 keine Position, wird die Adresse verwendet. Die Option ist standardmäßig aus,
 und erst beim Tippen auf das Symbol geht eine Anfrage an Google. Sie lässt
 sich auch im visuellen Karteneditor einschalten.
+
+Mit `navigation_provider` wählst du die Karten-App. Beim Standard `auto`
+nutzen iPhone und iPad Apple Karten (`maps.apple.com`), alle anderen Geräte
+Google Maps. Mit `google` oder `apple` erzwingst du eine der beiden. Auf dem
+iPhone funktioniert auch der Google-Link: Er öffnet die Google-Maps-App, wenn
+sie installiert ist, sonst die Google-Maps-Webseite.
 
 ## Funktionsweise
 

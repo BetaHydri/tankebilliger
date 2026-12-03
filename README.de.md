@@ -264,9 +264,11 @@ stations:
 Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.md).
 
 Optionale Navigation: Mit `show_navigation: true` bekommt jede Tankstelle ein
-kleines Navigations-Symbol. Ein Tipp öffnet Google Maps mit der Route zur
-Tankstelle, auf dem Handy in der Maps-App. Ziel ist die GPS-Position der
-Tankstelle. Erst beim Tippen auf das Symbol wird etwas an Google gesendet.
+kleines Navigations-Symbol. Ein Tipp öffnet die Route zur Tankstelle in Google Maps,
+auf einem iPhone oder iPad in Apple Karten (`navigation_provider: auto`, auch
+`google` oder `apple`). Auf dem Handy startet das die Karten-App. Ziel ist die
+GPS-Position der Tankstelle. Erst beim Tippen auf das Symbol wird etwas an
+Google oder Apple gesendet.
 
 ![Karte mit Navigations-Symbolen](images/card-navigation-de.png)
 

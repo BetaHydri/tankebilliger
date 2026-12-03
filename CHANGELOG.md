@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.6] - 2026-12-03
+
+### Added
+
+- Add the card option `navigation_provider` (`auto`, `google`, `apple`). With
+  the default `auto`, the navigation icon opens Apple Maps on an iPhone or
+  iPad and Google Maps on all other devices. The option is also in the visual
+  card editor.
+
 ## [0.1.5] - 2026-12-03
 
 ### Added
