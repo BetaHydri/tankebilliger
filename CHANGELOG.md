@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- Show opening hours in the card: "Closes at 20:30", "Opens at 06:00" or
+  "24/7". Add the attributes `opening_hours` and `open_24h` to the price
+  sensors of the data source TankPuls. InfraNode does not provide opening
+  hours. Switch off with the card option `show_hours`.
+- Show a price trend arrow in the card: red up when the price rose, green down
+  when it fell. The card compares the current price with the last different
+  price in the Home Assistant recorder history (`trend_hours`, default 24).
+  Switch off with the card option `show_trend`.
+
+### Changed
+
+- Let the station name wrap in the favourite station tiles.
+- Refresh the card screenshots.
+
 ## [0.1.6] - 2026-12-03
 
 ### Added

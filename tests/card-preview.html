@@ -66,6 +66,24 @@
   </script>
   <script>
     const attribution = "Preise: MTS-K über Tankerkönig (CC BY 4.0) · TankPuls";
+    const ALL_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const berlinMinutes = () => {
+      const p = Object.fromEntries(
+        new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+          .formatToParts(new Date()).map((x) => [x.type, x.value])
+      );
+      return Number(p.hour) * 60 + Number(p.minute);
+    };
+    const clock = (m) => {
+      const x = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+    };
+    // Opening hours that are open now and close in `plusMinutes` (rounded to 30 minutes).
+    const closesIn = (plusMinutes) => {
+      const now = berlinMinutes();
+      return { opening_hours: [{ days: ALL_DAYS, open: clock(now - 60), close: clock(Math.round((now + plusMinutes) / 30) * 30) }] };
+    };
+    const open24 = { open_24h: true, opening_hours: [] };
     const since = new Date();
     since.setHours(7, 12, 0, 0);
     const iso = since.toISOString();
@@ -78,7 +96,7 @@
     const states = {
       "sensor.zuhause_cheapest_e10": cheapest("e10", "sensor.zuhause_cheapest_e10", 1.729, {
         station: "star Tankstelle", brand: "STAR", address: "Brühler Straße 223, 50968 Köln",
-        distance_km: 4.2, average: 1.774, median: 1.779,
+        distance_km: 4.2, average: 1.774, median: 1.779, ...closesIn(150),
       }),
       "sensor.zuhause_cheapest_e5": cheapest("e5", "sensor.zuhause_cheapest_e5", 1.789, {
         station: "star Tankstelle", brand: "STAR", address: "Brühler Straße 223, 50968 Köln",
@@ -86,23 +104,45 @@
       }),
       "sensor.zuhause_cheapest_diesel": cheapest("diesel", "sensor.zuhause_cheapest_diesel", 1.989, {
         station: "JET KOELN OLPENER STR. 60", brand: "JET", address: "Olpener Str. 60, 51103 Köln",
-        distance_km: 4.1, average: 2.031, median: 2.029,
+        distance_km: 4.1, average: 2.031, median: 2.029, ...open24,
       }),
     };
-    const station = (id, name, brand, address, km, open, prices) => {
+    const station = (id, name, brand, address, km, open, prices, extra = {}) => {
       for (const [fuel, value] of Object.entries(prices)) {
         states[`sensor.${id}_${fuel}`] = {
           entity_id: `sensor.${id}_${fuel}`,
           state: String(value),
-          attributes: { fuel, station: name, brand, station_id: id, address, distance_km: km, is_open: open, attribution, latitude: 50.93, longitude: 6.96 },
+          attributes: { fuel, station: name, brand, station_id: id, address, distance_km: km, is_open: open, attribution, latitude: 50.93, longitude: 6.96, ...extra },
         };
       }
     };
-    station("aral", "Aral Tankstelle", "ARAL", "Riehler Straße 12-14, 50668 Köln", 1.7, true, { e10: 1.779, diesel: 2.039 });
-    station("shell", "Shell Koeln Messekreisel 1", "Shell", "Messekreisel 1, 50679 Köln", 1.8, false, { e10: 1.779, diesel: 2.059 });
-    station("total", "TotalEnergies Koeln", "TotalEnergies", "Holzmarkt 49, 50676 Köln", 0.7, true, { e10: 1.749, diesel: 2.029 });
+    station("aral", "Aral Tankstelle", "ARAL", "Riehler Straße 12-14, 50668 Köln", 1.7, true, { e10: 1.779, diesel: 2.039 }, closesIn(120));
+    station("shell", "Shell Koeln Messekreisel 1", "Shell", "Messekreisel 1, 50679 Köln", 1.8, false, { e10: 1.779, diesel: 2.059 }, { opening_hours: [{ days: ALL_DAYS, open: clock(berlinMinutes() + 90), close: clock(berlinMinutes() + 90 + 600) }] });
+    station("total", "TotalEnergies Koeln", "TotalEnergies", "Holzmarkt 49, 50676 Köln", 0.7, true, { e10: 1.749, diesel: 2.029 }, open24);
 
-    const hass = { language: lang, locale: { language: lang }, states };
+    // Mock recorder history: previous price per entity (no entry = unchanged).
+    const previous = {
+      "sensor.zuhause_cheapest_e10": 1.759,
+      "sensor.zuhause_cheapest_e5": 1.789,
+      "sensor.zuhause_cheapest_diesel": 1.969,
+      "sensor.aral_e10": 1.799,
+      "sensor.aral_diesel": 2.029,
+      "sensor.shell_e10": 1.759,
+      "sensor.total_diesel": 2.049,
+    };
+    const callWS = async (msg) => {
+      const now = Date.now() / 1000;
+      return Object.fromEntries(
+        msg.entity_ids.map((id) => {
+          const entries = [{ s: states[id].state, lu: now - 86400 }];
+          if (previous[id]) entries.unshift({ s: String(previous[id]), lu: now - 90000 });
+          if (previous[id]) entries[1] = { s: states[id].state, lu: now - 3 * 3600 };
+          return [id, entries];
+        })
+      );
+    };
+
+    const hass = { language: lang, locale: { language: lang }, states, callWS };
     const mount = (id, config) => {
       const card = document.createElement("tankebilliger-card");
       card.setConfig(config);

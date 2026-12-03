@@ -73,6 +73,8 @@ class Station:
     in_area: bool = True
     prices: dict[str, float] = field(default_factory=dict)
     price_since: dict[str, str | None] = field(default_factory=dict)
+    open_24h: bool = False
+    opening_hours: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def address(self) -> str:
@@ -267,6 +269,19 @@ class TankPulsClient:
         return station
 
 
+def _parse_opening_hours(raw: Any) -> list[dict[str, Any]]:
+    """Flatten TankPuls opening hours to `{days, open, close}` ranges."""
+    ranges: list[dict[str, Any]] = []
+    for entry in raw or []:
+        days = [d for d in entry.get("days") or [] if isinstance(d, str)]
+        for span in entry.get("times") or []:
+            if span.get("open") and span.get("close"):
+                ranges.append(
+                    {"days": days, "open": span["open"], "close": span["close"]}
+                )
+    return ranges
+
+
 def _parse_tankpuls_station(raw: dict[str, Any]) -> Station:
     distance_m = raw.get("distanceM")
     return Station(
@@ -280,6 +295,8 @@ def _parse_tankpuls_station(raw: dict[str, Any]) -> Station:
         lon=raw.get("lng"),
         is_open=raw.get("status") == "open",
         distance_km=round(distance_m / 1000, 2) if distance_m is not None else None,
+        open_24h=bool(raw.get("isOpen24h")),
+        opening_hours=_parse_opening_hours(raw.get("openingHours")),
     )
 
 

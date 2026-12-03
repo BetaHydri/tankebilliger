@@ -196,7 +196,7 @@ exact ID in the entity settings.
 
 | Sensor | Value | Attributes |
 | --- | --- | --- |
-| Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `price_since`, `average`, `median`, `stations` |
+| Cheapest *type* | Lowest price in €/L among the open stations | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Average *type* | Mean in €/L among the open stations | `fuel`, `median`, `stations` (number of stations considered) |
 | Open stations | Number of currently open stations (diagnostic) | `total_stations`, `retrieved_at` |
 
@@ -207,7 +207,7 @@ station with a price the value is **unknown**.
 
 | Entity | Value | Attributes |
 | --- | --- | --- |
-| Sensor *type* | Price in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `price_since` |
+| Sensor *type* | Price in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `open_24h`, `opening_hours`, `price_since` |
 | Binary sensor Open | on when the station is open | |
 
 If a station reports no price for a type, the matching sensor is
@@ -254,6 +254,12 @@ stations:
 | ![Pylon](images/card-pylon-en.png) | ![Plain](images/card-plain-en.png) | ![Stations](images/card-stations-en.png) |
 
 Full documentation with all options: [docs/card.md](docs/card.md).
+
+Opening hours and trend: a station shows "Closes at 20:30", "Opens at 06:00"
+or "24/7" (data source TankPuls only), and a small red arrow up or green arrow
+down tells you that the price rose or fell. The arrow comes from the Home
+Assistant recorder history, so it needs no extra requests. Hover over it to see
+the old price. Switch them off with `show_hours: false` and `show_trend: false`.
 
 Optional navigation: with `show_navigation: true` every station gets a small
 navigation icon. A tap opens directions to the station in Google Maps, or in

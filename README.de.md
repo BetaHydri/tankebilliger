@@ -202,7 +202,7 @@ Entitätseinstellungen.
 
 | Sensor | Wert | Attribute |
 | --- | --- | --- |
-| Günstigster *Sorte* | Niedrigster Preis in €/L unter den geöffneten Tankstellen | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `price_since`, `average`, `median`, `stations` |
+| Günstigster *Sorte* | Niedrigster Preis in €/L unter den geöffneten Tankstellen | `fuel`, `station`, `brand`, `address`, `distance_km`, `station_id`, `station_latitude`, `station_longitude`, `open_24h`, `opening_hours`, `price_since`, `average`, `median`, `stations` |
 | Durchschnitt *Sorte* | Mittelwert in €/L unter den geöffneten Tankstellen | `fuel`, `median`, `stations` (Anzahl der berücksichtigten Tankstellen) |
 | Geöffnete Tankstellen | Anzahl der aktuell geöffneten Tankstellen (Diagnose) | `total_stations`, `retrieved_at` |
 
@@ -213,7 +213,7 @@ Gibt es keine geöffnete Tankstelle mit Preis, ist der Wert **unbekannt**.
 
 | Entität | Wert | Attribute |
 | --- | --- | --- |
-| Sensor *Sorte* | Preis in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `price_since` |
+| Sensor *Sorte* | Preis in €/L | `fuel`, `station`, `brand`, `station_id`, `address`, `distance_km`, `latitude`, `longitude`, `is_open`, `open_24h`, `opening_hours`, `price_since` |
 | Binärsensor Geöffnet | an, wenn die Tankstelle geöffnet ist | |
 
 Meldet eine Tankstelle für eine Sorte keinen Preis, ist der zugehörige Sensor
@@ -262,6 +262,13 @@ stations:
 | ![Preistafel](images/card-pylon-de.png) | ![Schlicht](images/card-plain-de.png) | ![Tankstellen](images/card-stations-de.png) |
 
 Vollständige Dokumentation mit allen Optionen: [docs/card.de.md](docs/card.de.md).
+
+Öffnungszeiten und Trend: Eine Tankstelle zeigt "Schließt um 20:30", "Öffnet
+um 06:00" oder "24/7" (nur Datenquelle TankPuls), und ein kleiner roter Pfeil
+nach oben oder grüner Pfeil nach unten zeigt, dass der Preis gestiegen oder
+gesunken ist. Der Pfeil stammt aus dem Verlauf im Home-Assistant-Recorder und
+braucht keine zusätzlichen Anfragen. Mit der Maus siehst du den alten Preis.
+Mit `show_hours: false` und `show_trend: false` schaltest du beides ab.
 
 Optionale Navigation: Mit `show_navigation: true` bekommt jede Tankstelle ein
 kleines Navigations-Symbol. Ein Tipp öffnet die Route zur Tankstelle in Google Maps,

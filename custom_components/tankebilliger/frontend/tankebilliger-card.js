@@ -36,6 +36,13 @@ const STRINGS = {
     close: "Close",
     externalMap: "Open in Google Maps",
     navigate: "Navigate to the station",
+    closesAt: "Closes at",
+    opensAt: "Opens at",
+    open24: "24/7",
+    wasPrice: "Was",
+    changedAt: "changed",
+    editorShowHours: "Show opening hours",
+    editorShowTrend: "Show price trend arrow",
     editorTitle: "Title",
     editorEntities: "Cheapest price sensors",
     editorStations: "Station price sensors",
@@ -75,6 +82,13 @@ const STRINGS = {
     close: "Schließen",
     externalMap: "In Google Maps öffnen",
     navigate: "Zur Tankstelle navigieren",
+    closesAt: "Schließt um",
+    opensAt: "Öffnet um",
+    open24: "24/7",
+    wasPrice: "Vorher",
+    changedAt: "geändert",
+    editorShowHours: "Öffnungszeiten anzeigen",
+    editorShowTrend: "Preis-Trendpfeil anzeigen",
     editorTitle: "Titel",
     editorEntities: "Sensoren \"Günstigster ...\"",
     editorStations: "Preissensoren von Tankstellen",
@@ -184,6 +198,9 @@ class TankeBilligerCard extends HTMLElement {
       show_map_link: true,
       show_navigation: false,
       navigation_provider: "auto",
+      show_hours: true,
+      show_trend: true,
+      trend_hours: 24,
       ...config,
       entities,
       stations,
@@ -194,10 +211,12 @@ class TankeBilligerCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._mapCard) this._mapCard.hass = hass;
+    this._checkTrend();
     this._render();
   }
 
   disconnectedCallback() {
+    clearTimeout(this._trendTimer);
     this._closeMap();
   }
 
@@ -247,6 +266,133 @@ class TankeBilligerCard extends HTMLElement {
     const lat = attrs.latitude ?? attrs.station_latitude;
     const lon = attrs.longitude ?? attrs.station_longitude;
     return lat == null || lon == null ? null : { lat, lon };
+  }
+
+  /** Price trend from the recorder history: the last change of the price within `trend_hours`. */
+  _checkTrend() {
+    if (!this._config || !this._config.show_trend || !this._hass) return;
+    this._trendSeen = this._trendSeen || {};
+    const ids = [...this._config.entities, ...this._config.stations];
+    const stale = ids.filter(
+      (id) =>
+        this._hass.states[id] &&
+        (!(id in this._trendSeen) || this._trendSeen[id] !== this._hass.states[id].last_changed)
+    );
+    if (!stale.length) return;
+    for (const id of stale) this._trendSeen[id] = this._hass.states[id].last_changed;
+    clearTimeout(this._trendTimer);
+    this._trendTimer = setTimeout(() => this._loadTrend(ids), 500);
+  }
+
+  async _loadTrend(ids) {
+    const hours = Number(this._config.trend_hours) || 24;
+    const known = ids.filter((id) => this._hass.states[id]);
+    if (!known.length) return;
+    let result;
+    try {
+      result = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(Date.now() - hours * 3600e3).toISOString(),
+        end_time: new Date().toISOString(),
+        entity_ids: known,
+        include_start_time_state: true,
+        significant_changes_only: false,
+        minimal_response: true,
+        no_attributes: true,
+      });
+    } catch (err) {
+      return;
+    }
+    const trend = {};
+    for (const id of known) {
+      const runs = [];
+      for (const entry of result?.[id] || []) {
+        const value = Number(entry.s);
+        if (entry.s === "" || !Number.isFinite(value)) continue;
+        if (!runs.length || runs[runs.length - 1].value !== value) {
+          runs.push({ value, time: entry.lu ?? entry.lc });
+        }
+      }
+      if (runs.length < 2) continue;
+      const cur = runs[runs.length - 1];
+      const prev = runs[runs.length - 2];
+      trend[id] = {
+        dir: cur.value > prev.value ? "up" : "down",
+        cur: cur.value,
+        prev: prev.value,
+        time: cur.time,
+      };
+    }
+    this._trend = trend;
+    this._render();
+  }
+
+  _trendBadge(entityId) {
+    const tr = this._config.show_trend && this._trend && this._trend[entityId];
+    if (!tr) return "";
+    const t = STRINGS[this._lang];
+    const up = tr.dir === "up";
+    const diff = Math.abs(tr.cur - tr.prev) * 100;
+    const when = typeof tr.time === "number" ? this._time(new Date(tr.time * 1000).toISOString()) : "";
+    const title = `${up ? "+" : "−"}${this._number(diff, 1)} ct · ${t.wasPrice} ${this._number(
+      tr.prev,
+      3
+    )} €/L${when ? ` · ${t.changedAt} ${when}` : ""}`;
+    return `<span class="trend ${up ? "up" : "down"}" title="${esc(title)}">${up ? "▲" : "▼"}</span>`;
+  }
+
+  /** Opening state of a station in Germany: 24/7, closes at HH:MM, or opens at HH:MM. */
+  _hoursInfo(attrs, isOpen) {
+    if (!this._config.show_hours) return null;
+    if (attrs.open_24h) return { kind: "24h" };
+    const ranges = Array.isArray(attrs.opening_hours) ? attrs.opening_hours : [];
+    if (!ranges.length) return null;
+    const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Berlin",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value])
+    );
+    const today = parts.weekday.slice(0, 3).toLowerCase();
+    const yesterday = days[(days.indexOf(today) + 6) % 7];
+    const now = Number(parts.hour) * 60 + Number(parts.minute);
+    const minutes = (s) => {
+      const [h, m] = String(s).split(":").map(Number);
+      return h * 60 + m;
+    };
+    const format = (m) => {
+      const x = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+    };
+    const spans = [];
+    for (const r of ranges) {
+      const open = minutes(r.open);
+      let close = minutes(r.close);
+      const wraps = close <= open;
+      if (r.days.includes(today)) spans.push({ open, close: wraps ? close + 1440 : close });
+      if (wraps && r.days.includes(yesterday)) spans.push({ open: open - 1440, close });
+    }
+    if (isOpen) {
+      const cur = spans.find((s) => s.open <= now && now < s.close);
+      return cur ? { kind: "closes", time: format(cur.close) } : null;
+    }
+    const next = spans.filter((s) => s.open > now).sort((a, b) => a.open - b.open)[0];
+    return next ? { kind: "opens", time: format(next.open) } : null;
+  }
+
+  _hoursBadge(attrs, isOpen) {
+    const t = STRINGS[this._lang];
+    const info = this._hoursInfo(attrs, isOpen);
+    if (info?.kind === "24h") return `<span class="badge open24">${esc(t.open24)}</span>`;
+    if (info?.kind === "closes") return `<span class="badge open">${esc(t.closesAt)} ${info.time}</span>`;
+    if (info?.kind === "opens") return `<span class="badge closed">${esc(t.opensAt)} ${info.time}</span>`;
+    return `<span class="badge ${isOpen ? "open" : "closed"}">${esc(isOpen ? t.open : t.closed)}</span>`;
   }
 
   /** Opens turn-by-turn directions in Google or Apple Maps (the Maps app on phones); only on click. */
@@ -448,6 +594,11 @@ class TankeBilligerCard extends HTMLElement {
     }
     const since = this._time(a.price_since);
     if (since) chips.push(`<span class="chip">${esc(t.since)} ${esc(since)}</span>`);
+    const hours = this._hoursInfo(a, true);
+    if (hours) {
+      const label = hours.kind === "24h" ? t.open24 : `${t.closesAt} ${hours.time}`;
+      chips.push(`<span class="chip">${esc(label)}</span>`);
+    }
 
     return `<div class="row" data-entity="${esc(entityId)}">
         ${this._fuelTag(fuel)}
@@ -458,7 +609,7 @@ class TankeBilligerCard extends HTMLElement {
           </div>
           <div class="meta">${esc(detail)}</div>
         </div>
-        <div class="price">${renderPrice(price, this._decimal)}</div>
+        <div class="price">${this._trendBadge(entityId)}${renderPrice(price, this._decimal)}</div>
       </div>
       ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}`;
   }
@@ -497,7 +648,7 @@ class TankeBilligerCard extends HTMLElement {
           const isBest = ok && Number(s.state) === best[fuel] && groups.size > 1;
           return `<div class="sprice${isBest ? " best" : ""}" data-entity="${esc(s.entity_id)}">
               ${this._fuelTag(fuel)}
-              <span class="sprice-value">${ok ? renderPrice(Number(s.state), this._decimal, false) : "–"}</span>
+              <span class="sprice-value">${ok ? this._trendBadge(s.entity_id) + renderPrice(Number(s.state), this._decimal, false) : "–"}</span>
             </div>`;
         })
         .join("");
@@ -505,7 +656,7 @@ class TankeBilligerCard extends HTMLElement {
           <div class="shead">
             <div class="sname">${this._mapLink(a, a.station || a.brand || "", states[0].entity_id)}</div>
             ${this._navLink(a)}
-            <span class="badge ${open ? "open" : "closed"}">${esc(open ? t.open : t.closed)}</span>
+            ${this._hoursBadge(a, open)}
           </div>
           <div class="meta">${esc(
             [this._config.show_address ? a.address : null, a.distance_km != null ? `${this._number(a.distance_km, 1)} ${t.km}` : null]
@@ -595,7 +746,7 @@ const CARD_CSS = `
   .station { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nameline { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .nameline .station { min-width: 0; }
-  .shead .sname { flex: 1; min-width: 0; }
+  .shead .sname { flex: 1 1 140px; min-width: 0; }
   a.nav {
     display: inline-flex; align-items: center; justify-content: center; flex: none;
     width: 26px; height: 26px; border-radius: 50%; color: #fff; background: #1e88e5;
@@ -625,11 +776,16 @@ const CARD_CSS = `
   .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .scard { background: var(--tb-card); border-radius: 12px; padding: 10px 12px; }
   .scard .meta { white-space: normal; }
-  .shead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .sname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; }
+  .sname { font-weight: 600; overflow-wrap: break-word; }
   .badge { font-size: 0.7em; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
   .badge.open { background: rgba(67, 160, 71, 0.22); color: #66bb6a; }
   .badge.closed { background: rgba(229, 57, 53, 0.22); color: #ef5350; }
+  .badge.open24 { background: rgba(253, 216, 53, 0.22); color: #fdd835; }
+  .trend { font-size: 0.45em; margin-right: 6px; vertical-align: middle; cursor: help; }
+  .trend.up { color: #ef5350; }
+  .trend.down { color: #66bb6a; }
+  .sprice-value .trend { font-size: 0.6em; margin-right: 4px; }
   .sprices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .sprice {
     display: flex; align-items: center; gap: 6px; cursor: pointer;
@@ -730,6 +886,8 @@ class TankeBilligerCardEditor extends HTMLElement {
         show_address: t.editorShowAddress,
         show_map_link: t.editorShowMap,
         show_navigation: t.editorShowNav,
+        show_hours: t.editorShowHours,
+        show_trend: t.editorShowTrend,
         navigation_provider: t.editorNavProvider,
         map_label: t.editorMapLabel,
       }[name] || name
@@ -769,6 +927,8 @@ class TankeBilligerCardEditor extends HTMLElement {
           { name: "show_address", selector: { boolean: {} } },
           { name: "show_map_link", selector: { boolean: {} } },
           { name: "show_navigation", selector: { boolean: {} } },
+          { name: "show_hours", selector: { boolean: {} } },
+          { name: "show_trend", selector: { boolean: {} } },
         ],
       },
       {

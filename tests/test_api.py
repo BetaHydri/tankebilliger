@@ -88,6 +88,29 @@ def test_tankpuls_parsing():
     assert st.address == "Hauptstr. 1, 50667 Köln"
 
 
+def test_tankpuls_opening_hours():
+    raw = {
+        "id": "x",
+        "status": "open",
+        "isOpen24h": False,
+        "openingHours": [
+            {
+                "days": ["mon", "tue"],
+                "times": [{"open": "06:00", "close": "22:00"}],
+            },
+            {"days": ["sun"], "times": [{"open": "08:00", "close": "20:00"}]},
+            {"days": ["sat"], "times": [{"open": "08:00"}]},
+        ],
+    }
+    st = api._parse_tankpuls_station(raw)
+    assert not st.open_24h
+    assert st.opening_hours == [
+        {"days": ["mon", "tue"], "open": "06:00", "close": "22:00"},
+        {"days": ["sun"], "open": "08:00", "close": "20:00"},
+    ]
+    assert api._parse_tankpuls_station({"id": "y", "isOpen24h": True}).open_24h
+
+
 def test_infranode_parsing():
     body = {
         "data": {

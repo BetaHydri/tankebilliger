@@ -57,6 +57,9 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `show_address` | Wahrheitswert | `true` | Adresse der Tankstelle anzeigen |
 | `show_map_link` | Wahrheitswert | `true` | Stationsname öffnet einen Kartendialog mit den Stationsmarkern |
 | `show_navigation` | Wahrheitswert | `false` | Kleines Navigations-Symbol neben dem Stationsnamen, öffnet die Route in einer Karten-App |
+| `show_hours` | Wahrheitswert | `true` | "Schließt um 20:30", "Öffnet um 06:00" oder "24/7" anzeigen (nur TankPuls) |
+| `show_trend` | Wahrheitswert | `true` | Roten Pfeil nach oben oder grünen Pfeil nach unten bei Preisänderung anzeigen (benötigt den Recorder) |
+| `trend_hours` | Zahl | `24` | Wie weit der Trend nach der letzten Preisänderung zurückschaut, in Stunden |
 | `navigation_provider` | Text | `auto` | `auto` (Apple Karten auf iPhone und iPad, sonst Google Maps), `google` oder `apple` |
 | `map_label` | Text | `state` | Nur ohne Kartenmarker: Beschriftung der Sensor-Marker, `state` (Preis) oder `icon` |
 
@@ -197,6 +200,32 @@ Tipps:
   Kürzel der Tankstellen (zum Beispiel "ESD ESS ESS +5"). In der
   Vollbild-Karte schaltet die Cluster-Schaltfläche oben rechts (unter den
   Zoom-Knöpfen) das um.
+
+## Öffnungszeiten und Preistrend
+
+Die Karte zeigt, wann eine Tankstelle schließt und ob der Preis gestiegen oder
+gesunken ist.
+
+- **Öffnungszeiten:** Eine Stationskarte zeigt "Schließt um 20:30" oder bei
+  einer geschlossenen Tankstelle, die heute noch öffnet, "Öffnet um 06:00".
+  Tankstellen, die nie schließen, zeigen "24/7". Die Zeiten folgen der
+  deutschen Ortszeit. Die Daten stammen aus den Attributen `opening_hours` und
+  `open_24h`, die nur die Datenquelle TankPuls liefert. Bei InfraNode zeigt die
+  Karte nur geöffnet oder geschlossen. Mit `show_hours: false` schaltest du es
+  ab.
+- **Preistrend:** Ein kleiner **roter Pfeil nach oben** heißt, der Preis ist
+  gestiegen, ein **grüner Pfeil nach unten**, er ist gesunken. Die Karte liest
+  den Verlauf des Sensors aus dem Home-Assistant-Recorder und vergleicht den
+  aktuellen Preis mit dem letzten anderen Preis innerhalb von `trend_hours`
+  (Standard 24 Stunden). Wenn du mit der Maus über den Pfeil fährst, siehst du
+  den alten Preis, die Differenz in Cent und den Zeitpunkt der Änderung. Ohne
+  Recorder-Verlauf oder wenn sich der Preis in dieser Zeit nicht geändert hat,
+  erscheint kein Pfeil. Mit `show_trend: false` schaltest du ihn ab.
+
+Die Karte fragt den Verlauf nur ab, wenn sich ein Preis geändert hat, die
+Preisdienste werden dadurch nicht zusätzlich belastet.
+
+![Karte mit Öffnungszeiten und Preistrend](../images/card-navigation-de.png)
 
 ## Navigations-Link
 

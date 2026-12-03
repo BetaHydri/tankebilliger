@@ -66,6 +66,8 @@ class CheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEntity):
             "station_id": station.id,
             "station_latitude": station.lat,
             "station_longitude": station.lon,
+            "open_24h": station.open_24h,
+            "opening_hours": station.opening_hours,
             "price_since": station.price_since.get(self._fuel),
             "average": summary.average,
             "median": summary.median,
@@ -155,5 +157,7 @@ class StationPriceSensor(_PriceMixin, TankeBilligerStationEntity, SensorEntity):
             "latitude": station.lat,
             "longitude": station.lon,
             "is_open": station.is_open,
+            "open_24h": station.open_24h,
+            "opening_hours": station.opening_hours,
             "price_since": station.price_since.get(self._fuel),
         }

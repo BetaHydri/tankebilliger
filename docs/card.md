@@ -56,6 +56,9 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `show_address` | boolean | `true` | Show the address of the station |
 | `show_map_link` | boolean | `true` | Station name opens a map dialog with the station markers |
 | `show_navigation` | boolean | `false` | Small navigation icon next to the station name, opens directions in a maps app |
+| `show_hours` | boolean | `true` | Show "Closes at 20:30", "Opens at 06:00" or "24/7" (TankPuls only) |
+| `show_trend` | boolean | `true` | Show a red arrow up or a green arrow down when the price changed (needs the recorder) |
+| `trend_hours` | number | `24` | How far back the trend looks for the last price change, in hours |
 | `navigation_provider` | string | `auto` | `auto` (Apple Maps on iPhone and iPad, Google Maps elsewhere), `google` or `apple` |
 | `map_label` | string | `state` | Only used without map markers: label of sensor markers, `state` (price) or `icon` |
 
@@ -193,6 +196,29 @@ Tips:
   clustering on, close markers are grouped and show station initials (for
   example "ESD ESS ESS +5") instead of prices. In the full-screen map panel,
   the cluster button at the top right (below the zoom buttons) switches it.
+
+## Opening hours and price trend
+
+The card shows when a station closes and whether its price went up or down.
+
+- **Opening hours:** a station card shows "Closes at 20:30" or, for a closed
+  station that opens later today, "Opens at 06:00". Stations that never close
+  show "24/7". The times follow German local time. The data comes from the
+  attributes `opening_hours` and `open_24h`, which only the data source
+  TankPuls provides. With InfraNode the card shows the plain open or closed
+  state. Switch it off with `show_hours: false`.
+- **Price trend:** a small **red arrow up** means the price rose, a **green
+  arrow down** means it fell. The card reads the history of the sensor from
+  the Home Assistant recorder and compares the current price with the last
+  different price within `trend_hours` (default 24 hours). Hover over the
+  arrow to see the old price, the difference in cent and the time of the
+  change. Without a recorder history, or when the price did not change in that
+  time, no arrow is shown. Switch it off with `show_trend: false`.
+
+The card asks the history only when a price changed, so it adds no load on the
+price services.
+
+![Card with opening hours and price trend](../images/card-navigation-en.png)
 
 ## Navigation link
 
