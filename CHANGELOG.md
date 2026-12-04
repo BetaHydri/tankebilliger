@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.4] - 2026-12-04
+
+### Added
+
+- Spain falls back to the free Gasolina hoy API (preciosgasolina.es, CC BY 4.0,
+  with the data of the ministry) while the service of the Ministerio para la
+  Transición Ecológica is not available. The service answered with HTTP 503
+  for days. The fallback delivers Super 95 (as E5), Super 98, diesel, premium
+  diesel and LPG with the time of each price, but no E10 and no E85. The
+  source is named in the attribution while the fallback is in use.
+
+### Removed
+
+- The option **Go'on API key** is no longer offered. The Go'on server rejects
+  every key with `invalid_key`, including a key it sent out itself. The
+  Danish prices of OK, Shell and OIL! are not affected.
+
 ## [0.9.3] - 2026-12-04
 
 ### Changed

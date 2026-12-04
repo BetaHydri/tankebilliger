@@ -253,6 +253,78 @@ def test_spain_unexpected_body():
         countries.SpainClient.parse({"foo": []})
 
 
+NEARBY_BODY = {
+    "data": {
+        "fuel": "gasoline_95",
+        "stations": [
+            {
+                "id": 12145,
+                "name": "Alcampo Jose Paulete",
+                "brand": {"slug": "alcampo", "name": "Alcampo"},
+                "address": "Calle Jose Paulete,",
+                "postal_code": "28000",
+                "municipality": {"id": 4354, "name": "Madrid"},
+                "lat": 40.393806,
+                "lng": -3.654528,
+                "is_24h": True,
+                "price": 1.299,
+                "price_updated_at": "2026-12-01T19:10:00.25554+00:00",
+                "distance_km": 4.92,
+            },
+            {"id": 1, "lat": 0.0, "lng": 0.0, "price": 1.0},
+        ],
+    },
+    "meta": {"last_updated": "2026-12-04T07:10:00.239Z"},
+}
+
+
+def test_spain_fallback_parser():
+    stations = countries.SpainClient.parse_nearby({"e5": NEARBY_BODY, "diesel": NEARBY_BODY})
+    assert list(stations) == ["12145"]
+    station = stations["12145"]
+    assert station.prices == {"e5": 1.299, "diesel": 1.299}
+    assert station.price_since["e5"] == "2026-12-01T19:10:00.25554+00:00"
+    assert (station.name, station.city, station.street) == (
+        "Alcampo Jose Paulete",
+        "Madrid",
+        "Calle Jose Paulete",
+    )
+    assert station.open_24h is True
+    with pytest.raises(api.TankDataError):
+        countries.SpainClient.parse_nearby({"e5": {"data": {}}})
+
+
+def test_spain_uses_fallback_while_ministry_is_down(monkeypatch):
+    async def down(*args, **kwargs):
+        raise api.TankConnectionError("503")
+
+    async def nearby(session, url, params=None, **kwargs):
+        assert url == countries.ES_NEARBY_URL
+        return NEARBY_BODY
+
+    monkeypatch.setattr(countries, "_get_text", down)
+    monkeypatch.setattr(countries, "_get_json", nearby)
+    client = countries.SpainClient(None, 40.4168, -3.7038, 10)
+    data = _run(client.async_fetch(("e5", "e10"), []))
+    assert list(data.stations["12145"].prices) == ["e5"]
+    assert "Gasolina hoy" in client.attribution
+    assert client.source_date == "2026-12-04T07:10:00.239Z"
+
+
+def test_spain_prefers_the_ministry(monkeypatch):
+    import json
+
+    async def feed(*args, **kwargs):
+        return json.dumps(ES_BODY)
+
+    monkeypatch.setattr(countries, "_get_text", feed)
+    client = countries.SpainClient(None, 40.4168, -3.7038, 10)
+    data = _run(client.async_fetch(("e5", "diesel"), []))
+    assert list(data.stations) == ["4500"]
+    assert "Gasolina hoy" not in client.attribution
+    assert client.source_date is None
+
+
 def _station(sid, **prices):
     station = api.Station(
         id=sid, name=sid, brand=None, street=None, postcode=None, city=None,

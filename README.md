@@ -35,6 +35,11 @@ ready-made dashboard card and works with the built-in map card.
 
 ## News
 
+- **New in 0.9.4: Spain works again, and the Go'on option is gone.** The
+  Spanish ministry service answered with HTTP 503 for days. Spain now falls
+  back to the free Gasolina hoy API (preciosgasolina.es, the same ministry
+  data) while the ministry service is not available. The Go'on API key option
+  for Denmark is hidden, because Go'on's server rejects the keys it sends out.
 - **New in 0.9.0: the nearby search follows you abroad.** With a tracker
   selected, the nearby search now uses the price source of the country the
   tracker is in, so a German entry shows Danish prices in Denmark and
@@ -52,7 +57,7 @@ ready-made dashboard card and works with the built-in map card.
 - **New in 0.8.0: seven more countries.** France, Austria, Italy, Portugal,
   Spain, Croatia and Denmark from their official price registers, with new
   fuel types such as Super 95, Super 98, premium diesel, HVO, LPG and E85.
-  Denmark adds Go'on with an optional free key and prices in DKK per litre.
+  Denmark has prices in DKK per litre.
   If a source fails, the last data stays available for up to 6 hours. See
   [Countries and data sources](#countries-and-data-sources).
 - **New in 0.5 to 0.7: charging stations.** Power in kW with AC and DC, the
@@ -125,17 +130,17 @@ stations in Germany.
   rejected.
 
 **Other countries** come from their own official sources. None needs a
-registration, only Denmark has an optional key:
+registration or an API key:
 
 | Country | Source | Fuel types | Notes |
 | --- | --- | --- | --- |
-| France | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, LPG, E85 | |
-| Austria | E-Control Spritpreisrechner | Super 95, Diesel | At most the 10 nearest stations per fuel, the service chooses the area |
-| Italy | MIMIT Osservaprezzi | Super 95, Diesel, Premium diesel, HVO, LPG | Daily file, so prices are not live. The self-service price is used |
-| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium diesel, LPG | |
-| Spain | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium diesel, LPG, E85 | Not tested against the live service yet |
-| Croatia | Ministry of Economy (mzoe-gor.hr) | Super 95, Diesel, LPG | Regulated prices. The lowest price counts when a station lists several variants |
-| Denmark | OK, Shell, OIL! (optional Go'on) | Super 95, Diesel, Premium diesel | Prices in DKK. See below |
+| France | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, LPG, E85 | Time of the last price change per fuel |
+| Austria | E-Control Spritpreisrechner | Super 95, Diesel | Live service, but no price times. At most the 10 nearest stations per fuel, the service chooses the area |
+| Italy | MIMIT Osservaprezzi | Super 95, Diesel, Premium diesel, HVO, LPG | Daily file of the previous day, so prices are not live (`source_date`). The self-service price is used |
+| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium diesel, LPG | Time of the last price change per fuel |
+| Spain | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium diesel, LPG, E85 | The ministry file has no price times. Falls back to Gasolina hoy (same data, updated twice a day) while the ministry service is down. That source has no E10 and no E85 |
+| Croatia | Ministry of Economy (mzoe-gor.hr) | Super 95, Diesel, LPG | Regulated prices without a date, `source_date` shows the change time of the file. The lowest price counts when a station lists several variants |
+| Denmark | OK, Shell, OIL! | Super 95, Diesel, Premium diesel | Time of the last price change per fuel. Prices in DKK. Some chains are missing, see below |
 
 - **Set up:** choose **Other European countries**, the country and the
   location, see [Fields for other countries](#fields-for-other-countries).
@@ -153,18 +158,20 @@ registration, only Denmark has an optional key:
   daily file of the previous day (attribute `source_date` with the date of the
   file). Austria is a live service without timestamps. Croatia delivers
   regulated prices without a date, there `source_date` shows the change time
-  of the file on the server. Spain could not be checked against the live
-  service yet.
+  of the file on the server. Spain delivers no timestamps from the ministry
+  file. While the ministry service is down, the fallback Gasolina hoy
+  delivers them (updated twice a day, around 8:00 and 20:00), and
+  `source_date` shows its last update.
 - **No CNG:** it is priced per kilogram, not per litre, so it is left out.
 - **Entry errors:** in the national files (all countries except France and
   Austria) a price below half or above twice the national median of its fuel
   is ignored, for example a diesel price of exactly 1.000 in the Italian
   file. Everything else is shown as the source gives it.
 - **Denmark:** only OK, Shell and OIL! publish their prices with coordinates.
-  Q8, F24, Circle K and INGO do not, so their stations are missing. A free
-  Go'on key adds the Go'on stations (about 200). Request it by e-mail at
-  [goon.nu/faa-adgang-til-api](https://goon.nu/faa-adgang-til-api) and enter
-  it in the options of the entry.
+  Q8, F24, Circle K and INGO do not, so their stations are missing. The
+  Go'on stations (about 200) are not included either: the API keys that Go'on
+  sends out are currently rejected by Go'on's own server, so the option to
+  enter a key is not offered.
 - **If a source fails:** the last data stays available for up to 6 hours, so
   a short outage does not make the sensors unavailable. A Danish chain that
   fails is skipped while the others keep working.
@@ -348,7 +355,6 @@ You can change:
 | Additional fuel types abroad | Optional. Fuels that are also searched around the tracker wherever the source of its country lists them, for example HVO or premium diesel. See [Fuel types abroad](#nearby-search-around-a-tracker). |
 | Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker, no key. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](#how-to-get-the-optional-api-key). |
-| Go'on API key | Optional. Adds the Go'on stations in Denmark, also when the tracker is in Denmark but the entry is for another country, see [Countries and data sources](#countries-and-data-sources). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -450,8 +456,6 @@ address, distance from the tracker, opening hours and a navigation icon.
   premium diesel) to get sensors for them. They show prices wherever the
   source lists them, and stay empty elsewhere, for example at home in
   Germany.
-- **Go'on key:** the optional Go'on API key from the options is also used
-  when the tracker is in Denmark, whatever the country of the entry.
 - **Two separate searches:** the sensors **Cheapest *type*** and **Average
   *type*** always use the fixed location of the entry and the **Search
   radius**. Only the sensors **Cheapest *type* nearby** follow the tracker and
@@ -895,7 +899,9 @@ logger:
   sensor attributes and the card. For the other countries the terms of the
   respective service apply. The integration only requests the data in the
   update interval you set. In Denmark the prices are those the chains must
-  publish by law, plus Go'on if you enter a key.
+  publish by law. If the Spanish ministry service is not available, Spain
+  uses Gasolina hoy (preciosgasolina.es, CC BY 4.0, with the data of the
+  ministry), which is then named in the attribution.
 - **Charging stations (optional):** Only used when you switch them on.
   OpenStreetMap data is licensed under the ODbL, the register of the
   Bundesnetzagentur under CC BY 4.0 (delivered by InfraNode). Open Charge Map

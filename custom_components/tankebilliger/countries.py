@@ -56,6 +56,16 @@ ES_URL = (
     "PreciosCarburantes/EstacionesTerrestres/"
 )
 HR_URL = "https://mzoe-gor.hr/data.json"
+# Fallback for Spain while the ministry service is down: Gasolina hoy, same ministry data.
+ES_NEARBY_URL = "https://api.preciosgasolina.es/v1/stations/nearby"
+_ES_NEARBY_FUELS = {
+    "gasoline_95": "e5",
+    "gasoline_98": "petrol98",
+    "diesel": "diesel",
+    "diesel_premium": "diesel_premium",
+    "lpg": "lpg",
+}
+_ES_BOX = (27.0, 44.5, -19.0, 5.0)
 DK_OK_URL = "https://mobility-prices.ok.dk/api/v1/fuel-prices"
 DK_SHELL_URL = "https://shellpumpepriser.geoapp.me/v1/prices"
 DK_OIL_URL = "https://apim-fuel-prices-prod.azure-api.net/Oil-FuelPrices/prices"
@@ -705,7 +715,7 @@ class SpainClient(_BulkClient):
             if raw.get("Tipo Venta", "P") != "P":
                 continue
             position = _located(
-                raw.get("Latitud"), raw.get("Longitud (WGS84)"), (27.0, 44.5, -19.0, 5.0)
+                raw.get("Latitud"), raw.get("Longitud (WGS84)"), _ES_BOX
             )
             if position is None:
                 continue
@@ -739,6 +749,100 @@ class SpainClient(_BulkClient):
         except ValueError as err:
             raise TankDataError("Invalid response of the Spanish ministry") from err
         return await asyncio.to_thread(self.parse, body)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._via_fallback = False
+
+    @property
+    def attribution(self) -> str:
+        text = super().attribution
+        return f"{text} · Gasolina hoy (preciosgasolina.es)" if self._via_fallback else text
+
+    @staticmethod
+    def parse_nearby(bodies: dict[str, Any]) -> dict[str, Station]:
+        """Stations of Gasolina hoy answers, one answer per fuel (cheapest first)."""
+        stations: dict[str, Station] = {}
+        for fuel, body in bodies.items():
+            data = body.get("data") if isinstance(body, dict) else None
+            rows = data.get("stations") if isinstance(data, dict) else None
+            if not isinstance(rows, list):
+                raise TankDataError("Unexpected response of Gasolina hoy")
+            for raw in rows:
+                position = _located(raw.get("lat"), raw.get("lng"), _ES_BOX)
+                price = _price(raw.get("price"))
+                if position is None or price is None:
+                    continue
+                sid = str(raw["id"])
+                station = stations.get(sid)
+                if station is None:
+                    brand = (raw.get("brand") or {}).get("name")
+                    station = stations[sid] = Station(
+                        id=sid,
+                        name=raw.get("name") or brand or sid,
+                        brand=brand,
+                        street=str(raw.get("address") or "").strip(" ,") or None,
+                        postcode=raw.get("postal_code"),
+                        city=(raw.get("municipality") or {}).get("name"),
+                        lat=position[0],
+                        lon=position[1],
+                        is_open=True,
+                        open_24h=bool(raw.get("is_24h")),
+                        distance_km=_num(raw.get("distance_km")),
+                    )
+                station.prices[fuel] = price
+                station.price_since[fuel] = raw.get("price_updated_at")
+        return stations
+
+    async def _around_fallback(
+        self, fuels: Collection[str], lat: float, lon: float, radius_km: float
+    ) -> dict[str, Station]:
+        codes = {code: fuel for code, fuel in _ES_NEARBY_FUELS.items() if fuel in fuels}
+        if not codes:
+            return {}
+        bodies = await asyncio.gather(
+            *(
+                _get_json(
+                    self._session,
+                    ES_NEARBY_URL,
+                    {
+                        "lat": f"{lat:.4f}",
+                        "lng": f"{lon:.4f}",
+                        "radius_km": str(min(radius_km, 50)),
+                        "fuel": code,
+                        "sort": "price",
+                        "limit": "50",
+                    },
+                )
+                for code in codes
+            )
+        )
+        found = self.parse_nearby(dict(zip(codes.values(), bodies)))
+        meta = bodies[0].get("meta") if isinstance(bodies[0], dict) else None
+        self.source_date = (meta or {}).get("last_updated")
+        return found
+
+    async def _around(
+        self, fuels: Collection[str], lat: float, lon: float, radius_km: float
+    ) -> dict[str, Station]:
+        try:
+            found = await super()._around(fuels, lat, lon, radius_km)
+        except TankeBilligerError as err:
+            _LOGGER.debug("Spanish ministry not available, using Gasolina hoy: %s", err)
+            found = await self._around_fallback(fuels, lat, lon, radius_km)
+            self._via_fallback = True
+        else:
+            self._via_fallback = False
+            self.source_date = None
+        return found
+
+    async def _lookup(
+        self, fuels: Collection[str], ids: Collection[str]
+    ) -> dict[str, Station]:
+        try:
+            return await super()._lookup(fuels, ids)
+        except TankeBilligerError:
+            return {}
 
 
 class CroatiaClient(_BulkClient):

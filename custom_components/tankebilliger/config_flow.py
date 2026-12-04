@@ -44,7 +44,6 @@ from .api import (
     async_get_infranode_cities,
 )
 from .const import (
-    CONF_API_KEY,
     CONF_CITY,
     CONF_COUNTRY,
     CONF_FUELS,
@@ -77,7 +76,6 @@ from .const import (
 from .coordinator import TankeBilligerConfigEntry
 from .countries import (
     COUNTRY_CLIENTS,
-    async_fetch_goon,
     create_country_client,
 )
 
@@ -376,7 +374,6 @@ class TankeBilligerOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
-            api_key = str(user_input.get(CONF_API_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
             elif user_input.get(CONF_SHOW_CHARGERS):
@@ -394,21 +391,11 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                         errors["base"] = "rate_limited"
                     except TankeBilligerError:
                         errors["base"] = "cannot_connect"
-            if api_key and not errors:
-                try:
-                    await async_fetch_goon(async_get_clientsession(self.hass), api_key)
-                except TankAuthError:
-                    errors[CONF_API_KEY] = "invalid_api_key"
-                except TankRateLimitError:
-                    errors["base"] = "rate_limited"
-                except TankeBilligerError:
-                    errors["base"] = "cannot_connect"
             if not errors:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
                 user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
                 user_input[CONF_OCM_KEY] = key
-                user_input[CONF_API_KEY] = api_key
                 return self.async_create_entry(data=user_input)
 
         options = user_input if user_input is not None else entry.options
@@ -427,12 +414,6 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             schema[
                 vol.Required(CONF_RADIUS, default=options.get(CONF_RADIUS, DEFAULT_RADIUS))
             ] = _RADIUS_SELECTOR
-        schema[
-            vol.Optional(
-                CONF_API_KEY,
-                description={"suggested_value": options.get(CONF_API_KEY)},
-            )
-        ] = _KEY_SELECTOR
         schema[
             vol.Required(
                 CONF_SCAN_INTERVAL,

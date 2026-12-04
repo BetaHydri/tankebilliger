@@ -40,6 +40,12 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 
 ## Neuigkeiten
 
+- **Neu in 0.9.4: Spanien funktioniert wieder, die Go'on-Option entfällt.**
+  Der spanische Ministeriumsdienst antwortete tagelang mit HTTP 503. Spanien
+  weicht jetzt auf die kostenlose Gasolina-hoy-API (preciosgasolina.es, dieselben
+  Daten des Ministeriums) aus, solange der Ministeriumsdienst nicht erreichbar
+  ist. Die Option für den Go'on-API-Key in Dänemark ist ausgeblendet, weil der
+  Go'on-Server die verschickten Keys ablehnt.
 - **Neu in 0.9.0: Die Umkreissuche fährt mit ins Ausland.** Mit gewähltem
   Tracker nutzt die Umkreissuche jetzt die Preisquelle des Landes, in dem der
   Tracker ist. Ein deutscher Eintrag zeigt in Dänemark dänische Preise und in
@@ -58,8 +64,7 @@ Preise lassen sich auch auf der eingebauten Karte anzeigen.
 - **Neu in 0.8.0: sieben weitere Länder.** Frankreich, Österreich, Italien,
   Portugal, Spanien, Kroatien und Dänemark aus ihren amtlichen
   Preisregistern, mit neuen Kraftstoffarten wie Super 95, Super 98,
-  Premium-Diesel, HVO, Autogas und E85. Dänemark ergänzt Go'on mit
-  optionalem kostenlosem Key und Preise in DKK pro Liter. Fällt eine Quelle
+  Premium-Diesel, HVO, Autogas und E85. Dänemark hat Preise in DKK pro Liter. Fällt eine Quelle
   aus, bleiben die letzten Daten bis zu 6 Stunden verfügbar. Siehe
   [Länder und Datenquellen](#länder-und-datenquellen).
 - **Neu in 0.5 bis 0.7: Ladestationen.** Leistung in kW mit AC und DC, die
@@ -134,17 +139,17 @@ ausschließlich Tankstellen in Deutschland.
   wird abgelehnt.
 
 **Andere Länder** nutzen ihre eigenen amtlichen Quellen. Keine braucht eine
-Registrierung, nur Dänemark hat einen optionalen Key:
+Registrierung oder einen API-Key:
 
 | Land | Quelle | Kraftstoffarten | Hinweise |
 | --- | --- | --- | --- |
-| Frankreich | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, Autogas, E85 | |
-| Österreich | E-Control Spritpreisrechner | Super 95, Diesel | Höchstens die 10 nächsten Tankstellen je Sorte, den Umkreis wählt der Dienst |
-| Italien | MIMIT Osservaprezzi | Super 95, Diesel, Premium-Diesel, HVO, Autogas | Tägliche Datei, die Preise sind also nicht live. Es gilt der Preis für Selbstbedienung |
-| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium-Diesel, Autogas | |
-| Spanien | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium-Diesel, Autogas, E85 | Noch nicht gegen den Live-Dienst getestet |
-| Kroatien | Wirtschaftsministerium (mzoe-gor.hr) | Super 95, Diesel, Autogas | Regulierte Preise. Bei mehreren Varianten einer Tankstelle gilt der niedrigste Preis |
-| Dänemark | OK, Shell, OIL! (optional Go'on) | Super 95, Diesel, Premium-Diesel | Preise in DKK. Siehe unten |
+| Frankreich | data.economie.gouv.fr (DGCCRF) | E10, E5 (SP95), Super 98, Diesel, Autogas, E85 | Zeit der letzten Preisänderung je Sorte |
+| Österreich | E-Control Spritpreisrechner | Super 95, Diesel | Live-Dienst, aber ohne Preiszeiten. Höchstens die 10 nächsten Tankstellen je Sorte, den Umkreis wählt der Dienst |
+| Italien | MIMIT Osservaprezzi | Super 95, Diesel, Premium-Diesel, HVO, Autogas | Tagesdatei vom Vortag, die Preise sind also nicht live (`source_date`). Es gilt der Preis für Selbstbedienung |
+| Portugal | DGEG Preços de Combustíveis | Super 95, Super 98, Diesel, Premium-Diesel, Autogas | Zeit der letzten Preisänderung je Sorte |
+| Spanien | Ministerio para la Transición Ecológica | E5, E10, Super 98, Diesel, Premium-Diesel, Autogas, E85 | Die Ministeriumsdatei hat keine Preiszeiten. Weicht auf Gasolina hoy (gleiche Daten, zweimal täglich aktualisiert) aus, solange der Ministeriumsdienst ausfällt. Diese Quelle kennt kein E10 und kein E85 |
+| Kroatien | Wirtschaftsministerium (mzoe-gor.hr) | Super 95, Diesel, Autogas | Regulierte Preise ohne Datum, `source_date` zeigt die Änderungszeit der Datei. Bei mehreren Varianten einer Tankstelle gilt der niedrigste Preis |
+| Dänemark | OK, Shell, OIL! | Super 95, Diesel, Premium-Diesel | Zeit der letzten Preisänderung je Sorte. Preise in DKK. Einige Ketten fehlen, siehe unten |
 
 - **Einrichten:** Wähle **Andere europäische Länder**, das Land und den
   Standort, siehe [Felder bei anderen Ländern](#felder-bei-anderen-ländern).
@@ -162,8 +167,10 @@ Registrierung, nur Dänemark hat einen optionalen Key:
   eine Tagesdatei vom Vortag (Attribut `source_date` mit dem Datum der
   Datei). Österreich ist ein Live-Dienst ohne Zeitstempel. Kroatien liefert
   regulierte Preise ohne Datum, `source_date` zeigt dort die
-  Änderungszeit der Datei auf dem Server. Spanien konnte noch nicht gegen den
-  Live-Dienst geprüft werden.
+  Änderungszeit der Datei auf dem Server. Spanien liefert in der
+  Ministeriumsdatei keine Zeitstempel. Fällt der Ministeriumsdienst aus, liefert
+  der Ausweichdienst Gasolina hoy sie (zweimal täglich aktualisiert, gegen 8:00
+  und 20:00), und `source_date` zeigt dessen letzte Aktualisierung.
 - **Kein Erdgas:** Es wird pro Kilogramm statt pro Liter bepreist und fehlt
   deshalb.
 - **Eingabefehler:** In den landesweiten Dateien (alle Länder außer
@@ -173,10 +180,9 @@ Registrierung, nur Dänemark hat einen optionalen Key:
   gezeigt, wie die Quelle es liefert.
 - **Dänemark:** Nur OK, Shell und OIL! veröffentlichen ihre Preise mit
   Koordinaten. Q8, F24, Circle K und INGO tun das nicht, ihre Tankstellen
-  fehlen daher. Ein kostenloser Go'on-Key ergänzt die Go'on-Tankstellen
-  (etwa 200). Du fragst ihn per E-Mail an unter
-  [goon.nu/faa-adgang-til-api](https://goon.nu/faa-adgang-til-api) und trägst
-  ihn in den Optionen des Eintrags ein.
+  fehlen daher. Die Go'on-Tankstellen (etwa 200) fehlen ebenfalls: Die
+  API-Keys, die Go'on verschickt, lehnt der Go'on-Server derzeit selbst ab,
+  deshalb gibt es die Option zum Eintragen eines Keys nicht.
 - **Wenn eine Quelle ausfällt:** Die letzten Daten bleiben bis zu 6 Stunden
   erhalten, ein kurzer Ausfall macht die Sensoren also nicht unverfügbar. Eine
   ausfallende dänische Kette wird übersprungen, die anderen laufen weiter.
@@ -364,7 +370,6 @@ Einstellungen:
 | Zusätzliche Kraftstoffe im Ausland | Optional. Sorten, die rund um den Tracker zusätzlich gesucht werden, wo die Quelle seines Landes sie führt, zum Beispiel HVO oder Premium-Diesel. Siehe [Kraftstoffe im Ausland](#umkreissuche-rund-um-einen-tracker). |
 | Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker, keinen Key. |
 | Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key). |
-| Go'on-API-Key | Optional. Ergänzt die Go'on-Tankstellen in Dänemark, auch wenn der Tracker in Dänemark ist, der Eintrag aber für ein anderes Land gilt, siehe [Länder und Datenquellen](#länder-und-datenquellen). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -470,9 +475,6 @@ ist die Umkreissuche wieder aus.
   Wähle **Zusätzliche Kraftstoffe im Ausland** (zum Beispiel HVO oder
   Premium-Diesel), um dafür Sensoren zu bekommen. Sie zeigen Preise, wo die
   Quelle sie führt, und bleiben sonst leer, etwa zu Hause in Deutschland.
-- **Go'on-Key:** Der optionale Go'on-API-Key aus den Optionen gilt auch, wenn
-  der Tracker in Dänemark ist, egal für welches Land der Eintrag angelegt
-  wurde.
 - **Zwei getrennte Suchen:** Die Sensoren **Günstigster *Sorte*** und
   **Durchschnitt *Sorte*** nutzen immer den festen Standort des Eintrags und
   den **Suchradius**. Nur die Sensoren **Günstigster *Sorte* in der Nähe**
@@ -941,7 +943,9 @@ logger:
   der Sensoren und auf der Karte genannt. Für die übrigen Länder gelten die
   Bedingungen des jeweiligen Dienstes. Die Integration ruft die Daten nur im
   eingestellten Intervall ab. In Dänemark sind es die Preise, die die Ketten
-  gesetzlich veröffentlichen müssen, plus Go'on, wenn du einen Key einträgst.
+  gesetzlich veröffentlichen müssen. Ist der spanische Ministeriumsdienst nicht
+  erreichbar, nutzt Spanien Gasolina hoy (preciosgasolina.es, CC BY 4.0, mit den
+  Daten des Ministeriums), das dann in der Quellenangabe genannt wird.
 - **Ladestationen (optional):** Nur genutzt, wenn du sie einschaltest.
   OpenStreetMap-Daten stehen unter der ODbL, das Register der
   Bundesnetzagentur unter CC BY 4.0 (geliefert von InfraNode). Open Charge Map

@@ -84,7 +84,6 @@
           "travel_fuels": "Additional fuel types abroad",
           "show_chargers": "Show charging stations",
           "ocm_api_key": "Open Charge Map API key",
-          "api_key": "Go'on API key",
           "stations": "Tracked stations"
         },
         "data_description": {
@@ -93,7 +92,6 @@
           "nearby_radius": "Radius around the tracker in km. Only used when a tracker is selected.",
           "travel_fuels": "Optional. Also searched in the nearby search, wherever the source of the country the tracker is in lists them, e.g. HVO or premium diesel. Where the home source lacks them, the sensor stays empty at home.",
           "show_chargers": "Optional. Shows electric vehicle charging stations around the tracker, without prices. Needs a tracker. Data from OpenStreetMap, no key needed.",
-          "api_key": "Optional, Denmark only. Adds the Go'on stations (about 200) to OK, Shell and OIL!. Also used when the tracker is in Denmark. The key is free; request it by e-mail at goon.nu/faa-adgang-til-api.",
           "ocm_api_key": "Optional. Adds Open Charge Map to OpenStreetMap. Free key: sign in at openchargemap.org/profile/applications, click Register an Application under My API Keys, then copy the API key here.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
@@ -102,7 +100,6 @@
     "error": {
       "no_fuel": "Select at least one fuel type.",
       "tracker_required": "Select a tracker for the nearby search to show charging stations.",
-      "invalid_api_key": "Go'on rejected the API key.",
       "invalid_ocm_key": "Open Charge Map rejected the API key.",
       "cannot_connect": "Failed to connect to the service.",
       "rate_limited": "Rate limit reached, please try again later."
