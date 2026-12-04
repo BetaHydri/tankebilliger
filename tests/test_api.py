@@ -379,6 +379,104 @@ class _Source:
         return self.result
 
 
+_NOBIL_CCS = {
+    "4": {"attrtypeid": "4", "attrvalid": "39", "trans": "CCS/Combo", "attrval": "39"},
+    "5": {"attrtypeid": "5", "attrvalid": "24", "trans": "150 kW DC", "attrval": "24"},
+    "20": {"attrtypeid": "20", "attrvalid": "4", "trans": "Mode 4", "attrval": "4"},
+}
+_NOBIL = {
+    "csmd": {
+        "id": 12345, "name": "Fjordgata", "Street": "Fjordgata", "House_number": "5",
+        "Zipcode": "0150", "City": "Oslo", "Owned_by": "Eier", "Operator": "Mer",
+        "Number_charging_points": "3", "Position": "(59.9100,10.7500)",
+        "Updated": "2026-11-20 10:00:00",
+    },
+    "attr": {
+        "st": {"2": {"attrtypeid": "2", "attrvalid": "1", "trans": "Public", "attrval": "1"}},
+        "conn": {
+            "1": _NOBIL_CCS,
+            "2": _NOBIL_CCS,
+            "3": {
+                "4": {"attrvalid": "32", "trans": "Type 2", "attrval": "32"},
+                "5": {"attrvalid": "11", "trans": "22 kW - 400V 3-phase max 32A"},
+            },
+            "4": {
+                "4": {"attrvalid": "32", "trans": "Type 2", "attrval": "32"},
+                "9": {"attrvalid": "1", "trans": "Out of service"},
+            },
+        },
+    },
+}
+
+
+def test_parse_nobil_station():
+    charger = api.parse_nobil_station(_NOBIL)
+    assert charger.id == "nobil-12345" and charger.name == "Fjordgata"
+    assert charger.operator == "Mer" and charger.points == 3
+    assert charger.address == "Fjordgata 5, 0150 Oslo"
+    assert (charger.lat, charger.lon) == (59.91, 10.75)
+    assert charger.max_power_kw == 150.0 and charger.usage == "Public"
+    assert charger.source == "nobil"
+    assert charger.connectors == [
+        {"type": "CCS/Combo", "power_kw": 150.0, "current": "DC", "quantity": 2},
+        {"type": "Type 2", "power_kw": 22.0, "current": "AC", "quantity": 1},
+    ]
+
+
+def test_parse_nobil_station_skips_unusable():
+    residents = {**_NOBIL, "attr": {"st": {"2": {"attrvalid": "5"}}, "conn": {}}}
+    assert api.parse_nobil_station(residents) is None
+    assert api.parse_nobil_station({**_NOBIL, "csmd": {"id": 1, "Position": "()"}}) is None
+    assert api.parse_nobil_station({"attr": {}}) is None
+    bare = api.parse_nobil_station({"csmd": _NOBIL["csmd"], "attr": []})
+    assert bare.max_power_kw is None and bare.points == 3
+
+
+def test_nobil_client_fetches_near_a_point():
+    import asyncio
+
+    session = _Session(200, {"chargerstations": [_NOBIL]})
+    found = asyncio.run(api.NobilClient(session, "secret").async_fetch(59.91, 10.75, 5.0))
+    url, params, _ = session.calls[0]
+    assert url == api.NOBIL_URL and params["apikey"] == "secret"
+    assert params["type"] == "near" and params["distance"] == "5000"
+    assert list(found) == ["nobil-12345"] and found["nobil-12345"].distance_km == 0.0
+
+    # Outside the Nordic countries nothing is asked.
+    session = _Session(200, {"chargerstations": [_NOBIL]})
+    assert asyncio.run(api.NobilClient(session, "secret").async_fetch(48.19, 11.6, 5.0)) == {}
+    assert session.calls == []
+
+
+def test_nobil_client_errors():
+    import asyncio
+
+    import aiohttp
+
+    class Boom:
+        def get(self, url, params=None, headers=None, timeout=None):
+            raise aiohttp.ClientError(f"500, url='{url}?apikey={params['apikey']}'")
+
+    with pytest.raises(api.TankConnectionError) as err:
+        asyncio.run(api.NobilClient(Boom(), "secret").async_validate())
+    assert "secret" not in str(err.value)
+
+    for status in (401, 403):
+        with pytest.raises(api.TankAuthError):
+            asyncio.run(api.NobilClient(_Session(status, None), "bad").async_validate())
+    with pytest.raises(api.TankAuthError):
+        asyncio.run(api.NobilClient(_Session(200, {"error": "Invalid API key"}), "bad").async_validate())
+    with pytest.raises(api.TankDataError):
+        asyncio.run(api.NobilClient(_Session(200, {"foo": 1}), "k").async_validate())
+
+
+def test_charger_client_uses_nobil_first_with_a_key():
+    client = api.ChargerClient(_Session(200, {}), "ocm", "nobil")
+    assert [name for name, _ in client._sources][:2] == ["NOBIL", "Open Charge Map"]
+    assert "NOBIL" in client.attribution
+    assert "NOBIL" not in api.ChargerClient(_Session(200, {}), "ocm").attribution
+
+
 def _charger(cid, lat, power=None, source="osm"):
     return api.Charger(
         id=cid, name=cid, operator=None, street=None, postcode=None, city=None,

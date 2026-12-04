@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.5] - 2026-12-04
+
+### Added
+
+- Optional charging source NOBIL (Enova), the official register of Norway,
+  Sweden and Finland, with power per connector and CC BY 4.0 data. It is used
+  when you enter a **NOBIL API key** in the options and the tracker is in the
+  Nordic region. The README explains how to ask for the free key at
+  info.nobil.no/api. The source was written from the published API
+  description and is tested offline only; if NOBIL answers unexpectedly it is
+  skipped and the log names the problem. The key is never written to the log.
+
 ## [0.9.4] - 2026-12-04
 
 ### Added

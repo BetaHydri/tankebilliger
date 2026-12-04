@@ -355,6 +355,7 @@ You can change:
 | Additional fuel types abroad | Optional. Fuels that are also searched around the tracker wherever the source of its country lists them, for example HVO or premium diesel. See [Fuel types abroad](#nearby-search-around-a-tracker). |
 | Show charging stations | Optional, off by default. Shows [charging stations](#charging-stations-optional) around the tracker. Needs the tracker, no key. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](#how-to-get-the-optional-api-key). |
+| NOBIL API key | Optional, adds the official Nordic register. See [how to get the NOBIL key](#how-to-get-the-optional-nobil-key-nordic-countries). |
 | Tracked stations | Choose individual stations of the area. |
 
 The entry reloads automatically after saving.
@@ -503,7 +504,7 @@ because their unit changes with the country. Use the attributes `country` and
 ## Charging stations (optional)
 
 The nearby search can also show public charging stations for electric cars
-around the tracker. The data comes from three sources that are merged. A
+around the tracker. The data comes from up to four sources that are merged. A
 source that is not reachable is only logged and skipped, the others keep
 working:
 
@@ -512,6 +513,7 @@ working:
 | [OpenStreetMap](https://www.openstreetmap.org) | no | ODbL | Community data, good in cities |
 | [Bundesnetzagentur](https://www.bundesnetzagentur.de) (via InfraNode) | no | CC BY 4.0 | Official register, complete for DC fast chargers |
 | [Open Charge Map](https://openchargemap.org) | optional, free | mixed, e.g. CC BY-SA 4.0 | Community database, adds more sites |
+| [NOBIL](https://nobil.no) (Enova) | optional, free | CC BY 4.0 | Official register for Norway, Sweden and Finland, power per connector |
 
 You see the
 location, operator, connector types, power in kW and the number of charging
@@ -543,14 +545,30 @@ it.
 
 ![Open Charge Map: My API Keys with the Register an Application button](images/ocm-api-keys.png)
 
+### How to get the optional NOBIL key (Nordic countries)
+
+NOBIL is the official charging register for Norway, Sweden and Finland. It is
+only asked when the tracker is in the Nordic region.
+
+1. Open [info.nobil.no/api](https://info.nobil.no/api).
+2. Use the form **Be om en API-nøkkel / Ask for an API-key** and register
+   your project with the details the form asks for.
+3. NOBIL gives you the key after the registration. Paste it into **NOBIL API
+   key** in the options.
+
+The key is free. NOBIL data is licensed under CC BY 4.0. This source was
+written from the published API description (version 3) and is tested offline
+only. If NOBIL answers in an unexpected way, the other sources keep working
+and the Home Assistant log names the problem.
+
 ### Switch it on
 
 1. Open **Settings**, **Devices & services**, **TankeBilliger**, **Configure**.
 2. Select a **Tracker for the nearby search** (charging stations need it) and
    set the **Nearby search radius**.
 3. Switch on **Show charging stations**. Optionally paste a key into **Open
-   Charge Map API key**.
-4. Save. A key you entered is checked with Open Charge Map. If it is
+   Charge Map API key** and, in the Nordic countries, into **NOBIL API key**.
+4. Save. A key you entered is checked with its service. If it is
    rejected you stay in the form and see an error.
 
 The entry reloads and creates the sensor **Charging stations nearby**, for
@@ -599,7 +617,8 @@ charger_min_power: 50
   shown when the source says so.
 - **Privacy:** like for the fuel stations, the position of the tracker, rounded
   to about 100 metres, is sent to the charging sources (Overpass for
-  OpenStreetMap, and Open Charge Map together with your key if you set one).
+  OpenStreetMap, and Open Charge Map and NOBIL together with your keys if you
+  set them).
   The Bundesnetzagentur data is downloaded per city without your position.
   Nothing is sent as long as the option is off.
 - A key you entered is stored in the Home Assistant configuration of the
@@ -862,6 +881,7 @@ here.
 | "No stations found around this location in the chosen country." | The chosen country has no station with a price around the location. Check that the location is in that country or increase the radius. |
 | Tracked station unavailable | The station reports no price for the type, or with InfraNode it is not in the city list. |
 | The list of stations is empty | The entry is not loaded yet. Wait a few seconds and open the options again. |
+| "NOBIL rejected the API key" | Check that you copied the whole key you got from NOBIL after the registration at [info.nobil.no/api](https://info.nobil.no/api). |
 | "Open Charge Map rejected the API key" | Check that you copied the whole key from [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications). Register a new application there if needed. |
 | "Select a tracker for the nearby search" | Charging stations need a tracker. Select one in the options. |
 | The card is not found | Restart Home Assistant and reload the page with `Ctrl+F5`, see [docs/card.md](docs/card.md#installation). |
@@ -908,7 +928,8 @@ logger:
   is optional and has mixed licenses depending on the data provider, for
   example CC BY-SA 4.0. For its API key the
   [terms of Open Charge Map](https://openchargemap.org/site/about/terms) and
-  its fair use policy apply.
+  its fair use policy apply. NOBIL (Enova), also optional, is licensed under
+  CC BY 4.0.
 - **This project:** MIT license, see [LICENSE](LICENSE).
 
 The integration is an unofficial project and is not affiliated with the named

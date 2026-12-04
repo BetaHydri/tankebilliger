@@ -31,6 +31,7 @@ from .const import (
     CONF_MAP_STATIONS,
     CONF_NEARBY_RADIUS,
     CONF_NEARBY_TRACKER,
+    CONF_NOBIL_KEY,
     CONF_OCM_KEY,
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
@@ -109,10 +110,11 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         )
         self._nearby: dict[str, Station] = {}
         self._chargers: dict[str, Charger] = {}
-        # Charging sites are optional; OpenStreetMap needs no key, Open Charge Map adds data with one.
+        # Charging sites are optional; OpenStreetMap needs no key, Open Charge Map and NOBIL add data with one.
         key = str(entry.options.get(CONF_OCM_KEY) or "").strip()
+        nobil_key = str(entry.options.get(CONF_NOBIL_KEY) or "").strip()
         self._charger_client: ChargerClient | None = (
-            ChargerClient(async_get_clientsession(hass), key or None)
+            ChargerClient(async_get_clientsession(hass), key or None, nobil_key or None)
             if self.nearby_tracker and entry.options.get(CONF_SHOW_CHARGERS)
             else None
         )

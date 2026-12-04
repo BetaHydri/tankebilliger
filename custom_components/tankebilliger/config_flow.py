@@ -35,8 +35,10 @@ from homeassistant.util import slugify
 
 from .api import (
     InfraNodeClient,
+    NobilClient,
     OpenChargeMapClient,
     TankAuthError,
+    TankDataError,
     TankNotFoundError,
     TankeBilligerError,
     TankPulsClient,
@@ -51,6 +53,7 @@ from .const import (
     CONF_MAP_STATIONS,
     CONF_NEARBY_RADIUS,
     CONF_NEARBY_TRACKER,
+    CONF_NOBIL_KEY,
     CONF_OCM_KEY,
     CONF_PROVIDER,
     CONF_RADIUS,
@@ -374,10 +377,11 @@ class TankeBilligerOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
+            nobil_key = str(user_input.get(CONF_NOBIL_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
             elif user_input.get(CONF_SHOW_CHARGERS):
-                # OpenStreetMap needs no key; a given Open Charge Map key is checked.
+                # OpenStreetMap needs no key; a given Open Charge Map or NOBIL key is checked.
                 if not user_input.get(CONF_NEARBY_TRACKER):
                     errors["base"] = "tracker_required"
                 elif key:
@@ -391,11 +395,26 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                         errors["base"] = "rate_limited"
                     except TankeBilligerError:
                         errors["base"] = "cannot_connect"
+                if nobil_key and not errors:
+                    try:
+                        await NobilClient(
+                            async_get_clientsession(self.hass), nobil_key
+                        ).async_validate()
+                    except TankAuthError:
+                        errors[CONF_NOBIL_KEY] = "invalid_nobil_key"
+                    except TankRateLimitError:
+                        errors["base"] = "rate_limited"
+                    except TankDataError:
+                        # Unexpected answer: do not block saving, the source is skipped and logged.
+                        pass
+                    except TankeBilligerError:
+                        errors["base"] = "cannot_connect"
             if not errors:
                 user_input[CONF_SCAN_INTERVAL] = int(user_input[CONF_SCAN_INTERVAL])
                 user_input[CONF_MAP_STATIONS] = int(user_input[CONF_MAP_STATIONS])
                 user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
                 user_input[CONF_OCM_KEY] = key
+                user_input[CONF_NOBIL_KEY] = nobil_key
                 return self.async_create_entry(data=user_input)
 
         options = user_input if user_input is not None else entry.options
@@ -456,6 +475,12 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             )
         ] = _KEY_SELECTOR
         schema[
+            vol.Optional(
+                CONF_NOBIL_KEY,
+                description={"suggested_value": options.get(CONF_NOBIL_KEY)},
+            )
+        ] = _KEY_SELECTOR
+        schema[
             vol.Optional(CONF_STATIONS, default=options.get(CONF_STATIONS, []))
         ] = SelectSelector(
             SelectSelectorConfig(
@@ -469,7 +494,8 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(schema),
             errors=errors,
             description_placeholders={
-                "ocm_url": "https://openchargemap.org/profile/applications"
+                "ocm_url": "https://openchargemap.org/profile/applications",
+                "nobil_url": "https://info.nobil.no/api",
             },
         )
 

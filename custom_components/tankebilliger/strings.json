@@ -73,7 +73,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger options",
-        "description": "**Charging stations (optional):** They come from OpenStreetMap and need no key. An Open Charge Map API key is optional and adds more sites. Get a free key at [openchargemap.org/profile/applications]({ocm_url}): sign in (a free account is enough), look under *My API Keys*, click *Register an Application*, fill in the form and copy the API key.",
+        "description": "**Charging stations (optional):** They come from OpenStreetMap and need no key. An Open Charge Map API key is optional and adds more sites. Get a free key at [openchargemap.org/profile/applications]({ocm_url}): sign in (a free account is enough), look under *My API Keys*, click *Register an Application*, fill in the form and copy the API key. For Norway, Sweden and Finland, a NOBIL key adds the official Nordic register: ask for one with the form *Ask for an API-key* at [info.nobil.no/api]({nobil_url}) and use the key you get from NOBIL after registering.",
         "data": {
           "fuels": "Fuel types",
           "radius": "Search radius",
@@ -84,6 +84,7 @@
           "travel_fuels": "Additional fuel types abroad",
           "show_chargers": "Show charging stations",
           "ocm_api_key": "Open Charge Map API key",
+          "nobil_api_key": "NOBIL API key",
           "stations": "Tracked stations"
         },
         "data_description": {
@@ -93,6 +94,7 @@
           "travel_fuels": "Optional. Also searched in the nearby search, wherever the source of the country the tracker is in lists them, e.g. HVO or premium diesel. Where the home source lacks them, the sensor stays empty at home.",
           "show_chargers": "Optional. Shows electric vehicle charging stations around the tracker, without prices. Needs a tracker. Data from OpenStreetMap, no key needed.",
           "ocm_api_key": "Optional. Adds Open Charge Map to OpenStreetMap. Free key: sign in at openchargemap.org/profile/applications, click Register an Application under My API Keys, then copy the API key here.",
+          "nobil_api_key": "Optional. Adds the official Nordic charging register NOBIL (Norway, Sweden, Finland). Ask for a free key with the form at info.nobil.no/api and paste it here.",
           "stations": "Creates a device with prices and opening status for each selected station."
         }
       }
@@ -101,6 +103,7 @@
       "no_fuel": "Select at least one fuel type.",
       "tracker_required": "Select a tracker for the nearby search to show charging stations.",
       "invalid_ocm_key": "Open Charge Map rejected the API key.",
+      "invalid_nobil_key": "NOBIL rejected the API key.",
       "cannot_connect": "Failed to connect to the service.",
       "rate_limited": "Rate limit reached, please try again later."
     }

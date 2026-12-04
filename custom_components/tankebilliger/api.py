@@ -44,6 +44,10 @@ TANKPULS_URL = "https://api.tankpuls.de"
 INFRANODE_URL = "https://infranode.dev/api/v1"
 OCM_URL = "https://api.openchargemap.io/v3/poi"
 OCM_LIMIT = 40
+NOBIL_URL = "https://nobil.no/api/server/search.php"
+NOBIL_LIMIT = 40
+# Rough box around the Nordic countries (lat min, lat max, lon min, lon max); NOBIL has nothing elsewhere.
+NOBIL_BOX = (54.5, 71.5, 4.0, 32.0)
 OVERPASS_URLS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
@@ -636,6 +640,155 @@ class OpenChargeMapClient:
         return chargers
 
 
+# NOBIL API v3 attribute values: availability 3 = employees, 5 = residents (not public).
+_NOBIL_NOT_PUBLIC = {"3", "5"}
+# Connector types that are always DC: CHAdeMO, CCS, Tesla and their combinations.
+_NOBIL_DC_CONNECTORS = {"30", "39", "40", "41", "42", "43"}
+# Charging capacity value -> kW; None where the value is not a single power.
+_NOBIL_CAPACITY_KW: dict[str, float | None] = {
+    "7": 3.6, "8": 7.4, "10": 11.0, "11": 22.0, "12": 43.0, "13": 50.0,
+    "19": 20.0, "22": 135.0, "23": 100.0, "24": 150.0, "25": 350.0, "28": 50.0,
+    "20": None, "21": None,
+}  # fmt: skip
+_NOBIL_KW = re.compile(r"(\d+(?:[.,]\d+)?)\s*kW", re.IGNORECASE)
+_NOBIL_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _nobil_attr(group: Any, type_id: str) -> dict[str, Any]:
+    attr = group.get(type_id) if isinstance(group, dict) else None
+    return attr if isinstance(attr, dict) else {}
+
+
+def _nobil_label(attr: dict[str, Any]) -> str | None:
+    value = attr.get("trans") or attr.get("attrval")
+    return str(value) if value not in (None, "") else None
+
+
+def _nobil_power_kw(attr: dict[str, Any]) -> float | None:
+    valid = str(attr.get("attrvalid"))
+    if valid in _NOBIL_CAPACITY_KW:
+        return _NOBIL_CAPACITY_KW[valid]
+    match = _NOBIL_KW.search(f"{attr.get('trans') or ''} {attr.get('attrval') or ''}")
+    return float(match.group(1).replace(",", ".")) if match else None
+
+
+def parse_nobil_station(raw: dict[str, Any]) -> Charger | None:
+    """Convert a NOBIL charging station; None for unlocated, non-public or hydrogen sites."""
+    csmd = raw.get("csmd") if isinstance(raw, dict) else None
+    if not isinstance(csmd, dict) or csmd.get("id") is None:
+        return None
+    position = _NOBIL_NUMBER.findall(str(csmd.get("Position") or ""))
+    if len(position) < 2:
+        return None
+    attrs = raw.get("attr") if isinstance(raw.get("attr"), dict) else {}
+    station_attrs = attrs.get("st")
+    availability = _nobil_attr(station_attrs, "2")
+    if str(availability.get("attrvalid")) in _NOBIL_NOT_PUBLIC:
+        return None
+
+    grouped: dict[tuple[Any, ...], dict[str, Any]] = {}
+    conns = attrs.get("conn")
+    for conn in conns.values() if isinstance(conns, dict) else []:
+        kind = _nobil_attr(conn, "4")
+        if str(_nobil_attr(conn, "9").get("attrvalid")) == "1":
+            continue  # out of service
+        if str(_nobil_attr(conn, "26").get("attrvalid")) == "2" or str(kind.get("attrvalid")) == "70":
+            continue  # hydrogen
+        power = _nobil_power_kw(_nobil_attr(conn, "5"))
+        direct = (
+            str(kind.get("attrvalid")) in _NOBIL_DC_CONNECTORS
+            or str(_nobil_attr(conn, "20").get("attrvalid")) == "4"
+        )
+        current = "DC" if direct else "AC"
+        label = _nobil_label(kind)
+        entry = grouped.setdefault(
+            (label, power, current),
+            {"type": label, "power_kw": power, "current": current, "quantity": 0},
+        )
+        entry["quantity"] += 1
+    connectors = list(grouped.values())
+    powers = [c["power_kw"] for c in connectors if c["power_kw"]]
+    count = str(csmd.get("Number_charging_points") or "")
+    operator = csmd.get("Operator") or csmd.get("Owned_by") or None
+    return Charger(
+        id=f"nobil-{csmd['id']}",
+        name=csmd.get("name") or operator or "Ladestation",
+        operator=operator,
+        street=" ".join(
+            p for p in (csmd.get("Street"), csmd.get("House_number")) if p
+        )
+        or None,
+        postcode=csmd.get("Zipcode") or None,
+        city=csmd.get("City") or None,
+        lat=float(position[0]),
+        lon=float(position[1]),
+        max_power_kw=max(powers) if powers else None,
+        points=int(count) if count.isdigit() else (sum(c["quantity"] for c in connectors) or None),
+        usage=_nobil_label(availability),
+        connectors=connectors,
+        updated=csmd.get("Updated") or None,
+        source="nobil",
+    )
+
+
+class NobilClient:
+    """NOBIL (Enova): the official Nordic charging register; needs a free API key."""
+
+    attribution = "NOBIL / Enova (CC BY 4.0)"
+
+    def __init__(self, session: aiohttp.ClientSession, api_key: str) -> None:
+        self._session = session
+        self._key = api_key
+
+    async def async_validate(self) -> None:
+        await self._search(59.9139, 10.7522, 1.0, 1)
+
+    async def async_fetch(
+        self, lat: float, lon: float, radius_km: float, limit: int = NOBIL_LIMIT
+    ) -> dict[str, Charger]:
+        south, north, west, east = NOBIL_BOX
+        if not (south <= lat <= north and west <= lon <= east):
+            return {}
+        chargers: dict[str, Charger] = {}
+        for raw in await self._search(lat, lon, radius_km, limit):
+            charger = parse_nobil_station(raw)
+            if charger is not None:
+                charger.distance_km = round(
+                    haversine_km(lat, lon, charger.lat, charger.lon), 2
+                )
+                chargers[charger.id] = charger
+        return chargers
+
+    async def _search(
+        self, lat: float, lon: float, radius_km: float, limit: int
+    ) -> list[dict[str, Any]]:
+        try:
+            body = await _get_json(
+                self._session,
+                NOBIL_URL,
+                {
+                    "apikey": self._key,
+                    "apiversion": "3",
+                    "action": "search",
+                    "type": "near",
+                    "lat": str(lat),
+                    "long": str(lon),
+                    "distance": str(int(radius_km * 1000)),
+                    "limit": str(limit),
+                },
+            )
+        except TankeBilligerError as err:
+            # The key is part of the query string and aiohttp puts the URL into its messages.
+            raise type(err)(str(err).replace(self._key, "***")) from None
+        stations = body.get("chargerstations") if isinstance(body, dict) else None
+        if not isinstance(stations, list):
+            message = str(body.get("error") or "") if isinstance(body, dict) else ""
+            if "key" in message.lower():
+                raise TankAuthError(message)
+            raise TankDataError("Unexpected NOBIL response")
+        return stations
+
+
 # OSM socket tag -> (connector title, current type)
 _OSM_SOCKETS = {
     "type2": ("Type 2", "AC"),
@@ -927,11 +1080,19 @@ class ChargerClient:
     A source that fails is only logged; its last result is kept and the others still work.
     """
 
-    def __init__(self, session: aiohttp.ClientSession, ocm_key: str | None = None) -> None:
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        ocm_key: str | None = None,
+        nobil_key: str | None = None,
+    ) -> None:
         # Order is the merge priority: the first source keeps its values, later ones only fill gaps.
         # The register comes before OpenStreetMap because it lists the power per connector.
         self._sources: list[tuple[str, Any]] = []
         names = []
+        if nobil_key:
+            self._sources.append(("NOBIL", NobilClient(session, nobil_key)))
+            names.append(NobilClient.attribution)
         if ocm_key:
             self._sources.append(("Open Charge Map", OpenChargeMapClient(session, ocm_key)))
             names.append(OpenChargeMapClient.attribution)

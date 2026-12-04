@@ -24,6 +24,7 @@ CONF_NEARBY_TRACKER = "nearby_tracker"
 CONF_NEARBY_RADIUS = "nearby_radius"
 CONF_SHOW_CHARGERS = "show_chargers"
 CONF_OCM_KEY = "ocm_api_key"
+CONF_NOBIL_KEY = "nobil_api_key"
 CONF_API_KEY = "api_key"
 
 DEFAULT_RADIUS = 5.0

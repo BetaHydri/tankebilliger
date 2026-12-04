@@ -370,6 +370,7 @@ Einstellungen:
 | Zusätzliche Kraftstoffe im Ausland | Optional. Sorten, die rund um den Tracker zusätzlich gesucht werden, wo die Quelle seines Landes sie führt, zum Beispiel HVO oder Premium-Diesel. Siehe [Kraftstoffe im Ausland](#umkreissuche-rund-um-einen-tracker). |
 | Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](#ladestationen-optional) rund um den Tracker. Braucht den Tracker, keinen Key. |
 | Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](#so-bekommst-du-den-optionalen-api-key). |
+| NOBIL-API-Key | Optional, liefert das amtliche nordische Register. Siehe [so bekommst du den NOBIL-Key](#so-bekommst-du-den-optionalen-nobil-key-nordische-länder). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |
 
 Nach dem Speichern lädt sich der Eintrag automatisch neu.
@@ -526,7 +527,7 @@ Ausland zu benachrichtigen.
 ## Ladestationen (optional)
 
 Die Umkreissuche kann auch öffentliche Ladestationen für Elektroautos rund um
-den Tracker anzeigen. Die Daten kommen aus drei Quellen, die zusammengeführt
+den Tracker an. Die Daten kommen aus bis zu vier Quellen, die zusammengeführt
 werden. Eine Quelle, die nicht erreichbar ist, wird nur im Log gemeldet und
 übersprungen, die anderen arbeiten weiter:
 
@@ -535,6 +536,7 @@ werden. Eine Quelle, die nicht erreichbar ist, wird nur im Log gemeldet und
 | [OpenStreetMap](https://www.openstreetmap.org) | nein | ODbL | Community-Daten, gut in Städten |
 | [Bundesnetzagentur](https://www.bundesnetzagentur.de) (über InfraNode) | nein | CC BY 4.0 | Amtliches Register, vollständig bei DC-Schnellladern |
 | [Open Charge Map](https://openchargemap.org) | optional, kostenlos | gemischt, z. B. CC BY-SA 4.0 | Community-Datenbank, liefert weitere Standorte |
+| [NOBIL](https://nobil.no) (Enova) | optional, kostenlos | CC BY 4.0 | Amtliches Register für Norwegen, Schweden und Finnland, Leistung je Anschluss |
 
 Du
 siehst Standort, Betreiber, Steckertypen, Leistung in kW und die Anzahl der
@@ -568,6 +570,22 @@ Lass das Feld leer, wenn du ihn nicht möchtest.
 
 ![Open Charge Map: My API Keys mit der Schaltfläche Register an Application](images/ocm-api-keys.png)
 
+### So bekommst du den optionalen NOBIL-Key (nordische Länder)
+
+NOBIL ist das amtliche Ladestationsregister für Norwegen, Schweden und
+Finnland. Es wird nur abgefragt, wenn der Tracker in der nordischen Region ist.
+
+1. Öffne [info.nobil.no/api](https://info.nobil.no/api).
+2. Nutze das Formular **Be om en API-nøkkel / Ask for an API-key** und
+   registriere dein Projekt mit den Angaben, die das Formular verlangt.
+3. Den Key bekommst du von NOBIL nach der Registrierung. Füge ihn in den
+   Optionen in **NOBIL-API-Key** ein.
+
+Der Key ist kostenlos. Die NOBIL-Daten stehen unter CC BY 4.0. Diese Quelle
+wurde nach der veröffentlichten API-Beschreibung (Version 3) geschrieben und
+nur offline getestet. Antwortet NOBIL unerwartet, arbeiten die anderen Quellen
+weiter und das Home-Assistant-Log nennt das Problem.
+
 ### Einschalten
 
 1. **Einstellungen**, **Geräte & Dienste**, **TankeBilliger**,
@@ -575,8 +593,9 @@ Lass das Feld leer, wenn du ihn nicht möchtest.
 2. Einen **Tracker für die Umkreissuche** wählen (Ladestationen brauchen ihn)
    und den **Umkreis der Suche** festlegen.
 3. **Ladestationen anzeigen** einschalten. Optional einen Key in
-   **Open-Charge-Map-API-Key** einfügen.
-4. Speichern. Ein eingegebener Key wird bei Open Charge Map geprüft. Wird er
+   **Open-Charge-Map-API-Key** und, in den nordischen Ländern, in
+   **NOBIL-API-Key** einfügen.
+4. Speichern. Ein eingegebener Key wird beim jeweiligen Dienst geprüft. Wird er
    abgelehnt, bleibst du im Formular und siehst eine Fehlermeldung.
 
 Der Eintrag lädt sich neu und legt den Sensor **Ladestationen in der Nähe** an,
@@ -627,8 +646,8 @@ charger_min_power: 50
   Ob ein Ladepunkt gerade frei ist, gehört nicht zu den Daten.
 - **Datenschutz:** Wie bei den Tankstellen wird die Position des Trackers, auf
   etwa 100 Meter gerundet, an die Ladequellen gesendet (Overpass für
-  OpenStreetMap, und Open Charge Map zusammen mit deinem Key, falls du einen
-  eingetragen hast). Die Daten der Bundesnetzagentur werden pro Stadt ohne
+  OpenStreetMap, und Open Charge Map sowie NOBIL zusammen mit deinen Keys,
+  falls du welche eingetragen hast). Die Daten der Bundesnetzagentur werden pro Stadt ohne
   deine Position geladen. Solange die Option aus ist, wird nichts gesendet.
 - Ein eingegebener Key wird in der Home-Assistant-Konfiguration der Integration
   gespeichert. Gib Sicherungen deiner Konfiguration nicht an andere weiter.
@@ -906,6 +925,7 @@ Registrierung.
 | "Im gewählten Land wurden um diesen Standort keine Tankstellen gefunden." | Im gewählten Land gibt es um den Standort keine Tankstelle mit Preis. Prüfe, ob der Standort in diesem Land liegt, oder vergrößere den Radius. |
 | Beobachtete Tankstelle nicht verfügbar | Die Tankstelle meldet für die Sorte keinen Preis, oder sie liegt bei InfraNode nicht in der Stadtliste. |
 | Die Auswahl der Tankstellen ist leer | Der Eintrag ist noch nicht geladen. Einige Sekunden warten und die Optionen erneut öffnen. |
+| "NOBIL hat den API-Key abgelehnt" | Prüfe, ob du den ganzen Key kopiert hast, den du nach der Registrierung auf [info.nobil.no/api](https://info.nobil.no/api) von NOBIL bekommen hast. |
 | "Open Charge Map hat den API-Key abgelehnt" | Prüfe, ob du den ganzen Key von [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications) kopiert hast. Registriere dort bei Bedarf eine neue Anwendung. |
 | "Für Ladestationen einen Tracker wählen" | Ladestationen brauchen einen Tracker. Wähle in den Optionen einen aus. |
 | Die Karte wird nicht gefunden | Home Assistant neu starten und die Seite mit `Strg+F5` neu laden, siehe [docs/card.de.md](docs/card.de.md#installation). |
@@ -952,7 +972,8 @@ logger:
   ist optional und hat je nach Datenanbieter gemischte Lizenzen, zum Beispiel
   CC BY-SA 4.0. Für dessen API-Key gelten die
   [Nutzungsbedingungen von Open Charge Map](https://openchargemap.org/site/about/terms)
-  und die Fair-Use-Regel.
+  und die Fair-Use-Regel. NOBIL (Enova), ebenfalls optional, steht unter
+  CC BY 4.0.
 - **Dieses Projekt:** MIT-Lizenz, siehe [LICENSE](LICENSE).
 
 Die Integration ist ein inoffizielles Projekt und steht in keiner Verbindung
