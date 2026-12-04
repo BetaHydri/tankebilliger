@@ -261,6 +261,38 @@ First choose the country, then fill in:
 
 If no station is found around the location, the form shows an error.
 
+#### Example: a static search area in another country
+
+The steps for a country such as Portugal, France or Denmark (the
+screenshots show the German interface):
+
+1. Add the integration and choose **Other European countries (official
+   sources)**.
+
+   ![Choose the data source](images/integration-add.png)
+
+2. Choose the country.
+
+   ![Choose the country](images/integration-region-add.png)
+
+3. Give the entry a name, search for a city or move the marker on the map to
+   the centre of the search area, and set the radius and the fuel types. The
+   location must be in the chosen country.
+
+   ![Name, location and radius](images/integration-region-config.png)
+
+4. The stations of this area appear with their prices on the map card, here
+   around Lisbon.
+
+   ![Price markers in Portugal](images/integration-euregion-map.png)
+
+This entry is a **fixed** search area, like your home. You only need one per
+place you want to watch all the time. To follow a vehicle or a person instead,
+choose a tracker in the options, see
+[Nearby search around a tracker](#nearby-search-around-a-tracker). That search
+switches to the country the tracker is in by itself, so you do not need an
+entry per country for travelling.
+
 ### Several vehicles with different fuels
 
 Select all needed types, for example **Super E10** and **Diesel**. The
@@ -270,8 +302,20 @@ You can change the selection at any time in the
 
 ### Second location
 
-Add the integration a second time, for example for your workplace. Each
-location (TankPuls) or city (InfraNode) can only be added once.
+Add the integration a second time, for example for your workplace. Give each
+entry its own name, because the name is part of the entity IDs.
+
+### Several people, each with their own vehicle
+
+The tracker for the nearby search is set per entry. For several people in
+one Home Assistant, add one entry per person, for example **Anna** and
+**Ben**, with the same home location and fuel types or different ones. In the
+options of each entry choose the person's own tracker (a `person` or the
+`device_tracker` of their car). Every entry gets its own device and its own
+sensors, for example `sensor.anna_cheapest_diesel_nearby` and
+`sensor.ben_cheapest_diesel_nearby`, and its own charging stations if you
+switch them on. Since 0.9.3 the same location can be added several times as
+long as the names differ. Before that, a location could only be added once.
 
 ### Tip on the interval
 

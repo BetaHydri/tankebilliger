@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.util import slugify
 
 from .api import (
     InfraNodeClient,
@@ -151,8 +152,9 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
             else:
+                # The name is part of the id, so every person can have an entry of their own.
                 await self.async_set_unique_id(
-                    f"{PROVIDER_TANKPULS}_{lat:.3f}_{lon:.3f}"
+                    f"{PROVIDER_TANKPULS}_{lat:.3f}_{lon:.3f}_{slugify(user_input[CONF_NAME])}"
                 )
                 self._abort_if_unique_id_configured()
                 client = TankPulsClient(
@@ -258,7 +260,7 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "no_fuel"
             else:
                 await self.async_set_unique_id(
-                    f"{PROVIDER_COUNTRY}_{code}_{lat:.3f}_{lon:.3f}"
+                    f"{PROVIDER_COUNTRY}_{code}_{lat:.3f}_{lon:.3f}_{slugify(user_input[CONF_NAME])}"
                 )
                 self._abort_if_unique_id_configured()
                 client = create_country_client(

@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.3] - 2026-12-04
+
+### Changed
+
+- The same location can now be added several times as long as the entries
+  have different names, so every person in a household can have an entry
+  with their own tracker. Before, a location could only be added once.
+  Existing entries are not affected.
+
+### Documentation
+
+- New example with screenshots for adding a fixed search area in another
+  country, and a section for several people with their own vehicle.
+
 ## [0.9.2] - 2026-12-03
 
 ### Added

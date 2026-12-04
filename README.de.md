@@ -273,6 +273,37 @@ Wähle zuerst das Land und fülle dann aus:
 
 Findet sich um den Standort keine Tankstelle, zeigt das Formular einen Fehler.
 
+#### Beispiel: ein fester Suchbereich in einem anderen Land
+
+So geht es für ein Land wie Portugal, Frankreich oder Dänemark:
+
+1. Füge die Integration hinzu und wähle **Weitere europäische Länder
+   (amtliche Quellen)**.
+
+   ![Datenquelle wählen](images/integration-add.png)
+
+2. Wähle das Land.
+
+   ![Land wählen](images/integration-region-add.png)
+
+3. Vergib einen Namen, suche eine Stadt oder verschiebe die Markierung auf
+   der Karte in den Mittelpunkt des Suchbereichs und stelle Radius und
+   Kraftstoffarten ein. Der Standort muss im gewählten Land liegen.
+
+   ![Name, Standort und Radius](images/integration-region-config.png)
+
+4. Die Tankstellen dieses Bereichs erscheinen mit ihren Preisen auf der
+   Karten-Karte, hier rund um Lissabon.
+
+   ![Preismarker in Portugal](images/integration-euregion-map.png)
+
+Dieser Eintrag ist ein **fester** Suchbereich, wie dein Zuhause. Du brauchst
+nur einen pro Ort, den du dauerhaft beobachten willst. Willst du stattdessen
+ein Fahrzeug oder eine Person verfolgen, wähle in den Optionen einen Tracker,
+siehe [Umkreissuche rund um einen Tracker](#umkreissuche-rund-um-einen-tracker).
+Diese Suche wechselt selbstständig in das Land, in dem der Tracker ist, du
+brauchst für die Reise also keinen Eintrag pro Land.
+
 ### Mehrere Fahrzeuge mit unterschiedlichem Kraftstoff
 
 Wähle einfach alle benötigten Sorten an, zum Beispiel **Super E10** und
@@ -283,8 +314,22 @@ eigene Sensoren an. Du kannst die Auswahl jederzeit in den
 ### Zweiter Standort
 
 Füge die Integration ein weiteres Mal hinzu, zum Beispiel für den
-Arbeitsplatz. Jeder Standort (TankPuls) bzw. jede Stadt (InfraNode) kann nur
-einmal angelegt werden.
+Arbeitsplatz. Gib jedem Eintrag einen eigenen Namen, denn der Name ist Teil
+der Entitäts-IDs.
+
+### Mehrere Personen, jede mit eigenem Fahrzeug
+
+Der Tracker der Umkreissuche wird pro Eintrag festgelegt. Für mehrere
+Personen in einem Home Assistant legst du pro Person einen Eintrag an, zum
+Beispiel **Anna** und **Ben**, mit demselben Heimatstandort und denselben
+Kraftstoffarten oder mit anderen. In den Optionen jedes Eintrags wählst du den
+eigenen Tracker der Person (eine `person` oder den `device_tracker` ihres
+Autos). Jeder Eintrag bekommt ein eigenes Gerät und eigene Sensoren, zum
+Beispiel `sensor.anna_gunstigster_diesel_in_der_nahe` und
+`sensor.ben_gunstigster_diesel_in_der_nahe`, und bei Bedarf eigene
+Ladestationen. Seit 0.9.3 lässt sich derselbe Standort mehrfach anlegen, solange
+die Namen verschieden sind. Vorher konnte ein Standort nur einmal angelegt
+werden.
 
 ### Tipp zum Intervall
 

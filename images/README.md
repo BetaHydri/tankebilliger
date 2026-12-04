@@ -20,6 +20,10 @@ like. Keep the file names so the documentation keeps working.
 | `card-navigation-en.png`, `card-navigation-de.png` | Card with navigation icons (`show_navigation`) |
 | `card-nearby-en.png`, `card-nearby-de.png` | Card with the nearby search around a tracker (`nearby`) |
 | `card-chargers-en.png`, `card-chargers-de.png` | Card with fuel prices and charging stations (`chargers`) |
+| `integration-add.png` | Setup: choose the data source (German interface) |
+| `integration-region-add.png` | Setup: choose the country (German interface) |
+| `integration-region-config.png` | Setup: name, location on the map and radius (German interface) |
+| `integration-euregion-map.png` | Price markers of a fixed search area in Portugal |
 
 ## Suggested screenshots to add
 
