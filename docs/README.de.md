@@ -14,7 +14,7 @@ Seite gibt es auf Deutsch und auf Englisch.
 | [Entitäten](entities.de.md) | Sensoren, Attribute und Kartenmarker |
 | [Dashboard-Karte](card.de.md) | Alle Kartenoptionen, Beispiele, Navigation, Öffnungszeiten |
 | [Preise auf der Karte](map.de.md) | Karten-Karte und Kartendialog der Dashboard-Karte |
-| [Beispiele](examples.de.md) | Automatisierungen |
+| [Automatisierungsbeispiele](examples.de.md) | Preisalarm, Morgenmeldung, Ausland, Tank oder Akku fast leer |
 | [Häufige Fragen und Fehlerbehebung](faq.de.md) | Fragen, Fehlermeldungen |
 | [Daten, Lizenz und Nutzungsbedingungen](data-license.de.md) | Quellen, Lizenzen, Bedingungen |
 | [Entwicklung](development.de.md) | Tests, Smoke-Tests, Kartenvorschau |

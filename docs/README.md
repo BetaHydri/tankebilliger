@@ -14,7 +14,7 @@ exists in English and in German.
 | [Entities](entities.md) | Sensors, attributes and map markers |
 | [Dashboard card](card.md) | All card options, examples, navigation, opening hours |
 | [Prices on the map](map.md) | Map card and the map dialog of the card |
-| [Examples](examples.md) | Automations |
+| [Automation examples](examples.md) | Price alert, morning summary, abroad, low fuel or battery |
 | [FAQ and troubleshooting](faq.md) | Common questions, error messages |
 | [Data, license and terms of use](data-license.md) | Sources, licenses, terms |
 | [Development](development.md) | Tests, smoke tests, card preview |

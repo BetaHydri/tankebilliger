@@ -87,7 +87,7 @@ Mehr unter [Neuigkeiten](docs/news.de.md) und im [Changelog](CHANGELOG.md).
 | [Entitäten](docs/entities.de.md) | Sensoren, Attribute und Kartenmarker |
 | [Dashboard-Karte](docs/card.de.md) | Alle Kartenoptionen, Beispiele, Screenshots |
 | [Preise auf der Karte](docs/map.de.md) | Karten-Karte und Kartendialog der Karte |
-| [Beispiele](docs/examples.de.md) | Automatisierungen |
+| [Automatisierungsbeispiele](docs/examples.de.md) | Preisalarm, Morgenmeldung, Ausland, Tank oder Akku fast leer |
 | [Häufige Fragen und Fehlerbehebung](docs/faq.de.md) | Fragen, Fehlermeldungen |
 | [Daten, Lizenz und Nutzungsbedingungen](docs/data-license.de.md) | Quellen, Lizenzen, Bedingungen |
 | [Entwicklung](docs/development.de.md) | Tests, Smoke-Tests, Kartenvorschau |

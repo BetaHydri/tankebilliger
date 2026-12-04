@@ -83,7 +83,7 @@ More in [News](docs/news.md) and in the [changelog](CHANGELOG.md).
 | [Entities](docs/entities.md) | Sensors, attributes and map markers |
 | [Dashboard card](docs/card.md) | All card options, examples, screenshots |
 | [Prices on the map](docs/map.md) | Map card and the map dialog of the card |
-| [Examples](docs/examples.md) | Automations |
+| [Automation examples](docs/examples.md) | Price alert, morning summary, abroad, low fuel or battery |
 | [FAQ and troubleshooting](docs/faq.md) | Common questions, error messages |
 | [Data, license and terms of use](docs/data-license.md) | Sources, licenses, terms |
 | [Development](docs/development.md) | Tests, smoke tests, card preview |
