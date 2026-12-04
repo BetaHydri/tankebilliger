@@ -578,8 +578,9 @@ Finnland. Es wird nur abgefragt, wenn der Tracker in der nordischen Region ist.
 1. Öffne [info.nobil.no/api](https://info.nobil.no/api).
 2. Nutze das Formular **Be om en API-nøkkel / Ask for an API-key** und
    registriere dein Projekt mit den Angaben, die das Formular verlangt.
-3. Den Key bekommst du von NOBIL nach der Registrierung. Füge ihn in den
-   Optionen in **NOBIL-API-Key** ein.
+3. Nach der Registrierung bestätigt NOBIL, dass dir der Key innerhalb von
+   zwei Werktagen zugeschickt wird. Füge ihn nach dem Eingang in den Optionen
+   in **NOBIL-API-Key** ein.
 
 Der Key ist kostenlos. Die NOBIL-Daten stehen unter CC BY 4.0. Diese Quelle
 wurde nach der veröffentlichten API-Beschreibung (Version 3) geschrieben und
