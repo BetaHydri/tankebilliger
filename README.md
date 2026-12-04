@@ -286,6 +286,10 @@ screenshots show the German interface):
 
    ![Price markers in Portugal](images/integration-euregion-map.png)
 
+5. A new entry only has its fuel types and the radius. Everything else, such
+   as the tracker, is still empty and optional, see
+   [Changing options later](#changing-options-later).
+
 This entry is a **fixed** search area, like your home. You only need one per
 place you want to watch all the time. To follow a vehicle or a person instead,
 choose a tracker in the options, see
@@ -326,7 +330,12 @@ intervals only burden the free services without any benefit for you.
 ## Changing options later
 
 **Settings**, **Devices & services**, **TankeBilliger**, then **Configure** on
-the entry. You can change:
+the entry. The screenshot shows the options of a freshly added entry for
+another country, with the optional settings still empty (German interface):
+
+![Options of a new entry](images/integration-configuration.png)
+
+You can change:
 
 | Option | Meaning |
 | --- | --- |

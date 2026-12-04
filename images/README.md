@@ -24,6 +24,7 @@ like. Keep the file names so the documentation keeps working.
 | `integration-region-add.png` | Setup: choose the country (German interface) |
 | `integration-region-config.png` | Setup: name, location on the map and radius (German interface) |
 | `integration-euregion-map.png` | Price markers of a fixed search area in Portugal |
+| `integration-configuration.png` | Options of a freshly added entry, optional settings still empty (German interface) |
 
 ## Suggested screenshots to add
 

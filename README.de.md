@@ -297,6 +297,10 @@ So geht es für ein Land wie Portugal, Frankreich oder Dänemark:
 
    ![Preismarker in Portugal](images/integration-euregion-map.png)
 
+5. Ein neuer Eintrag hat nur seine Kraftstoffarten und den Radius. Alles
+   andere, etwa der Tracker, ist noch leer und optional, siehe
+   [Optionen nachträglich ändern](#optionen-nachträglich-ändern).
+
 Dieser Eintrag ist ein **fester** Suchbereich, wie dein Zuhause. Du brauchst
 nur einen pro Ort, den du dauerhaft beobachten willst. Willst du stattdessen
 ein Fahrzeug oder eine Person verfolgen, wähle in den Optionen einen Tracker,
@@ -341,7 +345,13 @@ Dienste, ohne dir einen Vorteil zu bringen.
 ## Optionen nachträglich ändern
 
 **Einstellungen**, **Geräte & Dienste**, **TankeBilliger**, beim Eintrag auf
-**Konfigurieren** klicken. Änderbar sind:
+**Konfigurieren** klicken. Der Screenshot zeigt die Optionen eines frisch
+angelegten Eintrags für ein anderes Land, mit noch leeren optionalen
+Einstellungen:
+
+![Optionen eines neuen Eintrags](images/integration-configuration.png)
+
+Änderbar sind:
 
 | Option | Bedeutung |
 | --- | --- |
