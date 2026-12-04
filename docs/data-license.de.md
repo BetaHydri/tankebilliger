@@ -1,0 +1,44 @@
+# Daten, Lizenz und Nutzungsbedingungen
+
+[English](data-license.md) | Deutsch
+
+Woher die Daten stammen und unter welchen Bedingungen du sie nutzen darfst.
+Zurück zur [Dokumentationsübersicht](README.de.md).
+
+- **Quelle der Preise:** Markttransparenzstelle für Kraftstoffe (MTS-K) beim
+  Bundeskartellamt, bezogen über [Tankerkönig](https://www.tankerkoenig.de)
+  unter der Lizenz CC BY 4.0. Die Quelle wird in den Attributen der Sensoren
+  genannt und muss bei Veröffentlichungen angegeben werden.
+- **Zweckbindung:** Die Daten dienen der Verbraucherinformation. Die Nutzung
+  durch die Mineralölwirtschaft ist ausgeschlossen (§ 6 MTSKraftV). Die
+  Integration ist für den privaten Gebrauch gedacht.
+- **TankPuls:** Anonyme Nutzung mit Limits laut
+  [TankPuls-Dokumentation](https://api.tankpuls.de/docs).
+- **InfraNode:** Laut
+  [InfraNode](https://infranode.dev/daten/spritpreise-api/) gelten zusätzlich
+  die Bedingungen der Datenquelle, unter anderem "Abruf nur bei tatsächlicher
+  Nutzeraktion, kein automatisierter Dauerabruf im Hintergrund und keine
+  dauerhafte Speicherung der Preise". Eine regelmäßige Aktualisierung in
+  Home Assistant lässt sich damit streng genommen nicht vereinbaren. Nutze
+  InfraNode daher mit einem langen Intervall oder bevorzuge TankPuls.
+- **Andere Länder:** Die Preise stammen von den Diensten in
+  [Länder und Datenquellen](countries.de.md). Frankreich nutzt die
+  Licence Ouverte 2.0, Italien die IODL 2.0. Die Quelle wird in den Attributen
+  der Sensoren und auf der Karte genannt. Für die übrigen Länder gelten die
+  Bedingungen des jeweiligen Dienstes. Die Integration ruft die Daten nur im
+  eingestellten Intervall ab. In Dänemark sind es die Preise, die die Ketten
+  gesetzlich veröffentlichen müssen. Ist der spanische Ministeriumsdienst nicht
+  erreichbar, nutzt Spanien Gasolina hoy (preciosgasolina.es, CC BY 4.0, mit den
+  Daten des Ministeriums), das dann in der Quellenangabe genannt wird.
+- **Ladestationen (optional):** Nur genutzt, wenn du sie einschaltest.
+  OpenStreetMap-Daten stehen unter der ODbL, das Register der
+  Bundesnetzagentur unter CC BY 4.0 (geliefert von InfraNode). Open Charge Map
+  ist optional und hat je nach Datenanbieter gemischte Lizenzen, zum Beispiel
+  CC BY-SA 4.0. Für dessen API-Key gelten die
+  [Nutzungsbedingungen von Open Charge Map](https://openchargemap.org/site/about/terms)
+  und die Fair-Use-Regel. NOBIL (Enova), ebenfalls optional, steht unter
+  CC BY 4.0.
+- **Dieses Projekt:** MIT-Lizenz, siehe [LICENSE](../LICENSE).
+
+Die Integration ist ein inoffizielles Projekt und steht in keiner Verbindung
+zu den genannten Diensten.

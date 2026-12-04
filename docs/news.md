@@ -1,0 +1,40 @@
+# News
+
+English | [Deutsch](news.de.md)
+
+The latest changes in short. All changes are listed in the
+[changelog](../CHANGELOG.md). Back to the
+[documentation overview](README.md).
+
+- **New in 0.9.5: NOBIL for the Nordic countries (optional).** With a free
+  NOBIL API key the charging stations in Norway, Sweden and Finland come from
+  the official Nordic register. See
+  [Charging stations](charging-stations.md#how-to-get-the-optional-nobil-key-nordic-countries).
+- **New in 0.9.4: Spain works again, and the Go'on option is gone.** The
+  Spanish ministry service answered with HTTP 503 for days. Spain now falls
+  back to the free Gasolina hoy API (preciosgasolina.es, the same ministry
+  data) while the ministry service is not available. The Go'on API key option
+  for Denmark is hidden, because Go'on's server rejects the keys it sends out.
+- **New in 0.9.0: the nearby search follows you abroad.** With a tracker
+  selected, the nearby search now uses the price source of the country the
+  tracker is in, so a German entry shows Danish prices in Denmark and
+  Austrian prices in Austria, without extra entries. Prices and unit follow
+  the country (for example DKK/L). The new option **Additional fuel types
+  abroad** also searches fuels such as HVO or premium diesel wherever the
+  country lists them.
+- **New in 0.8.1: plausibility check for country prices.** Obvious entry
+  errors in the national price files no longer show up as the cheapest
+  price, for example premium diesel listed at 1.000 per litre in Italy. A
+  price below half or above twice the national median of its fuel is ignored.
+  All country sources were tested along a route with the nearby search.
+  Spain could not be checked against live data yet, because the ministry
+  service was down.
+- **New in 0.8.0: seven more countries.** France, Austria, Italy, Portugal,
+  Spain, Croatia and Denmark from their official price registers, with new
+  fuel types such as Super 95, Super 98, premium diesel, HVO, LPG and E85.
+  Denmark has prices in DKK per litre.
+  If a source fails, the last data stays available for up to 6 hours. See
+  [Countries and data sources](countries.md).
+- **New in 0.5 to 0.7: charging stations.** Power in kW with AC and DC, the
+  connector types and AC, DC and AC + DC filter buttons on the map of the
+  card. See [Charging stations](charging-stations.md).

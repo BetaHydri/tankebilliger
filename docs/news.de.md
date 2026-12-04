@@ -1,0 +1,42 @@
+# Neuigkeiten
+
+[English](news.md) | Deutsch
+
+Die letzten Änderungen in Kürze. Alle Änderungen stehen im
+[Changelog](../CHANGELOG.md). Zurück zur
+[Dokumentationsübersicht](README.de.md).
+
+- **Neu in 0.9.5: NOBIL für die nordischen Länder (optional).** Mit einem
+  kostenlosen NOBIL-API-Key kommen die Ladestationen in Norwegen, Schweden und
+  Finnland aus dem amtlichen nordischen Register. Siehe
+  [Ladestationen](charging-stations.de.md#so-bekommst-du-den-optionalen-nobil-key-nordische-länder).
+- **Neu in 0.9.4: Spanien funktioniert wieder, die Go'on-Option entfällt.**
+  Der spanische Ministeriumsdienst antwortete tagelang mit HTTP 503. Spanien
+  weicht jetzt auf die kostenlose Gasolina-hoy-API (preciosgasolina.es, dieselben
+  Daten des Ministeriums) aus, solange der Ministeriumsdienst nicht erreichbar
+  ist. Die Option für den Go'on-API-Key in Dänemark ist ausgeblendet, weil der
+  Go'on-Server die verschickten Keys ablehnt.
+- **Neu in 0.9.0: Die Umkreissuche fährt mit ins Ausland.** Mit gewähltem
+  Tracker nutzt die Umkreissuche jetzt die Preisquelle des Landes, in dem der
+  Tracker ist. Ein deutscher Eintrag zeigt in Dänemark dänische Preise und in
+  Österreich österreichische, ohne zusätzliche Einträge. Preise und Einheit
+  folgen dem Land (zum Beispiel DKK/L). Die neue Option **Zusätzliche
+  Kraftstoffe im Ausland** sucht auch Sorten wie HVO oder Premium-Diesel,
+  wo das Land sie führt.
+- **Neu in 0.8.1: Plausibilitätsprüfung für Länderpreise.** Offensichtliche
+  Eingabefehler in den landesweiten Preisdateien erscheinen nicht mehr als
+  günstigster Preis, zum Beispiel Premium-Diesel mit 1,000 pro Liter in
+  Italien. Ein Preis unter der Hälfte oder über dem Doppelten des
+  landesweiten Medians seiner Kraftstoffart wird ignoriert. Alle
+  Länderquellen wurden entlang einer Route mit der Umkreissuche getestet.
+  Spanien konnte noch nicht mit echten Daten geprüft werden, weil der Dienst
+  des Ministeriums ausgefallen war.
+- **Neu in 0.8.0: sieben weitere Länder.** Frankreich, Österreich, Italien,
+  Portugal, Spanien, Kroatien und Dänemark aus ihren amtlichen
+  Preisregistern, mit neuen Kraftstoffarten wie Super 95, Super 98,
+  Premium-Diesel, HVO, Autogas und E85. Dänemark hat Preise in DKK pro Liter.
+  Fällt eine Quelle aus, bleiben die letzten Daten bis zu 6 Stunden
+  verfügbar. Siehe [Länder und Datenquellen](countries.de.md).
+- **Neu in 0.5 bis 0.7: Ladestationen.** Leistung in kW mit AC und DC, die
+  Steckertypen und die Filter AC, DC und AC + DC auf der Karte der
+  Dashboard-Karte. Siehe [Ladestationen](charging-stations.de.md).

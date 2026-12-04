@@ -29,7 +29,7 @@ like. Keep the file names so the documentation keeps working.
 ## Suggested screenshots to add
 
 Add these files and the documentation will show them where marked
-(see the `<!-- screenshot -->` comments in the READMEs).
+(see the `<!-- screenshot -->` comments in the pages under `docs/`).
 
 | File | What to capture |
 | --- | --- |
@@ -63,7 +63,7 @@ lebenden Preisen in Köln.
 ### Empfohlene Screenshots zum Ergänzen
 
 Lege die oben genannten Dateien (Tabelle "Suggested screenshots to add") hier
-ab. In den README-Dateien markieren `<!-- screenshot -->`-Kommentare die
+ab. In den Seiten unter `docs/` markieren `<!-- screenshot -->`-Kommentare die
 passenden Stellen.
 
 Empfehlung: PNG, etwa 1000 Pixel breit, ohne persönliche Daten (Adresse,

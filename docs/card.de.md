@@ -143,15 +143,15 @@ der Tracker bewegt, denn die Integration sucht nach mindestens 1 km erneut
 (höchstens alle 2 Minuten). Solange die Position des Trackers unbekannt ist,
 sagt der Bereich das. Der Kartendialog zeigt auch den Tracker.
 
-Weitere Einzelheiten stehen in der
-[README](../README.de.md#umkreissuche-rund-um-einen-tracker).
+Weitere Einzelheiten stehen unter
+[Umkreissuche rund um einen Tracker](nearby-search.de.md).
 
 ### chargers
 
 Optional: öffentliche Ladestationen für Elektroautos rund um denselben Tracker,
 von OpenStreetMap und der Bundesnetzagentur (ohne Key) und optional Open Charge
-Map. Sie sind standardmäßig aus. Wie du die Funktion einschaltest, steht in der
-[README](../README.de.md#ladestationen-optional). Füge dann den Sensor
+Map. Sie sind standardmäßig aus. Wie du die Funktion einschaltest, steht unter
+[Ladestationen](charging-stations.de.md). Füge dann den Sensor
 **Ladestationen in der Nähe** unter `chargers` ein:
 
 ```yaml

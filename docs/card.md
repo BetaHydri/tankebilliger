@@ -137,15 +137,15 @@ changes when the tracker moves, because the integration searches again after
 at least 1 km (at most every 2 minutes). While the position of the tracker is
 unknown the section says so. The map dialog also shows the tracker.
 
-Further details are in the
-[README](../README.md#nearby-search-around-a-tracker).
+Further details are in
+[Nearby search around a tracker](nearby-search.md).
 
 ### chargers
 
 Optional: public charging stations for electric cars around the same tracker,
 from OpenStreetMap and the Bundesnetzagentur (no key) and optionally Open
-Charge Map. They are off by default. How to switch them on is described in the
-[README](../README.md#charging-stations-optional). Then add the sensor
+Charge Map. They are off by default. How to switch them on is described in
+[Charging stations](charging-stations.md). Then add the sensor
 **Charging stations nearby** to `chargers`:
 
 ```yaml

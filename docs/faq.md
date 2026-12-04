@@ -1,0 +1,101 @@
+# Frequently asked questions and troubleshooting
+
+English | [Deutsch](faq.de.md)
+
+Back to the [documentation overview](README.md).
+
+## Contents
+
+- [Frequently asked questions](#frequently-asked-questions)
+- [Troubleshooting](#troubleshooting)
+
+## Frequently asked questions
+
+**Does the integration work abroad?**
+Yes, in France, Austria, Italy, Portugal, Spain, Croatia and Denmark, see
+[Countries and data sources](countries.md). TankPuls and
+InfraNode only cover Germany.
+
+**Is there HVO diesel?**
+Only in Italy. The Italian file lists HVO, so it is offered as a fuel type
+there. No other country source lists it.
+
+**Do charging stations work abroad?**
+OpenStreetMap and Open Charge Map cover other countries as well. The register
+of the Bundesnetzagentur only covers Germany. For Norway, Sweden and Finland
+the optional NOBIL key adds the official register. Abroad this has not been
+tested yet.
+
+**How do I find stations while I am travelling?**
+Select your car or phone as tracker in the options, see
+[Nearby search around a tracker](nearby-search.md). The
+stations around the current position are searched dynamically.
+
+**Can I see charging stations for electric cars and their prices?**
+Charging stations yes, prices no. See
+[Charging stations](charging-stations.md). Prices differ by provider and
+tariff, and there is no free, uniform source.
+
+**Can I see whether a charging point is free?**
+No. The data sources only know location, power and connectors. Live status
+exists only per operator and needs a registration, so it is not included. It
+may be added if an easier method becomes available.
+
+**Do I need an account for the charging stations?**
+No. OpenStreetMap and the Bundesnetzagentur need neither an account nor a key.
+A free Open Charge Map API key is optional and adds more sites, see
+[how to get the key](charging-stations.md#how-to-get-the-optional-api-key).
+
+**Why do I not see a charging station?**
+Check that **Show charging stations** is on, a tracker is selected and the
+sensor is in the `chargers` list of the card. Lower `charger_min_power` or
+increase `charger_count` and the radius. Unreachable sources are named in the
+log as a warning, see [Troubleshooting](#troubleshooting).
+
+**Can I see Super Plus, premium diesel, LPG or CNG?**
+In Germany no. By law, stations only report Super E5, Super E10 and Diesel to
+the MTS-K, so TankPuls and InfraNode contain only these three types. The
+sources of the other countries add Super 98, premium diesel, LPG, E85 and (in
+Italy) HVO where they list them. CNG is not offered anywhere, because it is
+priced per kilogram.
+
+**Why does the price differ from the sign at the station?**
+The MTS-K receives prices from the operators. A few minutes can pass between a
+price change and its display in Home Assistant.
+
+**Why is the InfraNode average not a city average?**
+InfraNode only looks at a radius of about 5 km around the city centre.
+Cheapest and average therefore only apply to this area.
+
+**Can I see price history?**
+Home Assistant stores sensor values in its history and long-term statistics,
+so the standard history and statistics cards work.
+
+**Does it cost anything?**
+No. Both services are free and need no registration in the way they are used
+here.
+
+## Troubleshooting
+
+| Message or symptom | Cause and solution |
+| --- | --- |
+| "Failed to connect to the service" | Check the internet connection of Home Assistant. The service may be down briefly, try again later. |
+| "Rate limit reached" | Too many requests from your IP address. Increase the interval. |
+| "Unknown city" | The city is not available at InfraNode. Pick one from the list or use TankPuls. |
+| Sensor "Cheapest" is unknown | No open station in the area reports a price for the type. Increase the radius. |
+| "No stations found around this location in the chosen country." | The chosen country has no station with a price around the location. Check that the location is in that country or increase the radius. |
+| Tracked station unavailable | The station reports no price for the type, or with InfraNode it is not in the city list. |
+| The list of stations is empty | The entry is not loaded yet. Wait a few seconds and open the options again. |
+| "NOBIL rejected the API key" | Check that you copied the whole key you got from NOBIL after the registration at [info.nobil.no/api](https://info.nobil.no/api). |
+| "Open Charge Map rejected the API key" | Check that you copied the whole key from [openchargemap.org/profile/applications](https://openchargemap.org/profile/applications). Register a new application there if needed. |
+| "Select a tracker for the nearby search" | Charging stations need a tracker. Select one in the options. |
+| The card is not found | Restart Home Assistant and reload the page with `Ctrl+F5`, see [card.md](card.md#installation). |
+
+Error messages are under **Settings**, **System**, **Logs**. For more detail
+enable debug logging:
+
+```yaml
+logger:
+  logs:
+    custom_components.tankebilliger: debug
+```
