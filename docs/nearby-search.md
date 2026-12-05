@@ -49,13 +49,15 @@ address, distance from the tracker, opening hours and a navigation icon.
 
 - The sensor **Cheapest *type* nearby**. Its value is the lowest price around
   the tracker. The attributes `nearby_stations` (the five cheapest stations),
+  `nearby_stations_by_distance` (the five nearest stations),
   `tracker`, `tracker_name`, `radius_km`, `average` and `stations` can be used
   in automations, for example to notify you of a cheap station on your way.
 - Map markers for the cheapest stations around the tracker, in the same
   `tankebilliger` source as the other markers. The map dialog of the card also
   shows the tracker itself.
 - The section appears in the card as **Near *name of the tracker*** with the
-  radius.
+  radius. Buttons in the section switch the list between the cheapest and
+  the nearest stations (default: option `nearby_sort` of the card).
 
 ## How it behaves
 

@@ -55,6 +55,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `stations` | Liste | | Preissensoren beobachteter Tankstellen (siehe unten) |
 | `nearby` | Liste | | Sensoren "Günstigster ... in der Nähe", einer je Kraftstoff (siehe unten) |
 | `nearby_count` | Zahl | `3` | Tankstellen je Kraftstoff im Bereich Umkreis (1 bis 5) |
+| `nearby_sort` | `price` oder `distance` | `price` | Start-Sortierung der Umkreisliste; Buttons im Bereich schalten um |
 | `chargers` | Liste | | Sensor "Ladestationen in der Nähe" (optionale Funktion, funktioniert ohne Key) |
 | `charger_count` | Zahl | `3` | Angezeigte Ladestandorte im Bereich Laden (1 bis 10) |
 | `charger_min_power` | Zahl | `0` | Standorte unter dieser Leistung in kW ausblenden, z. B. `50` nur für Schnelllader |

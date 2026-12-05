@@ -170,6 +170,7 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
             "roaming": coordinator.nearby_country not in (None, coordinator.home_country),
             "source_date": coordinator.nearby_source_date,
             "nearby_stations": [],
+            "nearby_stations_by_distance": [],
         }
         summary = data.nearby_summary(self._fuel)
         if summary is None:
@@ -186,6 +187,10 @@ class NearbyCheapestPriceSensor(_PriceMixin, TankeBilligerAreaEntity, SensorEnti
             "nearby_stations": [
                 _station_attributes(s, self._fuel)
                 for s in data.nearby_top(self._fuel, NEARBY_LIST_SIZE)
+            ],
+            "nearby_stations_by_distance": [
+                _station_attributes(s, self._fuel)
+                for s in data.nearby_nearest(self._fuel, NEARBY_LIST_SIZE)
             ],
         }
 

@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.6] - 2026-12-06
+
+### Added
+
+- The nearby section of the card can be sorted by price or by distance.
+  Buttons in the section switch the order, the card option `nearby_sort`
+  sets the start order. The sensor "Cheapest type nearby" has a new
+  attribute `nearby_stations_by_distance` with the five nearest stations, so
+  the distance order shows the nearest stations and not only the nearest of
+  the five cheapest.
+
 ## [0.9.5] - 2026-12-04
 
 ### Added

@@ -234,6 +234,21 @@ def test_nearby_top_and_summary():
     assert data.find_station("missing") is None
 
 
+def test_nearby_nearest_sorted_by_distance():
+    data = api.TankData(
+        stations={},
+        nearby={
+            "far": _located("far", 1.60, distance=4.0),
+            "near": _located("near", 1.90, distance=1.5),
+            "closed": _located("closed", 1.50, is_open=False, distance=0.5),
+            "mid": _located("mid", 1.70, distance=2.5),
+        },
+    )
+    assert [s.id for s in data.nearby_nearest("e10", 2)] == ["near", "mid"]
+    assert data.nearby_nearest("e10", 0) == []
+    assert data.nearby_nearest("diesel", 3) == []
+
+
 def test_map_stations_include_nearby():
     data = api.TankData(
         stations={"a": _located("a", 1.80)},

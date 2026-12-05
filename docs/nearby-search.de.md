@@ -52,7 +52,8 @@ ist die Umkreissuche wieder aus.
 
 - Den Sensor **Günstigster *Sorte* in der Nähe**. Sein Wert ist der niedrigste
   Preis rund um den Tracker. Die Attribute `nearby_stations` (die fünf
-  günstigsten Tankstellen), `tracker`, `tracker_name`, `radius_km`, `average`
+  günstigsten Tankstellen), `nearby_stations_by_distance` (die fünf nächsten
+  Tankstellen), `tracker`, `tracker_name`, `radius_km`, `average`
   und `stations` kannst du in Automatisierungen nutzen, zum Beispiel für eine
   Benachrichtigung über eine günstige Tankstelle auf deinem Weg.
 - Kartenmarker für die günstigsten Tankstellen rund um den Tracker, in

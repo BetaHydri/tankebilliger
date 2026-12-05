@@ -54,6 +54,9 @@ const STRINGS = {
     nearbyOf: "Near",
     nearbyEmpty: "No open station with a price within the radius",
     nearbyWaiting: "Waiting for the position of the tracker",
+    sortPrice: "Price",
+    sortDistance: "Distance",
+    sortBy: "Sort by",
     chargersOf: "Charging stations near",
     chargersEmpty: "No charging station within the radius",
     points: "points",
@@ -75,6 +78,7 @@ const STRINGS = {
     editorChargersCollapsed: "Charging stations collapsed at start",
     editorNearby: "Nearby price sensors",
     editorNearbyCount: "Stations per fuel type (nearby)",
+    editorNearbySort: "Nearby list sorted by",
     editorShowHours: "Show opening hours",
     editorShowTrend: "Show price trend arrow",
     editorTitle: "Title",
@@ -124,6 +128,9 @@ const STRINGS = {
     nearbyOf: "In der Nähe von",
     nearbyEmpty: "Keine geöffnete Tankstelle mit Preis im Umkreis",
     nearbyWaiting: "Warte auf die Position des Trackers",
+    sortPrice: "Preis",
+    sortDistance: "Entfernung",
+    sortBy: "Sortieren nach",
     chargersOf: "Ladestationen in der Nähe von",
     chargersEmpty: "Keine Ladestation im Umkreis",
     points: "Ladepunkte",
@@ -145,6 +152,7 @@ const STRINGS = {
     editorChargersCollapsed: "Ladestationen zu Beginn eingeklappt",
     editorNearby: "Preissensoren in der Nähe",
     editorNearbyCount: "Tankstellen pro Kraftstoff (Umkreis)",
+    editorNearbySort: "Umkreisliste sortiert nach",
     editorShowHours: "Öffnungszeiten anzeigen",
     editorShowTrend: "Preis-Trendpfeil anzeigen",
     editorTitle: "Titel",
@@ -231,6 +239,13 @@ class TankeBilligerCard extends HTMLElement {
         ev.stopPropagation();
         return;
       }
+      const sortBtn = ev.target.closest("[data-nearby-sort]");
+      if (sortBtn) {
+        ev.stopPropagation();
+        this._nearbySort = sortBtn.dataset.nearbySort;
+        this._render();
+        return;
+      }
       const mapLink = ev.target.closest("[data-map]");
       if (mapLink) {
         ev.preventDefault();
@@ -294,6 +309,7 @@ class TankeBilligerCard extends HTMLElement {
       show_trend: true,
       trend_hours: 24,
       nearby_count: 3,
+      nearby_sort: "price",
       charger_count: 3,
       charger_min_power: 0,
       stations_collapsed: false,
@@ -1116,6 +1132,8 @@ class TankeBilligerCard extends HTMLElement {
     if (!this._config.nearby.length) return "";
     const t = STRINGS[this._lang];
     const limit = Math.min(Math.max(Number(this._config.nearby_count) || 3, 1), 5);
+    const byDistance = (this._nearbySort || this._config.nearby_sort) === "distance";
+    const dist = (s) => (s.distance_km != null ? s.distance_km : Infinity);
     let head = null;
     let headUnit = "";
     const hints = [];
@@ -1127,24 +1145,30 @@ class TankeBilligerCard extends HTMLElement {
         head = a;
         headUnit = a.unit_of_measurement || "";
       }
-      const list = (Array.isArray(a.nearby_stations) ? a.nearby_stations : []).slice(0, limit);
-      if (list.length && list[0].price != null) {
+      const cheapest = Array.isArray(a.nearby_stations) ? a.nearby_stations : [];
+      // Older versions of the integration have no nearest-first list, so sort what there is.
+      const nearest = Array.isArray(a.nearby_stations_by_distance)
+        ? a.nearby_stations_by_distance
+        : [...cheapest].sort((x, y) => dist(x) - dist(y));
+      const list = (byDistance ? nearest : cheapest).slice(0, limit);
+      const lowest = list.reduce((m, s) => (s.price != null && s.price < m ? s.price : m), Infinity);
+      if (cheapest.length && cheapest[0].price != null) {
         const meta = FUELS[a.fuel];
         hints.push(
-          `<span class="hint-item">${esc(meta ? meta.short : String(a.fuel || "").toUpperCase())} ${renderPrice(list[0].price, this._decimal, false)}</span>`
+          `<span class="hint-item">${esc(meta ? meta.short : String(a.fuel || "").toUpperCase())} ${renderPrice(cheapest[0].price, this._decimal, false)}</span>`
         );
       }
       const waiting = !list.length && a.tracker_located === false;
       const rows = list.length
         ? list
-            .map((s, i) => {
+            .map((s) => {
               const detail = [
                 this._config.show_address ? s.address : null,
                 s.distance_km != null ? `${this._number(s.distance_km, 1)} ${t.km}` : null,
               ]
                 .filter(Boolean)
                 .join(" · ");
-              return `<div class="nrow${i === 0 ? " best" : ""}" data-entity="${esc(id)}">
+              return `<div class="nrow${s.price === lowest ? " best" : ""}" data-entity="${esc(id)}">
                 <div class="ninfo">
                   <div class="nameline">
                     <div class="sname">${this._mapLink(s, s.station || s.brand || "", id, s.station_id)}</div>
@@ -1170,8 +1194,15 @@ class TankeBilligerCard extends HTMLElement {
       '<ha-icon icon="mdi:crosshairs-gps"></ha-icon> ',
       title,
       hints.join(""),
-      blocks.join("")
+      this._sortToggle(byDistance) + blocks.join("")
     );
+  }
+
+  _sortToggle(byDistance) {
+    const t = STRINGS[this._lang];
+    const btn = (mode, label, active) =>
+      `<button class="sbtn${active ? " active" : ""}" data-nearby-sort="${mode}">${esc(label)}</button>`;
+    return `<div class="sortbar"><span>${esc(t.sortBy)}</span>${btn("price", t.sortPrice, !byDistance)}${btn("distance", t.sortDistance, byDistance)}</div>`;
   }
 
   _chargersSection() {
@@ -1430,6 +1461,12 @@ const CARD_CSS = `
   .nprice sup { font-size: 0.7em; }
   .nrow.best .nprice { color: #66bb6a; }
   .nempty { padding: 8px 0; }
+  .sortbar { display: flex; align-items: center; gap: 6px; padding: 2px 0 6px; font-size: 0.85em; color: var(--tb-muted); }
+  .sbtn {
+    font: inherit; color: var(--tb-muted); background: none; cursor: pointer;
+    border: 1px solid var(--tb-line); border-radius: 12px; padding: 1px 10px;
+  }
+  .sbtn.active { color: var(--tb-text); border-color: var(--tb-muted); font-weight: 600; }
   .clist { padding: 2px 0; }
   .ncharge { font-weight: 700; font-size: 1.15em; color: #42a5f5; white-space: nowrap; text-align: right; }
   .ncharge small { display: inline; margin-left: 3px; font-size: 0.6em; color: var(--tb-muted); font-weight: 600; }
@@ -1571,6 +1608,7 @@ class TankeBilligerCardEditor extends HTMLElement {
         stations: t.editorStations,
         nearby: t.editorNearby,
         nearby_count: t.editorNearbyCount,
+        nearby_sort: t.editorNearbySort,
         chargers: t.editorChargers,
         charger_count: t.editorChargerCount,
         charger_min_power: t.editorChargerMinPower,
@@ -1614,6 +1652,18 @@ class TankeBilligerCardEditor extends HTMLElement {
       { name: "stations", selector: picker(found.stations) },
       { name: "nearby", selector: picker(found.nearby) },
       { name: "nearby_count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
+      {
+        name: "nearby_sort",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "price", label: t.sortPrice },
+              { value: "distance", label: t.sortDistance },
+            ],
+          },
+        },
+      },
       { name: "chargers", selector: picker(found.chargers) },
       { name: "charger_count", selector: { number: { min: 1, max: 10, step: 1, mode: "box" } } },
       { name: "charger_min_power", selector: { number: { min: 0, max: 350, step: 1, mode: "box", unit_of_measurement: "kW" } } },

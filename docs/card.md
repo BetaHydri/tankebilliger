@@ -54,6 +54,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `stations` | list | | Price sensors of tracked stations (see below) |
 | `nearby` | list | | "Cheapest ... nearby" sensors, one per fuel type (see below) |
 | `nearby_count` | number | `3` | Stations per fuel type in the nearby section (1 to 5) |
+| `nearby_sort` | `price` or `distance` | `price` | Start order of the nearby list; buttons in the section switch it |
 | `chargers` | list | | "Charging stations nearby" sensor (optional feature, works without a key) |
 | `charger_count` | number | `3` | Charging sites shown in the charging section (1 to 10) |
 | `charger_min_power` | number | `0` | Hide sites below this power in kW, for example `50` for fast chargers only |

@@ -218,6 +218,16 @@ class TankData:
             key=_cheapest_first(fuel),
         )[: max(count, 0)]
 
+    def nearby_nearest(self, fuel: str, count: int) -> list[Station]:
+        """The open stations with a price that are closest to the tracker."""
+        return sorted(
+            (s for s in self.nearby.values() if s.is_open and fuel in s.prices),
+            key=lambda s: (
+                s.distance_km if s.distance_km is not None else math.inf,
+                s.prices[fuel],
+            ),
+        )[: max(count, 0)]
+
     def nearest_chargers(self, count: int) -> list[Charger]:
         """The charging sites closest to the tracker."""
         return sorted(
