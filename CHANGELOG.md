@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Station names, brands, streets and cities no longer show HTML entities such
+  as `&amp;` (for example "OIL! tank &amp; go").
+
 ## [0.10.2] - 2026-12-08
 
 ### Fixed

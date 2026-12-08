@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 import math
 import re
@@ -175,6 +176,13 @@ class Station:
     price_since: dict[str, str | None] = field(default_factory=dict)
     open_24h: bool = False
     opening_hours: list[dict[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # Some sources deliver HTML entities, e.g. `OIL! tank &amp; go`.
+        self.name = html.unescape(self.name)
+        self.brand = html.unescape(self.brand) if self.brand else self.brand
+        self.street = html.unescape(self.street) if self.street else self.street
+        self.city = html.unescape(self.city) if self.city else self.city
 
     @property
     def address(self) -> str:

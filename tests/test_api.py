@@ -837,3 +837,10 @@ def test_mehrtanken_area_lookup_is_not_throttled():
     for _ in range(2):
         asyncio.run(client.async_enrich([station], ["lpg"]))
     assert runs == [1, 1]
+
+
+def test_station_texts_are_unescaped():
+    station = _station("a")
+    station = api.replace(station, name="OIL! tank &amp; go", street="Boschstr. 12", brand=None)
+    assert station.name == "OIL! tank & go"
+    assert station.brand is None and station.street == "Boschstr. 12"
