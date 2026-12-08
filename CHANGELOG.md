@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-08
+
+### Added
+
+- Germany: the fuel types **Super 98** (Super Plus), **Super 100**,
+  **Premium diesel**, **HVO** and **LPG** for TankPuls and InfraNode entries,
+  the nearby search and tracked stations, also outside the search radius. They
+  come from the key-free web API of Mehr-Tanken because the MTS-K only knows
+  E5, E10 and diesel. A source is only queried when one of these fuels is
+  selected. Prices not reported for more than 7 days are hidden, and the
+  attribution names the extra source.
+- New fuel type **Super 100** (Ultimate 102, V-Power Racing, Super 100).
+
 ## [0.9.6] - 2026-12-06
 
 ### Added

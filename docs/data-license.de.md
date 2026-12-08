@@ -14,6 +14,12 @@ Zurück zur [Dokumentationsübersicht](README.de.md).
   Integration ist für den privaten Gebrauch gedacht.
 - **TankPuls:** Anonyme Nutzung mit Limits laut
   [TankPuls-Dokumentation](https://api.tankpuls.de/docs).
+- **Mehr-Tanken (Zusatzsorten in Deutschland):** Wird nur genutzt, wenn du
+  Super 98, Super 100, Premium-Diesel, HVO oder Autogas wählst. Es ist die
+  inoffizielle Web-API von mehr-tanken.de ohne Key und kann sich ohne
+  Ankündigung ändern oder wegfallen. Die Preise sind keine MTS-K-Daten und
+  werden 10 Minuten zwischengespeichert. Nutze sie nur im eingestellten
+  Aktualisierungsintervall.
 - **InfraNode:** Laut
   [InfraNode](https://infranode.dev/daten/spritpreise-api/) gelten zusätzlich
   die Bedingungen der Datenquelle, unter anderem "Abruf nur bei tatsächlicher

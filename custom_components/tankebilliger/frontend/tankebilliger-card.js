@@ -13,6 +13,7 @@ const FUELS = {
   e10: { short: "E10", label: "Super E10", color: "#43a047", text: "#ffffff" },
   petrol95: { short: "95", label: "Super 95", color: "#00897b", text: "#ffffff" },
   petrol98: { short: "98", label: "Super 98", color: "#8e24aa", text: "#ffffff" },
+  petrol100: { short: "100", label: "Super 100", color: "#5e35b1", text: "#ffffff" },
   diesel: { short: "Diesel", label: "Diesel", color: "#fdd835", text: "#1f1f1f" },
   diesel_premium: { short: "Diesel+", label: "Premium diesel", color: "#6d4c41", text: "#ffffff" },
   hvo: { short: "HVO", label: "HVO", color: "#2e7d32", text: "#ffffff" },

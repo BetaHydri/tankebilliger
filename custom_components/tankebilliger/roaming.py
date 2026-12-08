@@ -9,7 +9,7 @@ from typing import Any
 
 import aiohttp
 
-from .api import DE_FUELS, Station, TankData, TankPulsClient
+from .api import DE_ALL_FUELS, Station, TankData, TankPulsClient
 from .const import PRICE_UNIT
 from .countries import KEYED_COUNTRIES, candidate_countries, create_country_client
 
@@ -21,7 +21,7 @@ SUPER95 = ("e5", "e10", "petrol95")
 
 def supported_fuels(client: Any) -> tuple[str, ...]:
     country = getattr(client, "country", None)
-    return country.fuels if country is not None else DE_FUELS
+    return country.fuels if country is not None else DE_ALL_FUELS
 
 
 def plan_fuels(

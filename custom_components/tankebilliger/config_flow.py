@@ -65,7 +65,7 @@ from .const import (
     DEFAULT_NEARBY_RADIUS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
-    DE_FUELS,
+    DE_ALL_FUELS,
     DOMAIN,
     FUELS,
     MAX_MAP_STATIONS,
@@ -94,7 +94,7 @@ def _fuel_selector(fuels: tuple[str, ...]) -> SelectSelector:
     )
 
 
-_FUEL_SELECTOR = _fuel_selector(DE_FUELS)
+_FUEL_SELECTOR = _fuel_selector(DE_ALL_FUELS)
 _RADIUS_SELECTOR = NumberSelector(
     NumberSelectorConfig(
         min=1,
@@ -422,7 +422,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
         fuels = (
             COUNTRY_CLIENTS[entry.data[CONF_COUNTRY]].country.fuels
             if provider == PROVIDER_COUNTRY
-            else DE_FUELS
+            else DE_ALL_FUELS
         )
         schema: dict[Any, Any] = {
             vol.Required(

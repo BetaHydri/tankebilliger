@@ -651,3 +651,141 @@ def test_charger_marker_svg():
     svg = marker.render_charger_marker(150)
     assert svg.startswith("<svg") and "150 kW" in svg
     assert "kW" not in marker.render_charger_marker(0)
+
+
+def _mt_entry(mt_id, lat, lon, zip_code, prices, mts_id=None):
+    return {"id": mt_id, "mtsId": mts_id, "lat": lat, "lon": lon, "zipCode": zip_code, "prices": prices}
+
+
+def _mt_price(fuel_id, price, date="2026-12-08T07:00:00+01:00"):
+    return {"fuelId": fuel_id, "price": price, "date": date}
+
+
+_NOW = api.datetime(2026, 12, 8, 8, 0, tzinfo=api.UTC)
+
+
+def test_match_mehrtanken_by_id_then_by_position():
+    by_id = _station("uuid-1")
+    near = _station("tp-2")
+    far = _station("tp-3")
+    near.lat, near.lon, near.postcode = 50.9500, 6.9600, "50667"
+    far.lat, far.lon, far.postcode = 50.9500, 6.9700, "50667"
+    entries = [
+        _mt_entry("m1", 0, 0, "1", [], mts_id="uuid-1"),
+        _mt_entry("m2", 50.9505, 6.9601, "50667", []),
+        _mt_entry("m3", 50.9500, 6.9600, "99999", []),
+    ]
+    pairs = api.match_mehrtanken([by_id, near, far], entries)
+    assert pairs["uuid-1"]["id"] == "m1"
+    assert pairs["tp-2"]["id"] == "m2"  # m3 is as near but has another postcode
+    assert "tp-3" not in pairs
+
+
+def test_match_mehrtanken_pairs_each_entry_once():
+    a, b = _station("a"), _station("b")
+    a.lat, a.lon = 50.9500, 6.9600
+    b.lat, b.lon = 50.9501, 6.9600
+    pairs = api.match_mehrtanken([a, b], [_mt_entry("m1", 50.9500, 6.9600, None, [])])
+    assert list(pairs) == ["a"]
+
+
+def test_apply_mehrtanken_prices_takes_cheapest_variant_and_skips_stale():
+    station = _station("a")
+    items = [
+        _mt_price(7, "2.099"),
+        _mt_price(9, "2.049"),
+        _mt_price(35, "-.---"),
+        _mt_price(12, "1.099", date="2026-11-17T11:45:33+01:00"),
+        _mt_price(3, "1.919", date="2026-12-07T19:00:00+01:00"),
+    ]
+    api.apply_mehrtanken_prices(station, items, ["diesel_premium", "hvo", "lpg", "petrol98"], _NOW)
+    assert station.prices == {"diesel_premium": 2.049, "petrol98": 1.919}
+    assert station.price_since["diesel_premium"] == "2026-12-08T07:00:00+01:00"
+
+
+class _PostSession:
+    def __init__(self, listing, detail=None):
+        self.listing, self.detail, self.calls = listing, detail, []
+
+    def post(self, url, json=None, headers=None, timeout=None):
+        self.calls.append((url, json))
+        if url.endswith("/poi-detail/"):
+            return _Resp(200, self.detail)
+        wanted = int(json["fuelType"])
+        return _Resp(200, [
+            {**e, "prices": [p for p in e["prices"] if p["fuelId"] == wanted]}
+            for e in self.listing
+        ])
+
+
+def _fresh(fuel_id, price):
+    return _mt_price(fuel_id, price, date=api.datetime.now(api.UTC).isoformat())
+
+
+def test_mehrtanken_enrich_adds_extra_fuels_by_station_id():
+    import asyncio
+
+    station = _station("uuid-1")
+    station.lat, station.lon = 50.95, 6.96
+    session = _PostSession([
+        _mt_entry("m1", 50.95, 6.96, None, [_fresh(12, "1.099"), _fresh(3, "1.949")], mts_id="uuid-1")
+    ])
+    client = api.MehrTankenClient(session)
+    asyncio.run(client.async_enrich([station], ["e10", "lpg", "petrol98"]))
+    assert station.prices == {"lpg": 1.099, "petrol98": 1.949}
+    assert client.used
+    assert len(session.calls) == 4  # three Super Plus variants and Autogas
+
+
+def test_mehrtanken_enrich_ignores_plain_fuels():
+    import asyncio
+
+    session = _PostSession([])
+    station = _station("a")
+    station.lat, station.lon = 50.95, 6.96
+    client = api.MehrTankenClient(session)
+    asyncio.run(client.async_enrich([station], ["e5", "e10", "diesel"]))
+    assert session.calls == [] and not client.used
+
+
+def test_mehrtanken_enrich_station_outside_the_area_uses_poi_detail():
+    import asyncio
+
+    station = _station("tp-9", in_area=False)
+    station.lat, station.lon = 50.95, 6.96
+    detail = {"station": {"prices": [_fresh(35, "2.009"), _fresh(4, "1.919")]}}
+    session = _PostSession([_mt_entry("m9", 50.9501, 6.9601, None, [_fresh(4, "1.919")])], detail)
+    asyncio.run(api.MehrTankenClient(session).async_enrich([station], ["hvo"]))
+    assert station.prices == {"hvo": 2.009}
+    assert session.calls[-1][1]["serviceStationId"] == "m9"
+
+
+def test_mehrtanken_failure_keeps_the_stations():
+    import asyncio
+
+    class _Down:
+        def post(self, *args, **kwargs):
+            raise api.aiohttp.ClientError("down")
+
+    station = _station("a")
+    station.lat, station.lon = 50.95, 6.96
+    station.prices["e10"] = 1.7
+    asyncio.run(api.MehrTankenClient(_Down()).async_enrich([station], ["lpg"]))
+    assert station.prices == {"e10": 1.7}
+
+
+def test_tankpuls_searches_e10_when_only_extra_fuels_are_wanted():
+    import asyncio
+
+    class _TankPuls(api.TankPulsClient):
+        async def _search(self, fuel, limit=500, center=None):
+            self.searched = getattr(self, "searched", []) + [fuel]
+            return [{"id": "tp-1", "name": "A", "status": "open", "lat": 50.95, "lng": 6.96, "priceCents": 1749}]
+
+    client = _TankPuls(_PostSession([
+        _mt_entry("m1", 50.95, 6.96, None, [_fresh(35, "2.009")])
+    ]), 50.95, 6.96, 5)
+    stations = asyncio.run(client.async_fetch_nearby(["hvo"], 50.95, 6.96, 5, None))
+    assert client.searched == ["e10"]
+    assert stations["tp-1"].prices == {"hvo": 2.009}
+    assert "Mehr-Tanken" in client.attribution

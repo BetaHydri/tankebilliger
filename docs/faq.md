@@ -17,8 +17,8 @@ Yes, in France, Austria, Italy, Portugal, Spain, Croatia and Denmark, see
 InfraNode only cover Germany.
 
 **Is there HVO diesel?**
-Only in Italy. The Italian file lists HVO, so it is offered as a fuel type
-there. No other country source lists it.
+Yes, in Germany (HVO100 from Mehr-Tanken, see below) and in Italy (the Italian
+file lists it). No other country source lists it.
 
 **Do charging stations work abroad?**
 OpenStreetMap and Open Charge Map cover other countries as well. The register
@@ -53,10 +53,18 @@ increase `charger_count` and the radius. Unreachable sources are named in the
 log as a warning, see [Troubleshooting](#troubleshooting).
 
 **Can I see Super Plus, premium diesel, LPG or CNG?**
-In Germany no. By law, stations only report Super E5, Super E10 and Diesel to
-the MTS-K, so TankPuls and InfraNode contain only these three types. The
-sources of the other countries add Super 98, premium diesel, LPG, E85 and (in
-Italy) HVO where they list them. CNG is not offered anywhere, because it is
+In Germany yes, except CNG. By law, stations only report Super E5, Super E10
+and Diesel to the MTS-K, so TankPuls and InfraNode contain only these three
+types. When you select **Super 98**, **Super 100**, **Premium diesel**, **HVO**
+or **LPG** for a German entry, the integration adds them from
+[Mehr-Tanken](https://www.mehr-tanken.de) (no key needed). These prices are
+reported by the stations, by the Mehr-Tanken team or by users and are **not
+MTS-K data**: they are less complete and may be older. Prices older than 7
+days are not shown, and `price_since` tells you when a price was reported.
+Premium diesel is the cheapest of the brand products (V-Power Diesel, Ultimate
+Diesel, Excellium and others), Super 100 the cheapest of Ultimate 102,
+V-Power Racing and Super 100. The sources of the other countries add Super 98,
+premium diesel, LPG, E85 and (in Italy) HVO where they list them. CNG is not offered anywhere, because it is
 priced per kilogram.
 
 **Why does the price differ from the sign at the station?**

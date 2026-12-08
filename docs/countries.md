@@ -15,7 +15,8 @@ the [documentation overview](README.md).
 **Germany** uses the TankPuls or InfraNode data sources. Both get their
 prices from the **Markttransparenzstelle für Kraftstoffe (MTS-K)** of the
 German Federal Cartel Office, delivered by Tankerkönig. The MTS-K only covers
-stations in Germany.
+stations in Germany. Super 98, Super 100, premium diesel, HVO and LPG are added
+from Mehr-Tanken, see the [FAQ](faq.md).
 
 - A location abroad (for example Vienna, Zurich, Paris) returns **no
   stations** with TankPuls or InfraNode. Use **Other European countries**

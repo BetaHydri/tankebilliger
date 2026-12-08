@@ -15,7 +15,8 @@ Welche Länder TankeBilliger abdeckt und woher die Preise kommen. Zurück zur
 **Deutschland** nutzt die Datenquellen TankPuls und InfraNode. Beide beziehen
 ihre Preise von der **Markttransparenzstelle für Kraftstoffe (MTS-K)** des
 Bundeskartellamts, geliefert über Tankerkönig. Die MTS-K erfasst
-ausschließlich Tankstellen in Deutschland.
+ausschließlich Tankstellen in Deutschland. Super 98, Super 100, Premium-Diesel,
+HVO und Autogas kommen von Mehr-Tanken, siehe die [FAQ](faq.de.md).
 
 - Ein Standort im Ausland (zum Beispiel Wien, Zürich, Paris) liefert bei
   TankPuls und InfraNode **keine Tankstellen**. Nimm dafür **Andere

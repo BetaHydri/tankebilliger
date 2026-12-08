@@ -15,6 +15,11 @@ Where the data comes from and under which terms you may use it. Back to the
   private use.
 - **TankPuls:** Anonymous use with limits according to the
   [TankPuls documentation](https://api.tankpuls.de/docs).
+- **Mehr-Tanken (extra fuels in Germany):** Used only when you select Super
+  98, Super 100, premium diesel, HVO or LPG. It is the unofficial web API of
+  mehr-tanken.de without a key, so it may change or stop without notice. The
+  prices are not MTS-K data and are cached for 10 minutes. Use it with the
+  update interval you set, not more often.
 - **InfraNode:** According to
   [InfraNode](https://infranode.dev/daten/spritpreise-api/) the terms of the
   data source apply as well, among them "retrieval only on actual user action,

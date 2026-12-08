@@ -17,8 +17,8 @@ Dänemark, siehe [Länder und Datenquellen](countries.de.md). TankPuls
 und InfraNode decken nur Deutschland ab.
 
 **Gibt es HVO-Diesel?**
-Nur in Italien. Die italienische Datei führt HVO, deshalb wird es dort als
-Kraftstoffart angeboten. Keine andere Länderquelle führt es.
+Ja, in Deutschland (HVO100 von Mehr-Tanken, siehe unten) und in Italien (die
+italienische Datei führt es). Keine andere Länderquelle führt es.
 
 **Funktionieren Ladestationen im Ausland?**
 OpenStreetMap und Open Charge Map decken auch andere Länder ab. Das Register
@@ -55,9 +55,17 @@ erhöhe `charger_count` und den Umkreis. Nicht erreichbare Quellen stehen als
 Warnung im Log, siehe [Fehlerbehebung](#fehlerbehebung).
 
 **Kann ich Super Plus, Premium-Diesel, Autogas oder Erdgas sehen?**
-In Deutschland nein. Die Tankstellen melden gesetzlich nur Super E5, Super E10
-und Diesel an die MTS-K, deshalb enthalten TankPuls und InfraNode nur diese
-drei Sorten. Die Quellen der anderen Länder ergänzen Super 98, Premium-Diesel,
+In Deutschland ja, außer Erdgas. Die Tankstellen melden gesetzlich nur Super
+E5, Super E10 und Diesel an die MTS-K, deshalb enthalten TankPuls und InfraNode
+nur diese drei Sorten. Wählst du bei einem deutschen Eintrag **Super 98**,
+**Super 100**, **Premium-Diesel**, **HVO** oder **Autogas**, ergänzt die
+Integration sie von [Mehr-Tanken](https://www.mehr-tanken.de) (ohne Key).
+Diese Preise melden die Tankstellen, das Mehr-Tanken-Team oder Nutzer, sie sind
+**keine MTS-K-Daten**: Sie sind lückenhafter und können älter sein. Preise, die
+älter als 7 Tage sind, werden nicht angezeigt, und `price_since` nennt den
+Meldezeitpunkt. Premium-Diesel ist das günstigste der Markenprodukte (V-Power
+Diesel, Ultimate Diesel, Excellium und weitere), Super 100 das günstigste aus
+Ultimate 102, V-Power Racing und Super 100. Die Quellen der anderen Länder ergänzen Super 98, Premium-Diesel,
 Autogas, E85 und (in Italien) HVO, soweit sie diese führen. Erdgas gibt es
 nirgends, weil es pro Kilogramm bepreist wird.
 

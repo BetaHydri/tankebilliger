@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .api import DE_FUELS, FUEL_LABELS, FUELS
+from .api import DE_ALL_FUELS, DE_FUELS, FUEL_LABELS, FUELS
 
 DOMAIN = "tankebilliger"
 
@@ -48,7 +48,7 @@ CARD_FILE = "tankebilliger-card.js"
 MARKER_URL = "/api/tankebilliger/marker"
 CHARGER_MARKER_URL = "/api/tankebilliger/charger"
 
-__all__ = ["DE_FUELS", "FUELS", "FUEL_LABELS"]
+__all__ = ["DE_ALL_FUELS", "DE_FUELS", "FUELS", "FUEL_LABELS"]
 
 
 def station_device_id(entry_id: str, station_id: str) -> str:
