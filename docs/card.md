@@ -376,6 +376,7 @@ otherwise the Google Maps website.
 | "Entity not found" in the card | The entity ID is wrong or the entity was renamed. Copy it again from the entity settings. |
 | Shows "No open station with a price" | No open station in the area reports a price for this fuel. Increase the radius in the integration options. |
 | Price tile shows a dash | The sensor is unavailable. Check the integration under **Devices & services**. |
+| Nearby section says "Sensor unavailable or no tracker set in the integration options" | The sensor has no tracker data. Select a tracker in the integration options (**Configure**), and pick the current sensors in the card (an old, unavailable sensor from an earlier setup shows this). |
 
 ## See Also
 

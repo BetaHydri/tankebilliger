@@ -58,6 +58,7 @@ const STRINGS = {
     nearbyOf: "Near",
     nearbyEmpty: "No open station with a price within the radius",
     nearbyWaiting: "Waiting for the position of the tracker",
+    noTracker: "Sensor unavailable or no tracker set in the integration options",
     sortPrice: "Price",
     sortDistance: "Distance",
     sortBy: "Sort by",
@@ -132,6 +133,7 @@ const STRINGS = {
     nearbyOf: "In der Nähe von",
     nearbyEmpty: "Keine geöffnete Tankstelle mit Preis im Umkreis",
     nearbyWaiting: "Warte auf die Position des Trackers",
+    noTracker: "Sensor nicht verfügbar oder kein Tracker in den Integrationsoptionen gesetzt",
     sortPrice: "Preis",
     sortDistance: "Entfernung",
     sortBy: "Sortieren nach",
@@ -1215,6 +1217,8 @@ class TankeBilligerCard extends HTMLElement {
         );
       }
       const waiting = !list.length && a.tracker_located === false;
+      // Without attributes the sensor is unavailable or the entry has no tracker.
+      const noTracker = !list.length && !a.tracker;
       const rows = list.length
         ? list
             .map((s) => {
@@ -1237,7 +1241,7 @@ class TankeBilligerCard extends HTMLElement {
               </div>`;
             })
             .join("")
-        : `<div class="meta nempty">${esc(waiting ? t.nearbyWaiting : t.nearbyEmpty)}</div>`;
+        : `<div class="meta nempty">${esc(noTracker ? t.noTracker : waiting ? t.nearbyWaiting : t.nearbyEmpty)}</div>`;
       return `<div class="nblock">${this._fuelTag(a.fuel)}<div class="nlist">${rows}</div></div>`;
     });
     // Abroad the prices are those of that country, so name it and its currency.
@@ -1287,7 +1291,8 @@ class TankeBilligerCard extends HTMLElement {
       }
       if (!list.length) {
         const waiting = a.tracker_located === false;
-        return `<div class="meta nempty">${esc(waiting ? t.nearbyWaiting : t.chargersEmpty)}</div>`;
+        const noTracker = !a.tracker;
+        return `<div class="meta nempty">${esc(noTracker ? t.noTracker : waiting ? t.nearbyWaiting : t.chargersEmpty)}</div>`;
       }
       return `<div class="clist">${list
         .map((c) => {

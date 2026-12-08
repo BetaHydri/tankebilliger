@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Card: when a nearby or charging sensor has no tracker data (unavailable
+  sensor or no tracker in the options), the section says so instead of "No
+  open station with a price within the radius".
+
 ## [0.10.4] - 2026-12-08
 
 ### Fixed

@@ -390,6 +390,7 @@ sie installiert ist, sonst die Google-Maps-Webseite.
 | "Entität nicht gefunden" in der Karte | Die Entitäts-ID ist falsch oder die Entität wurde umbenannt. ID erneut aus den Entitätseinstellungen kopieren. |
 | Zeigt "Keine geöffnete Tankstelle mit Preis" | Keine geöffnete Tankstelle im Gebiet meldet einen Preis für diese Sorte. Radius in den Optionen der Integration vergrößern. |
 | Preiskachel zeigt einen Strich | Der Sensor ist nicht verfügbar. Integration unter **Geräte & Dienste** prüfen. |
+| Bereich Umkreis meldet "Sensor nicht verfügbar oder kein Tracker in den Integrationsoptionen gesetzt" | Der Sensor hat keine Tracker-Daten. In den Integrationsoptionen (**Konfigurieren**) einen Tracker wählen und in der Karte die aktuellen Sensoren auswählen (ein alter, nicht verfügbarer Sensor aus einer früheren Einstellung zeigt diese Meldung). |
 
 ## See Also
 
