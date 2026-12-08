@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.7] - 2026-12-08
+
+### Fixed
+
+- Nearby search after a start: when the tracker has no position yet or the
+  sources are not reachable, the first lookup is retried every 30 seconds
+  (for up to 10 minutes) until it succeeds. Before, the nearby stations and
+  map markers could stay empty until the next update interval or until the
+  tracker moved.
+
 ## [0.10.6] - 2026-12-08
 
 ### Fixed

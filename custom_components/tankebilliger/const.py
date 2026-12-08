@@ -39,6 +39,9 @@ NEARBY_MIN_INTERVAL = 120
 NEARBY_EXTRAS_INTERVAL = 300
 # No tracker update for this long after moving counts as stopped.
 NEARBY_SETTLE_SECONDS = 180
+# After a start the tracker may not report a position yet, so the first lookup is retried.
+NEARBY_RETRY_SECONDS = 30
+NEARBY_MAX_RETRIES = 20
 DEFAULT_MAP_STATIONS = 10
 MAX_MAP_STATIONS = 50
 DEFAULT_SCAN_INTERVAL = 10

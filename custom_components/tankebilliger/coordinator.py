@@ -42,8 +42,10 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     FUELS,
+    NEARBY_MAX_RETRIES,
     NEARBY_MIN_INTERVAL,
     NEARBY_MOVE_KM,
+    NEARBY_RETRY_SECONDS,
     NEARBY_SETTLE_SECONDS,
     PRICE_UNIT,
 )
@@ -121,6 +123,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         )
         self._nearby_fetched = 0.0
         self._nearby_timer: CALLBACK_TYPE | None = None
+        self._nearby_retries = 0
         self._settle_timer: CALLBACK_TYPE | None = None
 
     @property
@@ -187,11 +190,14 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         except (TypeError, ValueError):
             return None
 
-    async def _async_load_nearby(self, area: TankData, settled: bool = False) -> None:
-        """Stations and charging sites around the tracker; failures keep the last result."""
+    async def _async_load_nearby(self, area: TankData, settled: bool = False) -> bool:
+        """Stations and charging sites around the tracker; failures keep the last result.
+
+        Returns False when nothing could be looked up (no position yet, or all sources failed).
+        """
         position = self.tracker_position()
         if position is None:
-            return
+            return False
         updated = False
         try:
             result = await self._roamer.async_fetch_nearby(
@@ -217,6 +223,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         if updated:
             self.nearby_origin = position
             self._nearby_fetched = time.monotonic()
+        return updated
 
     @callback
     def async_track_tracker(self) -> CALLBACK_TYPE:
@@ -277,10 +284,18 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         self._nearby_timer = None
         if self.data is None:
             return
-        await self._async_load_nearby(self.data, settled)
+        done = await self._async_load_nearby(self.data, settled)
         self.async_set_updated_data(
             replace(self.data, nearby=self._nearby, chargers=self._chargers)
         )
+        # Right after a start the tracker often has no position yet: ask again until it has.
+        if done:
+            self._nearby_retries = 0
+        elif self.nearby_origin is None and self._nearby_retries < NEARBY_MAX_RETRIES:
+            self._nearby_retries += 1
+            self._nearby_timer = async_call_later(
+                self.hass, NEARBY_RETRY_SECONDS, self._async_refresh_nearby
+            )
 
     async def async_load_nearby_in_background(self) -> None:
         """First nearby and charging lookup after the setup, without delaying it."""
