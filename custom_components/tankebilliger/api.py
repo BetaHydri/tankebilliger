@@ -62,6 +62,7 @@ MEHRTANKEN_IDS: dict[str, tuple[int, ...]] = {
 MEHRTANKEN_TTL = 600
 MEHRTANKEN_MAX_KM = 30.0
 MEHRTANKEN_MATCH_KM = 0.15
+MEHRTANKEN_RELAXED_KM = 0.45
 # Community reported prices go stale; older ones are not shown.
 MEHRTANKEN_MAX_AGE = timedelta(days=7)
 OCM_URL = "https://api.openchargemap.io/v3/poi"
@@ -440,7 +441,9 @@ class TankPulsClient:
             *(self._search(f, center=(lat, lon, radius_km)) for f in search)
         )
         stations = self._merge(search, results)
-        await self._add_extras(stations, fuels, search, self.extras_interval)
+        await self._add_extras(
+            stations, fuels, search, (lat, lon, radius_km), self.extras_interval
+        )
         return stations
 
     async def _add_extras(
@@ -448,9 +451,14 @@ class TankPulsClient:
         stations: dict[str, Station],
         fuels: Collection[str],
         search: list[str],
+        area: tuple[float, float, float],
         min_interval: float | None = None,
     ) -> None:
-        await self._extras.async_enrich(stations.values(), fuels, min_interval)
+        extra = await self._extras.async_enrich(
+            stations.values(), fuels, min_interval, area
+        )
+        for station in extra:
+            stations.setdefault(station.id, station)
         for fuel in search:
             if fuel not in fuels:
                 # Only searched to find the stations that sell the extra fuels.
@@ -477,7 +485,9 @@ class TankPulsClient:
                 elif isinstance(result, TankRateLimitError):
                     raise result
 
-        await self._add_extras(stations, fuels, search)
+        await self._add_extras(
+            stations, fuels, search, (self._lat, self._lon, self._radius)
+        )
         return TankData(stations=stations)
 
     async def _fetch_station(self, station_id: str) -> Station:
@@ -530,7 +540,8 @@ def _parse_tankpuls_station(raw: dict[str, Any]) -> Station:
         city=raw.get("city"),
         lat=raw.get("lat"),
         lon=raw.get("lng"),
-        is_open=raw.get("status") == "open",
+        # Only an explicit "closed" counts; stations without hours or prices are not closed.
+        is_open=raw.get("status") != "closed",
         distance_km=round(distance_m / 1000, 2) if distance_m is not None else None,
         open_24h=bool(raw.get("isOpen24h")),
         opening_hours=_parse_opening_hours(raw.get("openingHours")),
@@ -653,7 +664,13 @@ def _mehrtanken_price(item: dict[str, Any], now: datetime) -> tuple[float, str] 
 def match_mehrtanken(
     stations: Collection[Station], entries: Collection[dict[str, Any]]
 ) -> dict[str, dict[str, Any]]:
-    """Pair stations with Mehr-Tanken entries: by MTS-K id, else the nearest one within 150 m."""
+    """Pair stations with Mehr-Tanken entries.
+
+    By MTS-K id, else the nearest entry within 150 m, or within 450 m with the same
+    postcode (the two registers place some stations a few hundred metres apart).
+    Entries outside the MTS-K are never paired with an MTS-K station.
+    """
+    entries = [e for e in entries if e.get("mts") is not False]
     by_mts = {e["mtsId"]: e for e in entries if e.get("mtsId")}
     pairs: dict[str, dict[str, Any]] = {}
     taken: set[str] = set()
@@ -669,6 +686,9 @@ def match_mehrtanken(
         for entry in entries:
             if entry.get("lat") is None or entry.get("lon") is None:
                 continue
+            same_zip = bool(
+                station.postcode and station.postcode == entry.get("zipCode")
+            )
             if (
                 station.postcode
                 and entry.get("zipCode")
@@ -676,13 +696,29 @@ def match_mehrtanken(
             ):
                 continue
             km = haversine_km(station.lat, station.lon, entry["lat"], entry["lon"])
-            if km <= MEHRTANKEN_MATCH_KM:
+            if km <= MEHRTANKEN_MATCH_KM or (same_zip and km <= MEHRTANKEN_RELAXED_KM):
                 candidates.append((km, station.id, entry))
     for _km, station_id, entry in sorted(candidates, key=lambda c: c[0]):
         if station_id not in pairs and entry["id"] not in taken:
             pairs[station_id] = entry
             taken.add(entry["id"])
     return pairs
+
+
+def _mehrtanken_station(entry: dict[str, Any], distance_km: float) -> Station:
+    return Station(
+        id=entry.get("mtsId") or f"mt-{entry['id']}",
+        name=entry.get("name") or "Tankstelle",
+        brand=None,
+        street=entry.get("address"),
+        postcode=entry.get("zipCode"),
+        city=entry.get("city"),
+        lat=entry["lat"],
+        lon=entry["lon"],
+        is_open=bool(entry.get("open", True)),
+        distance_km=distance_km,
+        open_24h=bool(entry.get("open247")),
+    )
 
 
 def apply_mehrtanken_prices(
@@ -716,6 +752,8 @@ class MehrTankenClient:
         self._limit = asyncio.Semaphore(4)
         # Extra prices per station id from the last lookup, reused between throttled lookups.
         self._known: dict[str, dict[str, tuple[float, str]]] = {}
+        # Stations only Mehr-Tanken knows, from the last lookup, per nearby (True) or area search.
+        self._only: dict[bool, list[Station]] = {}
         self._nearby_run = -math.inf
         # True once extra fuels were requested, so the source is credited.
         self.used = False
@@ -772,25 +810,29 @@ class MehrTankenClient:
         stations: Collection[Station],
         fuels: Collection[str],
         min_interval: float | None = None,
-    ) -> None:
+        area: tuple[float, float, float] | None = None,
+    ) -> list[Station]:
         """Add the wanted extra fuels to the stations; failures leave them untouched.
 
         `min_interval` is for the nearby search: within that many seconds after the
         last such lookup, the prices already known are reused instead of asking again.
+        `area` is the search circle (lat, lon, radius_km); with it the stations that
+        Mehr-Tanken lists there but the MTS-K search did not find are returned.
         """
         wanted = [f for f in MEHRTANKEN_IDS if f in fuels]
         located = [s for s in stations if s.lat is not None and s.lon is not None]
-        if not wanted or not located:
-            return
+        if not wanted or (not located and area is None):
+            return []
         self.used = True
+        nearby = min_interval is not None
         if min_interval is not None:
             now = time.monotonic()
             if now - self._nearby_run < min_interval:
                 self._apply_known(located, wanted)
-                return
+                return self._known_only(area, nearby)
             self._nearby_run = now
         results = await asyncio.gather(
-            self._enrich_area([s for s in located if s.in_area], wanted),
+            self._enrich_area([s for s in located if s.in_area], wanted, area),
             *(self._enrich_single(s, wanted) for s in located if not s.in_area),
             return_exceptions=True,
         )
@@ -799,8 +841,24 @@ class MehrTankenClient:
             if isinstance(result, Exception):
                 failed = True
                 _LOGGER.debug("Mehr-Tanken extra fuels not updated: %r", result)
-        if not failed:
-            self._remember(located, wanted)
+        if failed:
+            return self._known_only(area, nearby)
+        self._remember(located, wanted)
+        self._only[nearby] = results[0]
+        return results[0]
+
+    def _known_only(
+        self, area: tuple[float, float, float] | None, nearby: bool
+    ) -> list[Station]:
+        """The stations only Mehr-Tanken knew at the last lookup, for the current circle."""
+        if area is None:
+            return []
+        found: list[Station] = []
+        for station in self._only.get(nearby, []):
+            km = haversine_km(area[0], area[1], station.lat, station.lon)
+            if km <= area[2]:
+                found.append(replace(station, distance_km=round(km, 2)))
+        return found
 
     def _remember(self, stations: list[Station], wanted: list[str]) -> None:
         if len(self._known) > 2000:
@@ -822,15 +880,24 @@ class MehrTankenClient:
                     station.prices[fuel] = price
                     station.price_since[fuel] = since
 
-    async def _enrich_area(self, stations: list[Station], wanted: list[str]) -> None:
-        if not stations:
-            return
-        lat = mean(s.lat for s in stations)
-        lon = mean(s.lon for s in stations)
-        radius = min(
-            max(max(haversine_km(lat, lon, s.lat, s.lon) for s in stations) + 0.5, 2.0),
-            MEHRTANKEN_MAX_KM,
-        )
+    async def _enrich_area(
+        self,
+        stations: list[Station],
+        wanted: list[str],
+        area: tuple[float, float, float] | None,
+    ) -> list[Station]:
+        if area is not None:
+            lat, lon, search_km = area
+            radius = min(max(search_km + 0.2, 2.0), MEHRTANKEN_MAX_KM)
+        elif stations:
+            lat = mean(s.lat for s in stations)
+            lon = mean(s.lon for s in stations)
+            radius = min(
+                max(max(haversine_km(lat, lon, s.lat, s.lon) for s in stations) + 0.5, 2.0),
+                MEHRTANKEN_MAX_KM,
+            )
+        else:
+            return []
         ids = [i for fuel in wanted for i in MEHRTANKEN_IDS[fuel]]
         results = await asyncio.gather(
             *(self._search(i, lat, lon, radius) for i in ids)
@@ -845,8 +912,33 @@ class MehrTankenClient:
                 prices.setdefault(entry["id"], []).extend(entry.get("prices") or [])
         by_id = {s.id: s for s in stations}
         now = datetime.now(UTC)
-        for station_id, entry in match_mehrtanken(stations, entries.values()).items():
+        pairs = match_mehrtanken(stations, entries.values())
+        for station_id, entry in pairs.items():
             apply_mehrtanken_prices(by_id[station_id], prices[entry["id"]], wanted, now)
+        if area is None:
+            return []
+        # Stations without MTS-K prices (e.g. LPG only) are missing in the MTS-K search.
+        matched = {e["id"] for e in pairs.values()}
+        only: list[Station] = []
+        for mt_id, entry in entries.items():
+            if mt_id in matched or entry.get("lat") is None or entry.get("lon") is None:
+                continue
+            km = haversine_km(lat, lon, entry["lat"], entry["lon"])
+            if km > search_km or (
+                entry.get("mts") is not False
+                and any(
+                    s.lat is not None
+                    and haversine_km(s.lat, s.lon, entry["lat"], entry["lon"])
+                    <= MEHRTANKEN_RELAXED_KM
+                    for s in stations
+                )
+            ):
+                continue
+            station = _mehrtanken_station(entry, round(km, 2))
+            apply_mehrtanken_prices(station, prices[mt_id], wanted, now)
+            if any(f in station.prices for f in wanted):
+                only.append(station)
+        return only
 
     async def _enrich_single(self, station: Station, wanted: list[str]) -> None:
         """A station outside the search area: find it, then read all its prices at once."""

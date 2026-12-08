@@ -797,11 +797,12 @@ def test_mehrtanken_nearby_reuses_known_prices_within_the_interval():
     runs = []
 
     class _Counting(api.MehrTankenClient):
-        async def _enrich_area(self, stations, wanted):
+        async def _enrich_area(self, stations, wanted, area=None):
             runs.append(len(stations))
             for station in stations:
                 station.prices["lpg"] = 1.099
                 station.price_since["lpg"] = api.datetime.now(api.UTC).isoformat()
+            return []
 
     def make(*ids):
         stations = [_station(i) for i in ids]
@@ -828,8 +829,9 @@ def test_mehrtanken_area_lookup_is_not_throttled():
     runs = []
 
     class _Counting(api.MehrTankenClient):
-        async def _enrich_area(self, stations, wanted):
+        async def _enrich_area(self, stations, wanted, area=None):
             runs.append(1)
+            return []
 
     station = _station("a")
     station.lat, station.lon = 50.95, 6.96
@@ -844,3 +846,43 @@ def test_station_texts_are_unescaped():
     station = api.replace(station, name="OIL! tank &amp; go", street="Boschstr. 12", brand=None)
     assert station.name == "OIL! tank & go"
     assert station.brand is None and station.street == "Boschstr. 12"
+
+
+def test_tankpuls_station_is_closed_only_when_reported_closed():
+    base = {"id": "a", "name": "A", "lat": 50.0, "lng": 7.0}
+    assert api._parse_tankpuls_station({**base, "status": "open"}).is_open
+    assert api._parse_tankpuls_station({**base, "status": "no_prices"}).is_open
+    assert api._parse_tankpuls_station(base).is_open
+    assert not api._parse_tankpuls_station({**base, "status": "closed"}).is_open
+
+
+def test_mehrtanken_adds_stations_missing_in_the_mtsk_search():
+    import asyncio
+
+    known = _station("tp-1")
+    known.lat, known.lon = 50.95, 6.96
+    session = _PostSession([
+        _mt_entry("m1", 50.9501, 6.9601, None, [_fresh(12, "1.099")]),  # same place as tp-1
+        {**_mt_entry("m2", 50.96, 6.97, "50667", [_fresh(12, "1.059")]),
+         "name": "Autogas Tank", "address": "Hauptstr. 1", "city": "Koeln", "open": True},
+        {**_mt_entry("m3", 51.5, 7.5, None, [_fresh(12, "1.0")]), "name": "Far away"},
+    ])
+    client = api.MehrTankenClient(session)
+    extra = asyncio.run(client.async_enrich([known], ["lpg"], None, (50.95, 6.96, 3.0)))
+    assert known.prices == {"lpg": 1.099}
+    assert [s.name for s in extra] == ["Autogas Tank"]
+    assert extra[0].prices == {"lpg": 1.059} and extra[0].is_open
+    assert extra[0].street == "Hauptstr. 1" and 0 < extra[0].distance_km < 3
+
+
+def test_mehrtanken_only_stations_survive_a_throttled_lookup():
+    import asyncio
+
+    session = _PostSession([
+        {**_mt_entry("m2", 50.96, 6.97, None, [_fresh(12, "1.059")]), "name": "Autogas Tank"},
+    ])
+    client = api.MehrTankenClient(session)
+    first = asyncio.run(client.async_enrich([], ["lpg"], 300.0, (50.95, 6.96, 3.0)))
+    again = asyncio.run(client.async_enrich([], ["lpg"], 300.0, (50.951, 6.961, 3.0)))
+    assert [s.name for s in first] == [s.name for s in again] == ["Autogas Tank"]
+    assert len(session.calls) == len(api.MEHRTANKEN_IDS["lpg"])

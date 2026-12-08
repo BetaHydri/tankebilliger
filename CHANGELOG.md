@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.4] - 2026-12-08
+
+### Fixed
+
+- A TankPuls station is only shown as closed when TankPuls reports it as
+  closed. Stations without opening hours or without MTS-K prices are no longer
+  treated as closed and are no longer dropped from the cheapest, average and
+  nearby results.
+- Super 98, Super 100, premium diesel, HVO and LPG prices are now matched to
+  more stations: Mehr-Tanken and the MTS-K sometimes place a station a few
+  hundred metres apart, so a station with the same postcode within 450 m is
+  paired as well.
+
+### Added
+
+- Stations that Mehr-Tanken lists in the search radius but that have no MTS-K
+  price (for example LPG-only stations) now appear for the extra fuel types.
+
 ## [0.10.3] - 2026-12-08
 
 ### Fixed
