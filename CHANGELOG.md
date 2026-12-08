@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.6] - 2026-12-08
+
+### Fixed
+
+- Map markers (stations and charging sites) that drop out of the nearby
+  search while you travel are now removed from the entity registry. Before,
+  every marker stayed behind as a "no longer provided" entity. Leftovers from
+  earlier runs are removed once after the first nearby lookup. Markers you
+  disabled yourself are kept.
+
 ## [0.10.5] - 2026-12-08
 
 ### Changed

@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import FUEL_LABELS, Charger, Station
@@ -24,18 +25,37 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     entities: dict[tuple[str, str], StationGeoLocation] = {}
     chargers: dict[str, ChargerGeoLocation] = {}
+    registry = er.async_get(hass)
+    cleaned = False
+
+    @callback
+    def _forget(entity: GeolocationEvent) -> None:
+        # Removing the registry entry also removes the entity, so no "not provided" leftovers remain.
+        if entity.hass is not None and entity.entity_id:
+            registry.async_remove(entity.entity_id)
+
+    @callback
+    def _clean_leftovers() -> None:
+        """Markers of earlier runs that are no longer wanted; markers the user disabled stay."""
+        live = {e.unique_id for e in (*entities.values(), *chargers.values())}
+        for reg in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if (
+                reg.domain == "geo_location"
+                and reg.unique_id not in live
+                and not reg.disabled_by
+            ):
+                registry.async_remove(reg.entity_id)
 
     @callback
     def _sync() -> None:
+        nonlocal cleaned
         wanted_chargers = (
             {c.id for c in coordinator.data.nearest_chargers(CHARGER_MARKERS)}
             if coordinator.chargers_enabled
             else set()
         )
         for charger_id in [k for k in chargers if k not in wanted_chargers]:
-            charger_entity = chargers.pop(charger_id)
-            if charger_entity.hass is not None:
-                entry.async_create_task(hass, charger_entity.async_remove())
+            _forget(chargers.pop(charger_id))
         new_chargers = [
             ChargerGeoLocation(coordinator, charger_id)
             for charger_id in wanted_chargers
@@ -53,10 +73,7 @@ async def async_setup_entry(
             )
         }
         for key in [k for k in entities if k not in wanted]:
-            entity = entities.pop(key)
-            # A marker the user disabled in the registry was never added.
-            if entity.hass is not None:
-                entry.async_create_task(hass, entity.async_remove())
+            _forget(entities.pop(key))
         new = [
             StationGeoLocation(coordinator, station_id, fuel)
             for station_id, fuel in wanted
@@ -65,6 +82,12 @@ async def async_setup_entry(
         if new:
             entities.update({(e.station_id, e.fuel): e for e in new})
             async_add_entities(new)
+        # Once the nearby markers are known, drop the markers left over from earlier runs.
+        if not cleaned and (
+            not coordinator.nearby_tracker or coordinator.nearby_origin is not None
+        ):
+            cleaned = True
+            _clean_leftovers()
 
     _sync()
     entry.async_on_unload(coordinator.async_add_listener(_sync))
