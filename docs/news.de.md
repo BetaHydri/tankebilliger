@@ -6,6 +6,14 @@ Die letzten Änderungen in Kürze. Alle Änderungen stehen im
 [Changelog](../CHANGELOG.md). Zurück zur
 [Dokumentationsübersicht](README.de.md).
 
+- **Neu in 0.10.0: mehr Kraftstoffarten in Deutschland.** Super 98 (Super
+  Plus), Super 100, Premium-Diesel, HVO und Autogas gibt es für deutsche
+  Einträge, die Umkreissuche und Lieblingstankstellen. Sie kommen von der
+  Web-API von Mehr-Tanken (ohne Key), weil die MTS-K nur E5, E10 und Diesel
+  meldet. Diese Preise sind lückenhafter als die der MTS-K, und Preise, die
+  älter als 7 Tage sind, werden ausgeblendet. Siehe die
+  [FAQ](faq.de.md#kann-ich-super-plus-premium-diesel-autogas-oder-erdgas-sehen).
+
 - **Neu in 0.9.5: NOBIL für die nordischen Länder (optional).** Mit einem
   kostenlosen NOBIL-API-Key kommen die Ladestationen in Norwegen, Schweden und
   Finnland aus dem amtlichen nordischen Register. Siehe

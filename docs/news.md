@@ -6,6 +6,13 @@ The latest changes in short. All changes are listed in the
 [changelog](../CHANGELOG.md). Back to the
 [documentation overview](README.md).
 
+- **New in 0.10.0: more fuel types in Germany.** Super 98 (Super Plus),
+  Super 100, premium diesel, HVO and LPG are available for German entries, the
+  nearby search and favourite stations. They come from the key-free Mehr-Tanken
+  web API, because the MTS-K only reports E5, E10 and diesel. These prices are
+  less complete than MTS-K prices, and prices older than 7 days are hidden. See
+  the [FAQ](faq.md#can-i-see-super-plus-premium-diesel-lpg-or-cng).
+
 - **New in 0.9.5: NOBIL for the Nordic countries (optional).** With a free
   NOBIL API key the charging stations in Norway, Sweden and Finland come from
   the official Nordic register. See

@@ -57,7 +57,7 @@ an error you stay in the form and can correct your input.
 | Name | Title of the entry and name of the device, for example "Home". It is part of the entity IDs. |
 | Location | Centre of the search. Preset with the location of your Home Assistant installation. Can be moved on the map. |
 | Search radius | Radius in kilometres (1 to 25). A larger radius finds more stations, so the cheapest price tends to be lower. |
-| Fuel types | One or more types. Each type gets its own sensors. At least one is required. |
+| Fuel types | One or more types. Each type gets its own sensors. At least one is required. Super 98, Super 100, premium diesel, HVO and LPG come from Mehr-Tanken, see the [FAQ](faq.md#can-i-see-super-plus-premium-diesel-lpg-or-cng). |
 | Update interval | Minutes between requests (5 to 120, default 10). |
 
 <!-- screenshot: images/config-flow-tankpuls.png (TankPuls form) -->

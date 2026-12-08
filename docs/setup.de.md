@@ -56,7 +56,7 @@ einem Fehler bleibst du im Formular und kannst die Eingaben anpassen.
 | Name | Titel des Eintrags und Name des Geräts, zum Beispiel "Zuhause". Er ist Teil der Entitäts-IDs. |
 | Standort | Mittelpunkt der Suche. Vorbelegt mit dem Standort deiner Home-Assistant-Installation. Auf der Karte verschiebbar. |
 | Suchradius | Umkreis in Kilometern (1 bis 25). Größere Radien liefern mehr Tankstellen, der günstigste Preis wird dadurch tendenziell niedriger. |
-| Kraftstoffarten | Eine oder mehrere Sorten. Für jede Sorte entstehen eigene Sensoren. Mindestens eine Sorte ist Pflicht. |
+| Kraftstoffarten | Eine oder mehrere Sorten. Für jede Sorte entstehen eigene Sensoren. Mindestens eine Sorte ist Pflicht. Super 98, Super 100, Premium-Diesel, HVO und Autogas kommen von Mehr-Tanken, siehe die [FAQ](faq.de.md#kann-ich-super-plus-premium-diesel-autogas-oder-erdgas-sehen). |
 | Aktualisierungsintervall | Abstand der Abfragen in Minuten (5 bis 120, Standard 10). |
 
 <!-- screenshot: images/config-flow-tankpuls.png (Formular TankPuls) -->
