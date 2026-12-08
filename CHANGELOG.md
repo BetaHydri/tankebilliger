@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.2] - 2026-12-08
+
+### Fixed
+
+- Card map: switching the fuel type in the map dialog no longer jumps to the
+  home area when the opened station has no marker for that fuel. The map stays
+  around the opened station: markers of the chosen fuel within 10 km stay in
+  view, otherwise the map stays on the tracker (or the home zone, if you
+  opened a station there).
+
+### Changed
+
+- Nearby search: the extra German fuels (Mehr-Tanken) are asked for at most
+  every 5 minutes while the tracker moves, which keeps the number of requests
+  low. About 3 minutes after the tracker stopped, one more lookup with fresh
+  prices follows.
+
 ## [0.10.1] - 2026-12-08
 
 ### Changed

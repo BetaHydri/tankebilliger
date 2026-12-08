@@ -21,6 +21,9 @@ const FUELS = {
   e85: { short: "E85", label: "E85", color: "#7cb342", text: "#1f1f1f" },
 };
 
+// Markers within this distance of the opened station stay in view when the fuel type changes.
+const MAP_STAY_KM = 10;
+
 // Unit of the price sensors (e.g. "€/L" or "DKK/L"), taken from the first sensor the card shows.
 let priceUnit = "€/L";
 const minorUnit = () => (priceUnit.startsWith("DKK") ? "øre" : "ct");
@@ -601,8 +604,37 @@ class TankeBilligerCard extends HTMLElement {
     return Object.keys(FUELS).filter((f) => found.has(f));
   }
 
+  /** The tracker or the home zone closest to a position, so the map stays in that area when the fuel changes. */
+  _mapAnchor(pos) {
+    const states = this._hass.states;
+    const ids = new Set(states["zone.home"] ? ["zone.home"] : []);
+    for (const id of [...this._config.nearby, ...this._config.chargers]) {
+      const tracker = states[id]?.attributes?.tracker;
+      if (tracker && states[tracker]) ids.add(tracker);
+    }
+    let best = null;
+    let bestKm = Infinity;
+    for (const id of ids) {
+      const p = this._pos(states[id].attributes);
+      const km = p ? this._km(pos, p) : Infinity;
+      if (km < bestKm) {
+        best = id;
+        bestKm = km;
+      }
+    }
+    return best;
+  }
+
+  _km(a, b) {
+    const rad = Math.PI / 180;
+    const h =
+      Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+
   /** One marker per station for the chosen fuel: geo_location marker if present, else a price sensor. */
-  _mapEntities(focusId, showAll, fuel, stationId = null) {
+  _mapEntities(focusId, showAll, fuel, stationId = null, pos = null) {
     const states = this._hass.states;
     const stationOf = (id) => states[id]?.attributes?.station_id || id;
     const focusStation = stationId || stationOf(focusId);
@@ -639,6 +671,23 @@ class TankeBilligerCard extends HTMLElement {
     if (this._config.chargers.length) {
       for (const id of this._geoIds()) {
         if (states[id].attributes.charger) entities.push({ entity: id, focus: false });
+      }
+    }
+    // The station has no marker for this fuel: stay where it was opened, not at home.
+    if (!showAll && !focusEntity && pos) {
+      let found = false;
+      for (const e of entities) {
+        const p = this._pos(states[e.entity]?.attributes || {});
+        if (p && !e.entity.startsWith("zone.") && this._km(pos, p) <= MAP_STAY_KM) {
+          e.focus = true;
+          found = true;
+        }
+      }
+      const anchor = found ? null : this._mapAnchor(pos);
+      if (anchor) {
+        const existing = entities.find((e) => e.entity === anchor);
+        if (existing) existing.focus = true;
+        else entities.push({ entity: anchor, focus: true });
       }
     }
     return { entities, focusEntity };
@@ -701,7 +750,13 @@ class TankeBilligerCard extends HTMLElement {
     });
     document.removeEventListener("keydown", this._onKey);
     document.addEventListener("keydown", this._onKey);
-    const { entities: mapEntities, focusEntity } = this._mapEntities(entityId, showAll, chosen, stationId);
+    const { entities: mapEntities, focusEntity } = this._mapEntities(
+      entityId,
+      showAll,
+      chosen,
+      stationId,
+      this._pos(info)
+    );
     await this._mountMap(mapEntities, external, focusEntity);
   }
 

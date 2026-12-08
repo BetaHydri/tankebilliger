@@ -35,6 +35,10 @@ CHARGER_LIST_SIZE = 12
 CHARGER_MARKERS = 12
 NEARBY_MOVE_KM = 1.0
 NEARBY_MIN_INTERVAL = 120
+# While the tracker moves, extra fuels (Mehr-Tanken) are asked for at most this often.
+NEARBY_EXTRAS_INTERVAL = 300
+# No tracker update for this long after moving counts as stopped.
+NEARBY_SETTLE_SECONDS = 180
 DEFAULT_MAP_STATIONS = 10
 MAX_MAP_STATIONS = 50
 DEFAULT_SCAN_INTERVAL = 10

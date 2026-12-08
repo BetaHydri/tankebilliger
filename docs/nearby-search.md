@@ -64,6 +64,10 @@ address, distance from the tracker, opening hours and a navigation icon.
 - **Dynamic:** when the tracker has moved at least 1 km, the stations around
   the new position are searched, at most once every 2 minutes, so a moving car
   does not flood the service. In addition the normal update interval applies.
+  The extra fuels in Germany (Super 98, Super 100, premium diesel, HVO, LPG)
+  are asked for at most every 5 minutes while you drive; stations without a
+  known price for them wait for the next lookup. About 3 minutes after the
+  tracker stopped, one more lookup with fresh prices follows.
 - **At start:** the integration loads the stations of the search area first.
   The nearby search and the charging stations follow in the background a few
   seconds later, so the nearby sensors are briefly empty after a start or

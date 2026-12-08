@@ -789,3 +789,51 @@ def test_tankpuls_searches_e10_when_only_extra_fuels_are_wanted():
     assert client.searched == ["e10"]
     assert stations["tp-1"].prices == {"hvo": 2.009}
     assert "Mehr-Tanken" in client.attribution
+
+
+def test_mehrtanken_nearby_reuses_known_prices_within_the_interval():
+    import asyncio
+
+    runs = []
+
+    class _Counting(api.MehrTankenClient):
+        async def _enrich_area(self, stations, wanted):
+            runs.append(len(stations))
+            for station in stations:
+                station.prices["lpg"] = 1.099
+                station.price_since["lpg"] = api.datetime.now(api.UTC).isoformat()
+
+    def make(*ids):
+        stations = [_station(i) for i in ids]
+        for s in stations:
+            s.lat, s.lon = 50.95, 6.96
+        return stations
+
+    client = _Counting(None)
+    first = make("a", "b")
+    asyncio.run(client.async_enrich(first, ["lpg"], 300.0))
+    again = make("a", "c")
+    asyncio.run(client.async_enrich(again, ["lpg"], 300.0))
+    assert runs == [2]  # the second lookup asked nothing
+    assert again[0].prices == {"lpg": 1.099}  # known station keeps its price
+    assert again[1].prices == {}  # a new station waits for the next lookup
+    # A stopped tracker asks again at once.
+    asyncio.run(client.async_enrich(make("a", "c"), ["lpg"], 0.0))
+    assert runs == [2, 2]
+
+
+def test_mehrtanken_area_lookup_is_not_throttled():
+    import asyncio
+
+    runs = []
+
+    class _Counting(api.MehrTankenClient):
+        async def _enrich_area(self, stations, wanted):
+            runs.append(1)
+
+    station = _station("a")
+    station.lat, station.lon = 50.95, 6.96
+    client = _Counting(None)
+    for _ in range(2):
+        asyncio.run(client.async_enrich([station], ["lpg"]))
+    assert runs == [1, 1]

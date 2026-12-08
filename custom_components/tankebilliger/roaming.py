@@ -10,7 +10,7 @@ from typing import Any
 import aiohttp
 
 from .api import DE_ALL_FUELS, Station, TankData, TankPulsClient
-from .const import PRICE_UNIT
+from .const import NEARBY_EXTRAS_INTERVAL, PRICE_UNIT
 from .countries import KEYED_COUNTRIES, candidate_countries, create_country_client
 
 _LOGGER = logging.getLogger(__name__)
@@ -130,8 +130,12 @@ class Roamer:
         lon: float,
         radius_km: float,
         area: TankData,
+        settled: bool = False,
     ) -> NearbyResult:
-        """Stations around the point; raises when every source in reach failed."""
+        """Stations around the point; raises when every source in reach failed.
+
+        `settled` is set once the tracker stopped, then extra fuels are asked for again.
+        """
         codes = candidate_countries(lat, lon)
         if self.home_country in codes:
             codes.remove(self.home_country)
@@ -140,6 +144,8 @@ class Roamer:
         error: Exception | None = None
         for code in codes:
             client = self._client(code)
+            if hasattr(client, "extras_interval"):
+                client.extras_interval = 0.0 if settled else NEARBY_EXTRAS_INTERVAL
             request, alias = plan_fuels(wanted, supported_fuels(client))
             if not request:
                 continue

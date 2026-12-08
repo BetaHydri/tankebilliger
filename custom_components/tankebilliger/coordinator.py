@@ -44,6 +44,7 @@ from .const import (
     FUELS,
     NEARBY_MIN_INTERVAL,
     NEARBY_MOVE_KM,
+    NEARBY_SETTLE_SECONDS,
     PRICE_UNIT,
 )
 from .roaming import Roamer
@@ -120,6 +121,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         )
         self._nearby_fetched = 0.0
         self._nearby_timer: CALLBACK_TYPE | None = None
+        self._settle_timer: CALLBACK_TYPE | None = None
 
     @property
     def chargers_enabled(self) -> bool:
@@ -185,7 +187,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         except (TypeError, ValueError):
             return None
 
-    async def _async_load_nearby(self, area: TankData) -> None:
+    async def _async_load_nearby(self, area: TankData, settled: bool = False) -> None:
         """Stations and charging sites around the tracker; failures keep the last result."""
         position = self.tracker_position()
         if position is None:
@@ -193,7 +195,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         updated = False
         try:
             result = await self._roamer.async_fetch_nearby(
-                self.nearby_fuels, *position, self.nearby_radius, area
+                self.nearby_fuels, *position, self.nearby_radius, area, settled
             )
             self._nearby = result.stations
             self.nearby_country = result.country
@@ -228,6 +230,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         def _stop() -> None:
             unsubscribe()
             self._cancel_nearby_timer()
+            self._cancel_settle_timer()
 
         return _stop
 
@@ -235,6 +238,11 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
         if self._nearby_timer is not None:
             self._nearby_timer()
             self._nearby_timer = None
+
+    def _cancel_settle_timer(self) -> None:
+        if self._settle_timer is not None:
+            self._settle_timer()
+            self._settle_timer = None
 
     @callback
     def _tracker_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -253,12 +261,23 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             self._nearby_timer = async_call_later(
                 self.hass, wait, self._async_refresh_nearby
             )
+        # Quiet for a while after moving means stopped: look once more with fresh extra fuels.
+        self._cancel_settle_timer()
+        self._settle_timer = async_call_later(
+            self.hass, NEARBY_SETTLE_SECONDS, self._async_refresh_settled
+        )
 
-    async def _async_refresh_nearby(self, _now: datetime | None = None) -> None:
+    async def _async_refresh_settled(self, _now: datetime | None = None) -> None:
+        self._settle_timer = None
+        await self._async_refresh_nearby(settled=True)
+
+    async def _async_refresh_nearby(
+        self, _now: datetime | None = None, settled: bool = False
+    ) -> None:
         self._nearby_timer = None
         if self.data is None:
             return
-        await self._async_load_nearby(self.data)
+        await self._async_load_nearby(self.data, settled)
         self.async_set_updated_data(
             replace(self.data, nearby=self._nearby, chargers=self._chargers)
         )

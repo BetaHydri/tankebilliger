@@ -67,7 +67,11 @@ ist die Umkreissuche wieder aus.
 - **Dynamisch:** Hat sich der Tracker mindestens 1 km bewegt, werden die
   Tankstellen rund um die neue Position gesucht, höchstens alle 2 Minuten.
   Ein fahrendes Auto überflutet den Dienst also nicht. Zusätzlich gilt das
-  normale Aktualisierungsintervall.
+  normale Aktualisierungsintervall. Die Zusatzsorten in Deutschland (Super 98,
+  Super 100, Premium-Diesel, HVO, Autogas) werden während der Fahrt höchstens
+  alle 5 Minuten abgefragt; Tankstellen ohne bekannten Preis dafür warten auf
+  die nächste Abfrage. Etwa 3 Minuten nach dem Halt des Trackers folgt eine
+  weitere Abfrage mit frischen Preisen.
 - **Beim Start:** Die Integration lädt zuerst die Tankstellen des
   Suchgebiets. Umkreissuche und Ladestationen folgen wenige Sekunden später im
   Hintergrund, die Umkreis-Sensoren sind nach einem Start oder Neuladen also

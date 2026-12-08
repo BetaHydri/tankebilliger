@@ -363,6 +363,8 @@ class TankPulsClient:
 
     provider = "tankpuls"
     provider_name = "TankPuls"
+    # Seconds the nearby search reuses known extra-fuel prices; 0 asks again every time.
+    extras_interval = 0.0
 
     @property
     def attribution(self) -> str:
@@ -430,13 +432,17 @@ class TankPulsClient:
             *(self._search(f, center=(lat, lon, radius_km)) for f in search)
         )
         stations = self._merge(search, results)
-        await self._add_extras(stations, fuels, search)
+        await self._add_extras(stations, fuels, search, self.extras_interval)
         return stations
 
     async def _add_extras(
-        self, stations: dict[str, Station], fuels: Collection[str], search: list[str]
+        self,
+        stations: dict[str, Station],
+        fuels: Collection[str],
+        search: list[str],
+        min_interval: float | None = None,
     ) -> None:
-        await self._extras.async_enrich(stations.values(), fuels)
+        await self._extras.async_enrich(stations.values(), fuels, min_interval)
         for fuel in search:
             if fuel not in fuels:
                 # Only searched to find the stations that sell the extra fuels.
@@ -700,6 +706,9 @@ class MehrTankenClient:
         self._session = session
         self._cache: dict[tuple[Any, ...], tuple[float, Any]] = {}
         self._limit = asyncio.Semaphore(4)
+        # Extra prices per station id from the last lookup, reused between throttled lookups.
+        self._known: dict[str, dict[str, tuple[float, str]]] = {}
+        self._nearby_run = -math.inf
         # True once extra fuels were requested, so the source is credited.
         self.used = False
 
@@ -751,22 +760,59 @@ class MehrTankenClient:
         return body
 
     async def async_enrich(
-        self, stations: Collection[Station], fuels: Collection[str]
+        self,
+        stations: Collection[Station],
+        fuels: Collection[str],
+        min_interval: float | None = None,
     ) -> None:
-        """Add the wanted extra fuels to the stations; failures leave them untouched."""
+        """Add the wanted extra fuels to the stations; failures leave them untouched.
+
+        `min_interval` is for the nearby search: within that many seconds after the
+        last such lookup, the prices already known are reused instead of asking again.
+        """
         wanted = [f for f in MEHRTANKEN_IDS if f in fuels]
         located = [s for s in stations if s.lat is not None and s.lon is not None]
         if not wanted or not located:
             return
         self.used = True
+        if min_interval is not None:
+            now = time.monotonic()
+            if now - self._nearby_run < min_interval:
+                self._apply_known(located, wanted)
+                return
+            self._nearby_run = now
         results = await asyncio.gather(
             self._enrich_area([s for s in located if s.in_area], wanted),
             *(self._enrich_single(s, wanted) for s in located if not s.in_area),
             return_exceptions=True,
         )
+        failed = False
         for result in results:
             if isinstance(result, Exception):
+                failed = True
                 _LOGGER.debug("Mehr-Tanken extra fuels not updated: %r", result)
+        if not failed:
+            self._remember(located, wanted)
+
+    def _remember(self, stations: list[Station], wanted: list[str]) -> None:
+        if len(self._known) > 2000:
+            self._known.clear()
+        for station in stations:
+            self._known[station.id] = {
+                f: (station.prices[f], station.price_since.get(f) or "")
+                for f in wanted
+                if f in station.prices
+            }
+
+    def _apply_known(self, stations: list[Station], wanted: list[str]) -> None:
+        now = datetime.now(UTC)
+        for station in stations:
+            for fuel, (price, since) in self._known.get(station.id, {}).items():
+                if fuel in wanted and _mehrtanken_price(
+                    {"price": price, "date": since}, now
+                ):
+                    station.prices[fuel] = price
+                    station.price_since[fuel] = since
 
     async def _enrich_area(self, stations: list[Station], wanted: list[str]) -> None:
         if not stations:
