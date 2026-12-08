@@ -27,8 +27,9 @@ charging stations for electric cars.
   optional Open Charge Map and NOBIL (Nordic countries) keys.
   [More](docs/charging-stations.md)
 - **Per fuel type:** cheapest price with name, address and distance, plus the
-  average price. Any combination of Super E5, E10 and Diesel, and more fuels
-  abroad.
+  average price. Any combination of Super E5, E10 and Diesel, plus Super 98,
+  Super 100, premium diesel, HVO and LPG in Germany (from Mehr-Tanken, not
+  MTS-K) and more fuels abroad.
 - **Favourite stations**, each as its own device with prices and opening
   status, and several entries, for example "Home" and "Work".
 - **Dashboard card** in a dark price pylon style or a plain style, and price

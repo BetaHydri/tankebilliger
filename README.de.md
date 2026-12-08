@@ -29,7 +29,8 @@ Elektroautos.
   [Mehr](docs/charging-stations.de.md)
 - **Pro Kraftstoff:** günstigster Preis mit Name, Adresse und Entfernung
   sowie der Durchschnittspreis. Beliebige Kombination aus Super E5, E10 und
-  Diesel, im Ausland weitere Sorten.
+  Diesel, dazu in Deutschland Super 98, Super 100, Premium-Diesel, HVO und
+  Autogas (von Mehr-Tanken, keine MTS-K-Daten) und im Ausland weitere Sorten.
 - **Lieblingstankstellen** als eigenes Gerät mit Preisen und Öffnungsstatus,
   und mehrere Einträge, zum Beispiel "Zuhause" und "Arbeit".
 - **Dashboard-Karte** als dunkle Preistafel oder im schlichten Stil, und
