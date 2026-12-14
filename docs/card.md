@@ -58,6 +58,7 @@ If the card is not offered anyway, add the file manually: **Settings**,
 | `chargers` | list | | "Charging stations nearby" sensor (optional feature, works without a key) |
 | `charger_count` | number | `3` | Charging sites shown in the charging section (1 to 10) |
 | `charger_min_power` | number | `0` | Hide sites below this power in kW, for example `50` for fast chargers only |
+| `charger_types` | list | empty | Only show sites with at least one connector of these types, for example `CCS` and `Type 2`. An empty list switches the filter off, see [Connector types](#connector-types) |
 | `stations_collapsed` | boolean | `false` | Start with the stations section collapsed |
 | `nearby_collapsed` | boolean | `false` | Start with the nearby section collapsed |
 | `chargers_collapsed` | boolean | `false` | Start with the charging section collapsed |
@@ -169,6 +170,33 @@ radius. Each site shows its distance from the tracker, the maximum power in kW
 `show_navigation`, a navigation icon. There are no prices and no live
 availability, because there is no free, uniform source for them. The map
 dialog also shows the charging sites as blue markers.
+
+#### Connector types
+
+With `charger_types` the section only lists sites that have at least one
+connector of a wanted type. The check ignores upper and lower case:
+
+```yaml
+chargers:
+  - sensor.home_charging_stations_nearby
+charger_types:
+  - CCS
+  - Type 2
+```
+
+The names differ between the sources, so the card compares the kind of the
+connector, not the exact text: `CCS` also matches "CCS (Type 2)", "CCS/Combo"
+and "Combo". `Type 2` (or `Typ 2`) matches only the AC connector Type 2, not
+the CCS connector that is built on it. The other kinds are `CHAdeMO`,
+`Type 1` (or `J1772`), `Tesla` and `Schuko`. Any other word is searched as
+text in the connector name, for example `CEE`.
+
+- The filter works on the 12 nearest sites that the sensor holds, so it can
+  leave fewer sites than `charger_count`. The map dialog is not filtered.
+- Works together with `charger_min_power`. When the filter hides every site,
+  the card says so.
+- The card editor has a field for it, with the common types to choose from
+  and free input.
 
 ## Examples
 

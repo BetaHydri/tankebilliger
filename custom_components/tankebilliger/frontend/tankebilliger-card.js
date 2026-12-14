@@ -64,6 +64,7 @@ const STRINGS = {
     sortBy: "Sort by",
     chargersOf: "Charging stations near",
     chargersEmpty: "No charging station within the radius",
+    chargersNoMatch: "No charging station with these connector types among the nearest",
     points: "points",
     connectorsLabel: "Connectors",
     operatorLabel: "Operator",
@@ -73,11 +74,13 @@ const STRINGS = {
     editorChargers: "Charging stations sensor",
     editorChargerCount: "Charging stations shown",
     editorChargerMinPower: "Minimum power in kW (50 = fast chargers only)",
+    editorChargerTypes: "Connector types (empty = all)",
     helpEntities: "One sensor per fuel type: the cheapest station of the search area.",
     helpStations: "Price sensors of single stations you picked, for example your favourite one.",
     helpNearby: "Cheapest stations around your tracker. Needs the nearby search in the integration options.",
     helpChargers: "List of charging stations around the tracker. Needs the option to show charging stations.",
     helpChargerCount: "Up to 10. The sensor always has the 12 nearest.",
+    helpChargerTypes: "Only charging stations with at least one connector of these types, for example CCS or Type 2. Case does not matter. The filter applies to the 12 nearest sites.",
     editorStationsCollapsed: "Stations collapsed at start",
     editorNearbyCollapsed: "Nearby search collapsed at start",
     editorChargersCollapsed: "Charging stations collapsed at start",
@@ -139,6 +142,7 @@ const STRINGS = {
     sortBy: "Sortieren nach",
     chargersOf: "Ladestationen in der Nähe von",
     chargersEmpty: "Keine Ladestation im Umkreis",
+    chargersNoMatch: "Keine Ladestation mit diesen Steckertypen unter den nächsten",
     points: "Ladepunkte",
     connectorsLabel: "Anschlüsse",
     operatorLabel: "Betreiber",
@@ -148,11 +152,13 @@ const STRINGS = {
     editorChargers: "Sensor Ladestationen",
     editorChargerCount: "Angezeigte Ladestationen",
     editorChargerMinPower: "Mindestleistung in kW (50 = nur Schnelllader)",
+    editorChargerTypes: "Steckertypen (leer = alle)",
     helpEntities: "Ein Sensor pro Kraftstoff: die günstigste Tankstelle im Suchgebiet.",
     helpStations: "Preissensoren einzelner Tankstellen, die Sie ausgewählt haben, z. B. Ihre Lieblingstankstelle.",
     helpNearby: "Günstigste Tankstellen rund um Ihren Tracker. Benötigt die Umkreissuche in den Integrationsoptionen.",
     helpChargers: "Liste der Ladestationen rund um den Tracker. Benötigt die Option Ladestationen anzeigen.",
     helpChargerCount: "Bis zu 10. Der Sensor enthält immer die 12 nächsten.",
+    helpChargerTypes: "Nur Ladestationen mit mindestens einem Anschluss dieser Typen, zum Beispiel CCS oder Type 2. Groß-/Kleinschreibung ist egal. Der Filter gilt für die 12 nächsten Standorte.",
     editorStationsCollapsed: "Tankstellen zu Beginn eingeklappt",
     editorNearbyCollapsed: "Umkreissuche zu Beginn eingeklappt",
     editorChargersCollapsed: "Ladestationen zu Beginn eingeklappt",
@@ -191,6 +197,32 @@ const esc = (value) =>
 
 const isValue = (state) =>
   state && state.state !== "unavailable" && state.state !== "unknown" && state.state !== "";
+
+/** Kind of a connector name, so "Type 2" does not also match "CCS (Type 2)". */
+function connectorKind(name) {
+  const text = String(name ?? "").toLowerCase();
+  if (/ccs|combo/.test(text)) return "ccs";
+  if (text.includes("chademo")) return "chademo";
+  if (text.includes("tesla")) return "tesla";
+  if (/schuko|cee 7/.test(text)) return "schuko";
+  if (/(type|typ)\s*2/.test(text)) return "type2";
+  if (/(type|typ)\s*1|j1772/.test(text)) return "type1";
+  return "";
+}
+
+/** True when no type is wanted, or at least one connector is of a wanted type (case-insensitive). */
+function chargerMatchesTypes(connectors, wanted) {
+  const terms = (wanted || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+  if (!terms.length) return true;
+  return (connectors || []).some((c) => {
+    const name = String(c.type ?? "").toLowerCase();
+    const kind = connectorKind(name);
+    return terms.some((term) => {
+      const wantedKind = connectorKind(term);
+      return wantedKind ? wantedKind === kind : name.includes(term);
+    });
+  });
+}
 
 /** Split 1.729 into the big part "1,72" and the superscript "9". */
 function priceParts(value, decimal) {
@@ -296,6 +328,11 @@ class TankeBilligerCard extends HTMLElement {
     const stations = config.stations || [];
     const nearby = config.nearby || [];
     const chargers = config.chargers || [];
+    const chargerTypes = Array.isArray(config.charger_types)
+      ? config.charger_types
+      : config.charger_types
+        ? [config.charger_types]
+        : [];
     if (
       !Array.isArray(entities) ||
       !Array.isArray(stations) ||
@@ -326,6 +363,7 @@ class TankeBilligerCard extends HTMLElement {
       stations,
       nearby,
       chargers,
+      charger_types: chargerTypes,
     };
     this._open = {};
     this._render();
@@ -1270,6 +1308,7 @@ class TankeBilligerCard extends HTMLElement {
     const t = STRINGS[this._lang];
     const limit = Math.min(Math.max(Number(this._config.charger_count) || 3, 1), 10);
     const minPower = Number(this._config.charger_min_power) || 0;
+    const wantedTypes = this._config.charger_types;
     let head = null;
     let hint = "";
     const blocks = this._config.chargers.map((id) => {
@@ -1277,8 +1316,9 @@ class TankeBilligerCard extends HTMLElement {
       if (!state) return `<div class="row muted">${esc(t.missing)}: ${esc(id)}</div>`;
       const a = state.attributes;
       if (a.tracker && !head) head = a;
-      const list = (Array.isArray(a.chargers) ? a.chargers : [])
-        .filter((c) => (c.max_power_kw || 0) >= minPower)
+      const known = Array.isArray(a.chargers) ? a.chargers : [];
+      const list = known
+        .filter((c) => (c.max_power_kw || 0) >= minPower && chargerMatchesTypes(c.connectors, wantedTypes))
         .slice(0, limit);
       if (list.length && !hint) {
         const first = list[0];
@@ -1292,7 +1332,15 @@ class TankeBilligerCard extends HTMLElement {
       if (!list.length) {
         const waiting = a.tracker_located === false;
         const noTracker = !a.tracker;
-        return `<div class="meta nempty">${esc(noTracker ? t.noTracker : waiting ? t.nearbyWaiting : t.chargersEmpty)}</div>`;
+        const filteredOut = known.length > 0 && wantedTypes.length > 0;
+        const text = noTracker
+          ? t.noTracker
+          : waiting
+            ? t.nearbyWaiting
+            : filteredOut
+              ? t.chargersNoMatch
+              : t.chargersEmpty;
+        return `<div class="meta nempty">${esc(text)}</div>`;
       }
       return `<div class="clist">${list
         .map((c) => {
@@ -1650,6 +1698,7 @@ class TankeBilligerCardEditor extends HTMLElement {
         nearby: t.helpNearby,
         chargers: t.helpChargers,
         charger_count: t.helpChargerCount,
+        charger_types: t.helpChargerTypes,
       }[name] || ""
     );
   }
@@ -1673,6 +1722,7 @@ class TankeBilligerCardEditor extends HTMLElement {
         chargers: t.editorChargers,
         charger_count: t.editorChargerCount,
         charger_min_power: t.editorChargerMinPower,
+        charger_types: t.editorChargerTypes,
         stations_collapsed: t.editorStationsCollapsed,
         nearby_collapsed: t.editorNearbyCollapsed,
         chargers_collapsed: t.editorChargersCollapsed,
@@ -1728,6 +1778,17 @@ class TankeBilligerCardEditor extends HTMLElement {
       { name: "chargers", selector: picker(found.chargers) },
       { name: "charger_count", selector: { number: { min: 1, max: 10, step: 1, mode: "box" } } },
       { name: "charger_min_power", selector: { number: { min: 0, max: 350, step: 1, mode: "box", unit_of_measurement: "kW" } } },
+      {
+        name: "charger_types",
+        selector: {
+          select: {
+            multiple: true,
+            custom_value: true,
+            mode: "dropdown",
+            options: ["CCS", "Type 2", "CHAdeMO", "Type 1", "Tesla", "Schuko"],
+          },
+        },
+      },
       {
         name: "style",
         selector: {

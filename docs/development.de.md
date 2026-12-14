@@ -17,7 +17,9 @@ python -m venv $env:TEMP\tankebilliger-venv
 
 `smoke_live.py` ruft die echten Dienste auf und gibt Beispieldaten aus.
 `smoke_countries.py` tut das für die Länderquellen, auf Wunsch für einzelne
-Ländercodes. Die
+Ländercodes. `tests/test_card_filter.py` führt den Steckertyp-Filter der Karte
+mit Node auf der echten Kartendatei aus und wird übersprungen, wenn Node nicht
+installiert ist. Die
 Karte lässt sich offline mit `tests/card-preview.html` ansehen (Ordner mit
 `python -m http.server` bereitstellen und die Seite öffnen, `?lang=de` wechselt
 die Sprache).

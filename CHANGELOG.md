@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-14
+
+### Added
+
+- Card option **`charger_types`** (issue #1): the charging section only lists
+  sites that have at least one connector of a wanted type, for example
+  `CCS` and `Type 2`. The check ignores case, and an empty list switches the
+  filter off. The card compares the kind of the connector, because the sources
+  name them differently: `CCS` also matches "CCS (Type 2)", "CCS/Combo" and
+  "Combo", while `Type 2` does not match a CCS connector. `CHAdeMO`, `Type 1`,
+  `Tesla` and `Schuko` are known as well, any other word is searched as text.
+  It works together with `charger_min_power`, and the card editor has a field
+  for it. When the filter hides every site, the card says so.
+
 ## [0.12.1] - 2026-12-14
 
 ### Fixed

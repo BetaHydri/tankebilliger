@@ -6,6 +6,12 @@ Die letzten Änderungen in Kürze. Alle Änderungen stehen im
 [Changelog](../CHANGELOG.md). Zurück zur
 [Dokumentationsübersicht](README.de.md).
 
+- **Neu in 0.13.0: Ladestationen nach Steckertyp filtern.** Die neue
+  Kartenoption `charger_types` (zum Beispiel `CCS` und `Type 2`) listet nur
+  Standorte mit mindestens einem Anschluss dieser Typen, ohne Beachtung der
+  Groß-/Kleinschreibung. `Type 2` trifft keine CCS-Anschlüsse. Angeregt in
+  Issue #1. Siehe [Steckertypen](card.de.md#steckertypen).
+
 - **Neu in 0.12.0: Tankerkönig als Quelle und eine Seite zu API-Keys.**
   Tankerkönig liefert die MTS-K-Preise für Deutschland mit einem kostenlosen
   persönlichen Key. Es ist ein neuer Eintragstyp, und mit einem Key in den

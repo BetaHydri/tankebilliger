@@ -6,6 +6,12 @@ The latest changes in short. All changes are listed in the
 [changelog](../CHANGELOG.md). Back to the
 [documentation overview](README.md).
 
+- **New in 0.13.0: filter charging stations by connector type.** The new card
+  option `charger_types` (for example `CCS` and `Type 2`) only lists sites with
+  at least one connector of these types, ignoring case. `Type 2` does not match
+  CCS connectors. Suggested in issue #1. See
+  [Connector types](card.md#connector-types).
+
 - **New in 0.12.0: Tankerkönig as a source, and a page on API keys.**
   Tankerkönig delivers the MTS-K prices for Germany through a free personal
   key. It is a new entry type, and with a key in the options it also stands in

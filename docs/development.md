@@ -17,7 +17,9 @@ python -m venv $env:TEMP\tankebilliger-venv
 
 `smoke_live.py` calls the real services and prints sample data.
 `smoke_countries.py` does the same for the country sources, optionally for
-selected country codes. The card can be
+selected country codes. `tests/test_card_filter.py` runs the card's connector
+type filter with Node on the real card file and is skipped when Node is not
+installed. The card can be
 previewed offline with `tests/card-preview.html` (serve the folder with
 `python -m http.server` and open the page, `?lang=de` switches the language).
 

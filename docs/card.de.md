@@ -59,6 +59,7 @@ hinzufügen**, URL `/tankebilliger/tankebilliger-card.js`, Typ
 | `chargers` | Liste | | Sensor "Ladestationen in der Nähe" (optionale Funktion, funktioniert ohne Key) |
 | `charger_count` | Zahl | `3` | Angezeigte Ladestandorte im Bereich Laden (1 bis 10) |
 | `charger_min_power` | Zahl | `0` | Standorte unter dieser Leistung in kW ausblenden, z. B. `50` nur für Schnelllader |
+| `charger_types` | Liste | leer | Nur Standorte mit mindestens einem Anschluss dieser Typen anzeigen, z. B. `CCS` und `Type 2`. Eine leere Liste schaltet den Filter aus, siehe [Steckertypen](#steckertypen) |
 | `stations_collapsed` | Wahrheitswert | `false` | Bereich Tankstellen zu Beginn eingeklappt |
 | `nearby_collapsed` | Wahrheitswert | `false` | Bereich Umkreis zu Beginn eingeklappt |
 | `chargers_collapsed` | Wahrheitswert | `false` | Bereich Laden zu Beginn eingeklappt |
@@ -175,6 +176,36 @@ die maximale Leistung in kW (AC oder DC), die Steckertypen, die Anzahl der
 Ladepunkte und mit `show_navigation` ein Navigations-Symbol. Es gibt keine
 Preise und keine Live-Verfügbarkeit, weil es dafür keine freie, einheitliche
 Quelle gibt. Der Kartendialog zeigt die Ladestandorte auch als blaue Marker.
+
+#### Steckertypen
+
+Mit `charger_types` listet der Bereich nur Standorte, die mindestens einen
+Anschluss eines gewünschten Typs haben. Die Prüfung ignoriert Groß- und
+Kleinschreibung:
+
+```yaml
+chargers:
+  - sensor.zuhause_ladestationen_in_der_nahe
+charger_types:
+  - CCS
+  - Type 2
+```
+
+Die Bezeichnungen unterscheiden sich je nach Quelle, deshalb vergleicht die
+Karte die Art des Anschlusses und nicht den genauen Text: `CCS` trifft auch
+"CCS (Type 2)", "CCS/Combo" und "Combo". `Type 2` (oder `Typ 2`) trifft nur
+den Wechselstrom-Anschluss Type 2, nicht den darauf aufbauenden CCS-Anschluss.
+Weitere Arten sind `CHAdeMO`, `Type 1` (oder `J1772`), `Tesla` und `Schuko`.
+Jedes andere Wort wird als Text im Namen des Anschlusses gesucht, zum Beispiel
+`CEE`.
+
+- Der Filter wirkt auf die 12 nächsten Standorte, die der Sensor enthält, und
+  kann daher weniger Standorte übrig lassen als `charger_count`. Der
+  Kartendialog wird nicht gefiltert.
+- Er funktioniert zusammen mit `charger_min_power`. Blendet der Filter jeden
+  Standort aus, sagt die Karte das.
+- Der Karteneditor hat ein Feld dafür, mit den häufigen Typen zur Auswahl und
+  freier Eingabe.
 
 ## Beispiele
 
