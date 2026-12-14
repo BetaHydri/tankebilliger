@@ -166,3 +166,14 @@ def test_all_sources_failing_raises_so_the_last_result_stays():
     roamer = _roamer(home)
     with pytest.raises(api.TankConnectionError):
         _run(roamer.async_fetch_nearby(["e10"], *BERLIN, 5.0, api.TankData(stations={})))
+
+
+def test_roamer_hands_radius_and_tankpuls_key_to_the_german_client():
+    home = FakeClient(api.DE_FUELS)
+    home.country = None
+    home.provider = "infranode"  # InfraNode has no radius search, so the Roamer asks TankPuls
+    roamer = roaming.Roamer(None, home, (52.5, 13.4), 7.5, None, "secret")
+    client = roamer._client("DE")
+    assert isinstance(client, api.TankPulsClient)
+    assert client._radius == 7.5 and client._api_key == "secret"
+    assert (client._lat, client._lon) == (52.5, 13.4)

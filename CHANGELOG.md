@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.11.1] - 2026-12-14
+
+### Fixed
+
+- 0.11.0 broke the setup of every TankPuls entry with "'float' object has
+  no attribute 'strip'": the new API key was passed in the place of the
+  search radius. The entry loads again and the stand-in for TankPuls works.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

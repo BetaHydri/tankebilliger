@@ -60,8 +60,8 @@ async def async_setup_entry(
             session,
             entry.data[CONF_LATITUDE],
             entry.data[CONF_LONGITUDE],
-            entry.options.get(CONF_TANKPULS_KEY),
             entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
+            api_key=entry.options.get(CONF_TANKPULS_KEY),
         )
     elif entry.data[CONF_PROVIDER] == PROVIDER_COUNTRY:
         client = create_country_client(
