@@ -83,6 +83,7 @@
           "nearby_radius": "Umkreis der Suche",
           "travel_fuels": "Zusätzliche Kraftstoffe im Ausland",
           "show_chargers": "Ladestationen anzeigen",
+          "tankpuls_api_key": "TankPuls-API-Key",
           "ocm_api_key": "Open-Charge-Map-API-Key",
           "nobil_api_key": "NOBIL-API-Key",
           "stations": "Beobachtete Tankstellen"
@@ -93,6 +94,7 @@
           "nearby_radius": "Umkreis um den Tracker in km. Wird nur verwendet, wenn ein Tracker gewählt ist.",
           "travel_fuels": "Optional. Wird in der Umkreissuche zusätzlich gesucht, überall wo die Quelle des Landes, in dem der Tracker ist, sie führt, z. B. HVO oder Premium-Diesel. Führt die Heimatquelle sie nicht, bleibt der Sensor zu Hause leer.",
           "show_chargers": "Optional. Zeigt Ladestationen für Elektroautos rund um den Tracker, ohne Preise. Braucht einen Tracker. Daten von OpenStreetMap, kein Key nötig.",
+          "tankpuls_api_key": "Optional. TankPuls hat den anonymen Zugriff gesperrt. Solange keine Anfrage durchgeht, holt die Integration die Preise automatisch von Mehr-Tanken. Mit einem Key von TankPuls (admin@tankpuls.de) nutzt sie wieder TankPuls.",
           "ocm_api_key": "Optional. Ergänzt Open Charge Map zu OpenStreetMap. Kostenloser Key: auf openchargemap.org/profile/applications anmelden, unter My API Keys auf Register an Application klicken und den API-Key hier einfügen.",
           "nobil_api_key": "Optional. Ergänzt das offizielle nordische Ladestationsregister NOBIL (Norwegen, Schweden, Finnland). Einen kostenlosen Key mit dem Formular auf info.nobil.no/api anfordern und hier einfügen.",
           "stations": "Legt für jede gewählte Tankstelle ein Gerät mit Preisen und Öffnungsstatus an."
@@ -103,6 +105,7 @@
       "no_fuel": "Bitte mindestens eine Kraftstoffart wählen.",
       "tracker_required": "Für Ladestationen einen Tracker für die Umkreissuche wählen.",
       "invalid_ocm_key": "Open Charge Map hat den API-Key abgelehnt.",
+      "invalid_tankpuls_key": "TankPuls hat den API-Key abgelehnt.",
       "invalid_nobil_key": "NOBIL hat den API-Key abgelehnt.",
       "cannot_connect": "Verbindung zum Dienst fehlgeschlagen.",
       "rate_limited": "Anfragelimit erreicht, bitte später erneut versuchen."

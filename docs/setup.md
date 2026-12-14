@@ -172,6 +172,7 @@ You can change:
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
 | Additional fuel types abroad | Optional. Fuels that are also searched around the tracker wherever the source of its country lists them, for example HVO or premium diesel. See [Fuel types abroad](nearby-search.md#how-it-behaves). |
 | Show charging stations | Optional, off by default. Shows [charging stations](charging-stations.md) around the tracker. Needs the tracker, no key. |
+| TankPuls API key | Optional. TankPuls blocked anonymous access, so Mehr-Tanken stands in meanwhile, see the [FAQ](faq.md#why-does-the-attribution-say-mehr-tanken-for-the-main-fuels). With a key from TankPuls the integration uses TankPuls again. The key is checked when you save. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](charging-stations.md#how-to-get-the-optional-api-key). |
 | NOBIL API key | Optional, adds the official Nordic register. See [how to get the NOBIL key](charging-stations.md#how-to-get-the-optional-nobil-key-nordic-countries). |
 | Tracked stations | Choose individual stations of the area. |

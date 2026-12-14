@@ -895,3 +895,140 @@ def test_mehrtanken_only_stations_survive_a_throttled_lookup():
     again = asyncio.run(client.async_enrich([], ["lpg"], 300.0, (50.951, 6.961, 3.0)))
     assert [s.name for s in first] == [s.name for s in again] == ["Autogas Tank"]
     assert len(session.calls) == len(api.MEHRTANKEN_IDS["lpg"])
+
+
+def _mtsk(fuel_id, price):
+    return {**_fresh(fuel_id, price), "source": "mts"}
+
+
+class _ForbiddenSession(_PostSession):
+    """TankPuls answers 403 to every request, Mehr-Tanken works."""
+
+    def __init__(self, listing, status=403):
+        super().__init__(listing)
+        self.status, self.gets = status, []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.gets.append((url, params, headers))
+        return _Resp(self.status, None)
+
+
+def _mt_station(mt_id, mts_id, lat, lon, prices, **extra):
+    return {
+        **_mt_entry(mt_id, lat, lon, "50667", prices, mts_id=mts_id),
+        "name": "JET", "address": "Hauptstr. 1", "city": "Koeln", "open": True, **extra,
+    }
+
+
+def test_tankpuls_sends_the_api_key_as_header():
+    import asyncio
+
+    session = _Session(200, {"items": []})
+    client = api.TankPulsClient(session, 48.18, 11.63, 10.0, " secret ")
+    asyncio.run(client._search("diesel"))
+    url, params, headers = session.calls[0]
+    assert headers["Authorization"] == "Bearer secret" and headers["X-API-Key"] == "secret"
+    assert "secret" not in url and "secret" not in str(params)
+    plain = _Session(200, {"items": []})
+    asyncio.run(api.TankPulsClient(plain, 48.18, 11.63, 10.0)._search("diesel"))
+    assert "Authorization" not in plain.calls[0][2] and "X-API-Key" not in plain.calls[0][2]
+
+
+def test_tankpuls_falls_back_to_mehrtanken_when_it_answers_403():
+    import asyncio
+
+    session = _ForbiddenSession([
+        _mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(1, "1.749"), _mtsk(2, "1.809"), _mtsk(4, "1.699")]),
+        _mt_station("m2", "uuid-2", 50.96, 6.97, [_mtsk(4, "1.659")], open=False),
+    ])
+    client = api.TankPulsClient(session, 50.95, 6.96, 5.0)
+    data = asyncio.run(client.async_fetch(["e5", "e10", "diesel"], []))
+    assert client.fallback
+    first, second = data.stations["uuid-1"], data.stations["uuid-2"]
+    assert first.prices == {"e10": 1.749, "e5": 1.809, "diesel": 1.699}
+    assert first.price_since["e10"] and first.in_area and first.is_open
+    assert second.prices == {"diesel": 1.659} and not second.is_open
+    assert 0 < first.distance_km < second.distance_km < 5
+    assert "Mehr-Tanken" in client.attribution and "TankPuls" in client.attribution
+    # Mehr-Tanken is asked fresh each time, never from the cache.
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert len(session.calls) == 4
+
+
+def test_mehrtanken_fallback_keeps_only_mtsk_prices_inside_the_radius():
+    import asyncio
+
+    session = _ForbiddenSession([
+        _mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(4, "1.699")]),
+        _mt_station("m2", None, 50.951, 6.962, [_mtsk(4, "1.599")]),  # no MTS-K id
+        _mt_station("m3", "uuid-3", 50.952, 6.962, [_mtsk(4, "1.599")], mts=False),
+        _mt_station("m4", "uuid-4", 50.953, 6.963, [{**_mtsk(4, "1.599"), "source": "user"}]),
+        _mt_station("m5", "uuid-5", 50.954, 6.964, [_mtsk(4, "-.---")]),
+        _mt_station("m6", "uuid-6", 51.5, 7.5, [_mtsk(4, "1.599")]),  # far away
+        _mt_station("m7", "uuid-7", 50.955, 6.965, [_mt_price(4, "1.599", "2020-01-01T10:00:00+01:00") | {"source": "mts"}]),
+    ])
+    client = api.TankPulsClient(session, 50.95, 6.96, 5.0)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    # An old MTS-K price still counts: it is the price the station last reported.
+    assert sorted(data.stations) == ["uuid-1", "uuid-7"]
+
+
+def test_tankpuls_is_retried_after_the_pause():
+    import asyncio
+
+    session = _ForbiddenSession([_mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(4, "1.699")])])
+    client = api.TankPulsClient(session, 50.95, 6.96, 5.0)
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert len(session.gets) == 1 and client.fallback
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert len(session.gets) == 1  # within the pause TankPuls is not asked again
+    client._down_until = 0.0
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert len(session.gets) == 2 and client.fallback
+    working = _Session(200, {"items": [{"id": "tp-1", "name": "A", "lat": 50.95, "lng": 6.96, "priceCents": 1699}]})
+    client._session = working
+    client._down_until = 0.0
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert not client.fallback and list(data.stations) == ["tp-1"]
+
+
+def test_tankpuls_fallback_also_covers_outages_and_rate_limits():
+    import asyncio
+
+    for status in (429, 401):
+        session = _ForbiddenSession([_mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(4, "1.699")])], status)
+        client = api.TankPulsClient(session, 50.95, 6.96, 5.0)
+        assert list(asyncio.run(client.async_fetch(["diesel"], [])).stations) == ["uuid-1"]
+    assert not issubclass(api.TankNotFoundError, api._TANKPULS_DOWN)
+
+
+def test_tankpuls_nearby_and_validation_use_the_fallback():
+    import asyncio
+
+    session = _ForbiddenSession([_mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(1, "1.749")])])
+    client = api.TankPulsClient(session, 10.0, 10.0, 5.0)
+    nearby = asyncio.run(client.async_fetch_nearby(["e10"], 50.95, 6.96, 5.0, None))
+    assert nearby["uuid-1"].prices == {"e10": 1.749}
+    asyncio.run(api.TankPulsClient(session, 50.95, 6.96, 5.0).async_validate())
+
+
+def test_tankpuls_key_check_does_not_use_the_fallback():
+    import asyncio
+
+    session = _ForbiddenSession([_mt_station("m1", "uuid-1", 50.951, 6.961, [_mtsk(1, "1.749")])])
+    client = api.TankPulsClient(session, 50.95, 6.96, 5.0, "wrong")
+    with pytest.raises(api.TankAuthError):
+        asyncio.run(client.async_check_key())
+    assert session.calls == []
+
+
+def test_tankpuls_fallback_fails_when_mehrtanken_fails_too():
+    import asyncio
+
+    class _Down(_ForbiddenSession):
+        def post(self, *args, **kwargs):
+            raise api.aiohttp.ClientError("down")
+
+    client = api.TankPulsClient(_Down([]), 50.95, 6.96, 5.0)
+    with pytest.raises(api.TankConnectionError):
+        asyncio.run(client.async_fetch(["diesel"], []))

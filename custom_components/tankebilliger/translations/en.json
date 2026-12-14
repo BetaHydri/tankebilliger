@@ -83,6 +83,7 @@
           "nearby_radius": "Nearby search radius",
           "travel_fuels": "Additional fuel types abroad",
           "show_chargers": "Show charging stations",
+          "tankpuls_api_key": "TankPuls API key",
           "ocm_api_key": "Open Charge Map API key",
           "nobil_api_key": "NOBIL API key",
           "stations": "Tracked stations"
@@ -93,6 +94,7 @@
           "nearby_radius": "Radius around the tracker in km. Only used when a tracker is selected.",
           "travel_fuels": "Optional. Also searched in the nearby search, wherever the source of the country the tracker is in lists them, e.g. HVO or premium diesel. Where the home source lacks them, the sensor stays empty at home.",
           "show_chargers": "Optional. Shows electric vehicle charging stations around the tracker, without prices. Needs a tracker. Data from OpenStreetMap, no key needed.",
+          "tankpuls_api_key": "Optional. TankPuls has blocked anonymous access. While no request gets through, the integration takes the prices from Mehr-Tanken automatically. With a key from TankPuls (admin@tankpuls.de) it uses TankPuls again.",
           "ocm_api_key": "Optional. Adds Open Charge Map to OpenStreetMap. Free key: sign in at openchargemap.org/profile/applications, click Register an Application under My API Keys, then copy the API key here.",
           "nobil_api_key": "Optional. Adds the official Nordic charging register NOBIL (Norway, Sweden, Finland). Ask for a free key with the form at info.nobil.no/api and paste it here.",
           "stations": "Creates a device with prices and opening status for each selected station."
@@ -103,6 +105,7 @@
       "no_fuel": "Select at least one fuel type.",
       "tracker_required": "Select a tracker for the nearby search to show charging stations.",
       "invalid_ocm_key": "Open Charge Map rejected the API key.",
+      "invalid_tankpuls_key": "TankPuls rejected the API key.",
       "invalid_nobil_key": "NOBIL rejected the API key.",
       "cannot_connect": "Failed to connect to the service.",
       "rate_limited": "Rate limit reached, please try again later."

@@ -175,6 +175,7 @@ Einstellungen:
 | Umkreis der Suche | Umkreis um den Tracker in km (1 bis 25, Standard 5). |
 | Zusätzliche Kraftstoffe im Ausland | Optional. Sorten, die rund um den Tracker zusätzlich gesucht werden, wo die Quelle seines Landes sie führt, zum Beispiel HVO oder Premium-Diesel. Siehe [Kraftstoffe im Ausland](nearby-search.de.md#so-verhält-es-sich). |
 | Ladestationen anzeigen | Optional, standardmäßig aus. Zeigt [Ladestationen](charging-stations.de.md) rund um den Tracker. Braucht den Tracker, keinen Key. |
+| TankPuls-API-Key | Optional. TankPuls hat den anonymen Zugriff gesperrt, deshalb springt Mehr-Tanken ein, siehe die [FAQ](faq.de.md#warum-nennt-die-quellenangabe-mehr-tanken-für-die-hauptsorten). Mit einem Key von TankPuls nutzt die Integration wieder TankPuls. Der Key wird beim Speichern geprüft. |
 | Open-Charge-Map-API-Key | Optional, liefert weitere Standorte. Siehe [so bekommst du den Key](charging-stations.de.md#so-bekommst-du-den-optionalen-api-key). |
 | NOBIL-API-Key | Optional, liefert das amtliche nordische Register. Siehe [so bekommst du den NOBIL-Key](charging-stations.de.md#so-bekommst-du-den-optionalen-nobil-key-nordische-länder). |
 | Beobachtete Tankstellen | Auswahl einzelner Tankstellen aus dem Gebiet. |

@@ -14,12 +14,19 @@ Where the data comes from and under which terms you may use it. Back to the
   oil industry is excluded (section 6 MTSKraftV). The integration is meant for
   private use.
 - **TankPuls:** Anonymous use with limits according to the
-  [TankPuls documentation](https://api.tankpuls.de/docs).
-- **Mehr-Tanken (extra fuels in Germany):** Used only when you select Super
-  98, Super 100, premium diesel, HVO or LPG. It is the unofficial web API of
-  mehr-tanken.de without a key, so it may change or stop without notice. The
-  prices are not MTS-K data and are cached for 10 minutes. Use it with the
-  update interval you set, not more often.
+  [TankPuls documentation](https://api.tankpuls.de/docs). Since 14 December
+  2026 TankPuls answers anonymous requests with HTTP 403 and the
+  documentation is no longer public. An API key from TankPuls
+  (admin@tankpuls.de) can be entered in the options; the integration sends
+  it as given and does not work around the block.
+- **Mehr-Tanken (stand-in for TankPuls, and extra fuels in Germany):** Used
+  while TankPuls does not answer, taking only MTS-K stations and MTS-K prices
+  of E5, E10 and diesel, and when you select Super 98, Super 100, premium
+  diesel, HVO or LPG. It is the unofficial web API of mehr-tanken.de without a
+  key, so it may change or stop without notice. The extra fuel prices are not
+  MTS-K data and are cached for 10 minutes; the stand-in prices are asked
+  fresh at each update. Use it with the update interval you set, not more
+  often.
 - **InfraNode:** According to
   [InfraNode](https://infranode.dev/daten/spritpreise-api/) the terms of the
   data source apply as well, among them "retrieval only on actual user action,

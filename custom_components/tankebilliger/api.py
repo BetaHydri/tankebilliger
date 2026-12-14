@@ -51,6 +51,8 @@ DE_ALL_FUELS = tuple(f for f in FUELS if f in DE_FUELS or f in DE_EXTRA_FUELS)
 TANKPULS_URL = "https://api.tankpuls.de"
 # TankPuls answers HTTP 400 for a larger `limit`.
 TANKPULS_MAX_LIMIT = 100
+# Seconds Mehr-Tanken stands in after TankPuls failed, before TankPuls is tried again.
+TANKPULS_RETRY = 900
 INFRANODE_URL = "https://infranode.dev/api/v1"
 MEHRTANKEN_URL = "https://page-api.auto-motor-und-sport.de/mt"
 # Mehr-Tanken fuel ids per fuel key: Super Plus, RON 100+ brands, premium diesel brands, HVO100, Autogas.
@@ -61,6 +63,8 @@ MEHRTANKEN_IDS: dict[str, tuple[int, ...]] = {
     "hvo": (35,),
     "lpg": (12,),
 }
+# Mehr-Tanken fuel ids of the MTS-K fuels.
+MEHRTANKEN_MTSK_IDS = {"e10": 1, "e5": 2, "diesel": 4}
 MEHRTANKEN_TTL = 600
 MEHRTANKEN_MAX_KM = 30.0
 MEHRTANKEN_MATCH_KM = 0.15
@@ -131,6 +135,10 @@ class TankDataError(TankeBilligerError):
 
 class TankAuthError(TankeBilligerError):
     """HTTP 401 or 403 (invalid API key)."""
+
+
+# Failures after which Mehr-Tanken stands in for TankPuls.
+_TANKPULS_DOWN = (TankAuthError, TankConnectionError, TankRateLimitError, TankDataError)
 
 
 @dataclass(slots=True)
@@ -379,6 +387,8 @@ class TankPulsClient:
 
     @property
     def attribution(self) -> str:
+        if self.fallback:
+            return "Preise: MTS-K über Mehr-Tanken (TankPuls nicht erreichbar)"
         return _with_extras(f"{_ATTRIBUTION} · TankPuls", self._extras)
 
     def __init__(
@@ -387,15 +397,59 @@ class TankPulsClient:
         latitude: float,
         longitude: float,
         radius_km: float,
+        api_key: str | None = None,
     ) -> None:
         self._session = session
         self._lat = latitude
         self._lon = longitude
         self._radius = radius_km
+        self._api_key = (api_key or "").strip() or None
         self._extras = MehrTankenClient(session)
+        # True while Mehr-Tanken delivers the prices because TankPuls is not available.
+        self.fallback = False
+        self._down_until = 0.0
 
     async def async_validate(self) -> None:
+        try:
+            await self._search("e10", limit=1)
+        except _TANKPULS_DOWN:
+            await self._extras.async_search_stations(
+                ["e10"], self._lat, self._lon, self._radius
+            )
+
+    async def async_check_key(self) -> None:
+        """Ask TankPuls itself, without the fallback, so a rejected API key shows."""
         await self._search("e10", limit=1)
+
+    def _auth_headers(self) -> dict[str, str] | None:
+        if self._api_key is None:
+            return None
+        # TankPuls does not document the scheme yet, so both common ones are sent.
+        return {"Authorization": f"Bearer {self._api_key}", "X-API-Key": self._api_key}
+
+    async def _search_stations(
+        self, search: list[str], center: tuple[float, float, float]
+    ) -> dict[str, Station]:
+        """Stations of all searched fuels; Mehr-Tanken stands in while TankPuls fails."""
+        if time.monotonic() >= self._down_until:
+            try:
+                results = await asyncio.gather(
+                    *(self._search(f, center=center) for f in search)
+                )
+            except _TANKPULS_DOWN as err:
+                self._down_until = time.monotonic() + TANKPULS_RETRY
+                if not self.fallback:
+                    _LOGGER.warning(
+                        "TankPuls is not available (%s), using Mehr-Tanken for the prices",
+                        err,
+                    )
+                self.fallback = True
+            else:
+                if self.fallback:
+                    _LOGGER.info("TankPuls is available again")
+                self.fallback = False
+                return self._merge(search, results)
+        return await self._extras.async_search_stations(search, *center)
 
     async def _search(
         self,
@@ -414,6 +468,7 @@ class TankPulsClient:
                 "fuel": fuel,
                 "limit": str(limit),
             },
+            self._auth_headers(),
         )
         return body.get("items", [])
 
@@ -439,10 +494,7 @@ class TankPulsClient:
         area: TankData,
     ) -> dict[str, Station]:
         search = _mtsk_fuels(fuels)
-        results = await asyncio.gather(
-            *(self._search(f, center=(lat, lon, radius_km)) for f in search)
-        )
-        stations = self._merge(search, results)
+        stations = await self._search_stations(search, (lat, lon, radius_km))
         await self._add_extras(
             stations, fuels, search, (lat, lon, radius_km), self.extras_interval
         )
@@ -472,12 +524,14 @@ class TankPulsClient:
         self, fuels: Collection[str], tracked: Collection[str]
     ) -> TankData:
         search = _mtsk_fuels(fuels)
-        results = await asyncio.gather(*(self._search(f) for f in search))
-        stations = self._merge(search, results)
+        stations = await self._search_stations(
+            search, (self._lat, self._lon, self._radius)
+        )
 
-        # Tracked stations outside the search radius are fetched individually.
+        # Tracked stations outside the search radius are fetched individually, which
+        # Mehr-Tanken cannot do by MTS-K id.
         missing = [sid for sid in tracked if sid not in stations]
-        if missing:
+        if missing and not self.fallback:
             found = await asyncio.gather(
                 *(self._fetch_station(sid) for sid in missing), return_exceptions=True
             )
@@ -493,10 +547,16 @@ class TankPulsClient:
         return TankData(stations=stations)
 
     async def _fetch_station(self, station_id: str) -> Station:
+        headers = self._auth_headers()
         raw, prices = await asyncio.gather(
-            _get_json(self._session, f"{TANKPULS_URL}/api/stations/{station_id}"),
             _get_json(
-                self._session, f"{TANKPULS_URL}/api/prices/{station_id}/current"
+                self._session, f"{TANKPULS_URL}/api/stations/{station_id}", None, headers
+            ),
+            _get_json(
+                self._session,
+                f"{TANKPULS_URL}/api/prices/{station_id}/current",
+                None,
+                headers,
             ),
         )
         station = _parse_tankpuls_station(raw)
@@ -649,7 +709,11 @@ async def async_get_infranode_cities(
     return sorted(cities, key=lambda c: c[1])
 
 
-def _mehrtanken_price(item: dict[str, Any], now: datetime) -> tuple[float, str] | None:
+def _mehrtanken_price(
+    item: dict[str, Any],
+    now: datetime,
+    max_age: timedelta | None = MEHRTANKEN_MAX_AGE,
+) -> tuple[float, str] | None:
     """Price and time of a Mehr-Tanken price; None for blanks (`-.---`) and stale ones."""
     try:
         price = float(item["price"])
@@ -658,7 +722,7 @@ def _mehrtanken_price(item: dict[str, Any], now: datetime) -> tuple[float, str] 
         return None
     if since.tzinfo is None:
         since = since.replace(tzinfo=UTC)
-    if not 0.3 < price < 5 or now - since > MEHRTANKEN_MAX_AGE:
+    if not 0.3 < price < 5 or (max_age is not None and now - since > max_age):
         return None
     return price, item["date"]
 
@@ -760,11 +824,13 @@ class MehrTankenClient:
         # True once extra fuels were requested, so the source is credited.
         self.used = False
 
-    async def _post(self, path: str, body: dict[str, Any]) -> Any:
+    async def _post(
+        self, path: str, body: dict[str, Any], fresh: bool = False
+    ) -> Any:
         key = (path, str(sorted(body.items())))
         hit = self._cache.get(key)
         now = time.monotonic()
-        if hit is not None and now - hit[0] < MEHRTANKEN_TTL:
+        if not fresh and hit is not None and now - hit[0] < MEHRTANKEN_TTL:
             return hit[1]
         async with self._limit:
             try:
@@ -789,7 +855,12 @@ class MehrTankenClient:
         return data
 
     async def _search(
-        self, fuel_id: int, lat: float, lon: float, radius_km: float
+        self,
+        fuel_id: int,
+        lat: float,
+        lon: float,
+        radius_km: float,
+        fresh: bool = False,
     ) -> list[dict[str, Any]]:
         radius = round(radius_km, 1)
         body = await self._post(
@@ -802,10 +873,57 @@ class MehrTankenClient:
                 "searchText": "",
                 "brand": "",
             },
+            fresh,
         )
         if not isinstance(body, list):
             raise TankDataError("Unexpected Mehr-Tanken response")
         return body
+
+    async def async_search_stations(
+        self, fuels: Collection[str], lat: float, lon: float, radius_km: float
+    ) -> dict[str, Station]:
+        """Stations around a point with their MTS-K prices, for when TankPuls fails.
+
+        Only MTS-K stations and MTS-K prices count, so the data equals what TankPuls
+        lists; the stations keep their MTS-K id.
+        """
+        ids = {f: MEHRTANKEN_MTSK_IDS[f] for f in fuels if f in MEHRTANKEN_MTSK_IDS}
+        radius = min(max(radius_km + 0.2, 2.0), MEHRTANKEN_MAX_KM)
+        results = await asyncio.gather(
+            *(self._search(i, lat, lon, radius, fresh=True) for i in ids.values())
+        )
+        now = datetime.now(UTC)
+        stations: dict[str, Station] = {}
+        for (fuel, fuel_id), entries in zip(ids.items(), results, strict=True):
+            for entry in entries:
+                mts_id = entry.get("mtsId")
+                if (
+                    entry.get("mts") is False
+                    or not mts_id
+                    or entry.get("lat") is None
+                    or entry.get("lon") is None
+                ):
+                    continue
+                price = next(
+                    (
+                        parsed
+                        for item in entry.get("prices") or []
+                        if item.get("fuelId") == fuel_id
+                        and item.get("source") == "mts"
+                        and (parsed := _mehrtanken_price(item, now, None))
+                    ),
+                    None,
+                )
+                if price is None:
+                    continue
+                km = haversine_km(lat, lon, entry["lat"], entry["lon"])
+                if km > radius_km:
+                    continue
+                station = stations.get(mts_id)
+                if station is None:
+                    station = stations[mts_id] = _mehrtanken_station(entry, round(km, 2))
+                station.prices[fuel], station.price_since[fuel] = price
+        return stations
 
     async def async_enrich(
         self,

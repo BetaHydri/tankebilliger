@@ -6,6 +6,16 @@ The latest changes in short. All changes are listed in the
 [changelog](../CHANGELOG.md). Back to the
 [documentation overview](README.md).
 
+- **New in 0.11.0: Mehr-Tanken stands in when TankPuls is blocked.** TankPuls
+  blocked anonymous access on 14 December 2026 (HTTP 403 for every request).
+  TankPuls entries, the nearby search and roaming in Germany now take the
+  MTS-K prices (E5, E10, diesel) from Mehr-Tanken while TankPuls does not
+  answer, and ask TankPuls again every 15 minutes. The attribution then names
+  Mehr-Tanken. With the new option **TankPuls API key** (a key from TankPuls)
+  the integration uses TankPuls again. Tracked stations outside the search
+  radius are not available while the stand-in is active. See the
+  [FAQ](faq.md#why-does-the-attribution-say-mehr-tanken-for-the-main-fuels).
+
 - **New in 0.10.0: more fuel types in Germany.** Super 98 (Super Plus),
   Super 100, premium diesel, HVO and LPG are available for German entries, the
   nearby search and favourite stations. They come from the key-free Mehr-Tanken

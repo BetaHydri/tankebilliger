@@ -6,6 +6,17 @@ Die letzten Änderungen in Kürze. Alle Änderungen stehen im
 [Changelog](../CHANGELOG.md). Zurück zur
 [Dokumentationsübersicht](README.de.md).
 
+- **Neu in 0.11.0: Mehr-Tanken springt ein, wenn TankPuls gesperrt ist.**
+  TankPuls hat den anonymen Zugriff am 14. Dezember 2026 gesperrt (HTTP 403
+  bei jeder Anfrage). TankPuls-Einträge, die Umkreissuche und das Roaming in
+  Deutschland holen die MTS-K-Preise (E5, E10, Diesel) jetzt von Mehr-Tanken,
+  solange TankPuls nicht antwortet, und fragen TankPuls alle 15 Minuten
+  erneut. Die Quellenangabe nennt dann Mehr-Tanken. Mit der neuen Option
+  **TankPuls-API-Key** (ein Key von TankPuls) nutzt die Integration wieder
+  TankPuls. Beobachtete Tankstellen außerhalb des Suchradius stehen nicht zur
+  Verfügung, solange der Ersatz aktiv ist. Siehe die
+  [FAQ](faq.de.md#warum-nennt-die-quellenangabe-mehr-tanken-für-die-hauptsorten).
+
 - **Neu in 0.10.0: mehr Kraftstoffarten in Deutschland.** Super 98 (Super
   Plus), Super 100, Premium-Diesel, HVO und Autogas gibt es für deutsche
   Einträge, die Umkreissuche und Lieblingstankstellen. Sie kommen von der

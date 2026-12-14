@@ -69,6 +69,18 @@ Ultimate 102, V-Power Racing und Super 100. Die Quellen der anderen Länder erg�
 Autogas, E85 und (in Italien) HVO, soweit sie diese führen. Erdgas gibt es
 nirgends, weil es pro Kilogramm bepreist wird.
 
+**Warum nennt die Quellenangabe Mehr-Tanken für die Hauptsorten?**
+TankPuls hat den anonymen Zugriff gesperrt (HTTP 403, im Log steht
+"TankPuls is not available"). Solange TankPuls nicht antwortet, holen
+TankPuls-Einträge, die Umkreissuche und das Roaming in Deutschland E5, E10 und
+Diesel von Mehr-Tanken. Es sind dieselben MTS-K-Preise (nur Tankstellen und
+Preise aus der MTS-K, mit ihrem Meldezeitpunkt), aber ohne Öffnungszeiten und
+mit dem Markennamen als Stationsname. Alle 15 Minuten wird TankPuls erneut
+gefragt. Beobachtete Tankstellen außerhalb des Suchradius sind in dieser
+Zeit nicht verfügbar. Hast du von TankPuls (admin@tankpuls.de) einen Key
+bekommen, trage ihn in den Optionen bei **TankPuls-API-Key** ein. Die
+Integration prüft ihn dabei direkt bei TankPuls.
+
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**
 Die MTS-K erhält die Preise von den Betreibern. Zwischen Preisänderung und
 Anzeige in Home Assistant können einige Minuten liegen.

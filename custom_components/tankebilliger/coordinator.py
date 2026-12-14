@@ -36,6 +36,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
     CONF_STATIONS,
+    CONF_TANKPULS_KEY,
     CONF_TRAVEL_FUELS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
@@ -110,6 +111,7 @@ class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
             (hass.config.latitude, hass.config.longitude),
             DEFAULT_NEARBY_RADIUS,
             entry.options.get(CONF_API_KEY),
+            entry.options.get(CONF_TANKPULS_KEY),
         )
         self._nearby: dict[str, Station] = {}
         self._chargers: dict[str, Charger] = {}

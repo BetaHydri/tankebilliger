@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-14
+
+### Added
+
+- Mehr-Tanken stands in for TankPuls. TankPuls now answers every anonymous
+  request with HTTP 403 (not a `limit` problem; the API documentation moved
+  behind a login). While TankPuls fails (403, 429, unreachable or an
+  unreadable answer), TankPuls entries, the nearby search and roaming in
+  Germany take E5, E10 and diesel from Mehr-Tanken: only MTS-K stations and
+  MTS-K prices, with the MTS-K id and the report time. The prices are asked
+  fresh at each update, the attribution names Mehr-Tanken, and TankPuls is
+  tried again every 15 minutes. The log says so once when the switch
+  happens and when TankPuls is back.
+- Option **TankPuls API key**, sent to TankPuls as `Authorization: Bearer`
+  and `X-API-Key` (TankPuls has not published the scheme, so this is
+  untested against a real key). The key is checked directly against TankPuls
+  when saving, without the stand-in.
+
+### Known limitations
+
+- While the stand-in is active, tracked stations outside the search radius
+  are not available, and stations have no opening hours (only open or closed)
+  and carry the brand as their name.
+
 ## [0.10.8] - 2026-12-14
 
 ### Fixed

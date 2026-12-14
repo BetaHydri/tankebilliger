@@ -60,6 +60,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
     CONF_STATIONS,
+    CONF_TANKPULS_KEY,
     CONF_TRAVEL_FUELS,
     DEFAULT_MAP_STATIONS,
     DEFAULT_NEARBY_RADIUS,
@@ -370,6 +371,25 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class TankeBilligerOptionsFlow(OptionsFlow):
+    async def _check_tankpuls_key(self, key: str) -> dict[str, str]:
+        """Ask TankPuls itself, without the Mehr-Tanken fallback; the errors, or empty."""
+        client = TankPulsClient(
+            async_get_clientsession(self.hass),
+            self.hass.config.latitude,
+            self.hass.config.longitude,
+            1.0,
+            key,
+        )
+        try:
+            await client.async_check_key()
+        except TankAuthError:
+            return {CONF_TANKPULS_KEY: "invalid_tankpuls_key"}
+        except TankRateLimitError:
+            return {"base": "rate_limited"}
+        except TankeBilligerError:
+            return {"base": "cannot_connect"}
+        return {}
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -378,8 +398,11 @@ class TankeBilligerOptionsFlow(OptionsFlow):
         if user_input is not None:
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
             nobil_key = str(user_input.get(CONF_NOBIL_KEY) or "").strip()
+            tankpuls_key = str(user_input.get(CONF_TANKPULS_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
+            elif tankpuls_key and (error := await self._check_tankpuls_key(tankpuls_key)):
+                errors.update(error)
             elif user_input.get(CONF_SHOW_CHARGERS):
                 # OpenStreetMap needs no key; a given Open Charge Map or NOBIL key is checked.
                 if not user_input.get(CONF_NEARBY_TRACKER):
@@ -415,6 +438,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 user_input[CONF_NEARBY_RADIUS] = float(user_input[CONF_NEARBY_RADIUS])
                 user_input[CONF_OCM_KEY] = key
                 user_input[CONF_NOBIL_KEY] = nobil_key
+                user_input[CONF_TANKPULS_KEY] = tankpuls_key
                 return self.async_create_entry(data=user_input)
 
         options = user_input if user_input is not None else entry.options
@@ -468,6 +492,12 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=bool(options.get(CONF_SHOW_CHARGERS, False)),
             )
         ] = BooleanSelector()
+        schema[
+            vol.Optional(
+                CONF_TANKPULS_KEY,
+                description={"suggested_value": options.get(CONF_TANKPULS_KEY)},
+            )
+        ] = _KEY_SELECTOR
         schema[
             vol.Optional(
                 CONF_OCM_KEY,

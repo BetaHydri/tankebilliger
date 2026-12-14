@@ -67,6 +67,17 @@ V-Power Racing and Super 100. The sources of the other countries add Super 98,
 premium diesel, LPG, E85 and (in Italy) HVO where they list them. CNG is not offered anywhere, because it is
 priced per kilogram.
 
+**Why does the attribution say Mehr-Tanken for the main fuels?**
+TankPuls has blocked anonymous access (HTTP 403, the log says "TankPuls is
+not available"). While TankPuls does not answer, TankPuls entries, the nearby
+search and roaming in Germany take E5, E10 and diesel from Mehr-Tanken. These
+are the same MTS-K prices (only MTS-K stations and prices, with their report
+time), but without opening hours and with the brand as the station name.
+TankPuls is asked again every 15 minutes. Tracked stations outside the search
+radius are not available meanwhile. If you got a key from TankPuls
+(admin@tankpuls.de), enter it in the options as **TankPuls API key**. The
+integration checks it directly with TankPuls.
+
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a
 price change and its display in Home Assistant.

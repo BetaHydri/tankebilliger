@@ -22,6 +22,7 @@ from .const import (
     CONF_COUNTRY,
     CONF_PROVIDER,
     CONF_RADIUS,
+    CONF_TANKPULS_KEY,
     DEFAULT_RADIUS,
     DOMAIN,
     PROVIDER_COUNTRY,
@@ -59,6 +60,7 @@ async def async_setup_entry(
             session,
             entry.data[CONF_LATITUDE],
             entry.data[CONF_LONGITUDE],
+            entry.options.get(CONF_TANKPULS_KEY),
             entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
         )
     elif entry.data[CONF_PROVIDER] == PROVIDER_COUNTRY:
