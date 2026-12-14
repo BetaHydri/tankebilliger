@@ -25,7 +25,7 @@ bekommst. Zurück zur [Dokumentationsübersicht](README.de.md).
 | Zusatzsorten in Deutschland (Super 98, Super 100, Premium-Diesel, HVO, Autogas) | Ja, von Mehr-Tanken (inoffiziell, ohne Key) | Dasselbe, ein Key ändert daran nichts |
 | Umkreissuche um einen Tracker, auch im Ausland | Ja | Ja |
 | Karte, Dashboard-Karte, Sensoren, Automatisierungen | Ja | Ja |
-| Öffnungszeiten deutscher Tankstellen | Nur solange TankPuls antwortet. Nicht bei InfraNode und nicht, solange Mehr-Tanken einspringt | Ja, für die meisten Tankstellen (Tankerkönig-Key) |
+| Öffnungszeiten deutscher Tankstellen | Nur solange TankPuls antwortet. Nicht bei InfraNode und nicht, solange Mehr-Tanken einspringt (es kennt nur 24/7-Tankstellen) | Nur für die Tankstellen, für die Tankerkönig Zeiten hat, etwa die Hälfte. 24/7-Tankstellen ohne Zeiten werden mit Hilfe von Mehr-Tanken als "24/7" markiert |
 | Beobachtete Tankstellen außerhalb des Suchradius in Deutschland | Nur solange TankPuls antwortet | Ja, immer (Tankerkönig-Key) |
 | Ladestationen | Ja, OpenStreetMap und (Deutschland) Bundesnetzagentur | Mehr Standorte (Open-Charge-Map-Key), amtliches nordisches Register (NOBIL-Key) |
 
@@ -68,15 +68,19 @@ Nur Deutschland hat eine Wahl, hier lohnt sich ein Key.
   liefert dann dieselben MTS-K-Preise, ist aber eine inoffizielle Web-API, die
   sich ohne Ankündigung ändern oder wegfallen kann.
 - Solange Mehr-Tanken einspringt, gibt es keine Öffnungszeiten (nur offen oder
-  geschlossen), der Stationsname ist die Marke, und beobachtete Tankstellen
-  außerhalb des Suchradius sind nicht verfügbar.
+  geschlossen und die Markierung "24/7"), der Stationsname ist die Marke, und
+  beobachtete Tankstellen außerhalb des Suchradius sind nicht verfügbar.
 
 **Mit Tankerkönig-Key**
 
 - Tankerkönig ist ein lizenzierter Verteiler der MTS-K-Daten. Die kostenlose
   API unter CC BY 4.0 ist genau für diese Art der Nutzung gedacht.
-- Eine Anfrage liefert die Tankstellen mit allen Kraftstoffen, für die meisten
-  mit Öffnungszeiten, dazu den Öffnungsstatus.
+- Eine Anfrage liefert die Tankstellen mit allen Kraftstoffen und dem
+  Öffnungsstatus. Öffnungszeiten gibt es nur für etwa die Hälfte der
+  Tankstellen, weil Tankerkönig sie für die anderen nicht hat. Bei
+  24/7-Tankstellen ohne Zeiten liest die Integration die Markierung "24/7"
+  von Mehr-Tanken (eine zusätzliche Anfrage pro Aktualisierung). Andere
+  Tankstellen ohne Zeiten zeigen keine Öffnungszeiten.
 - Beobachtete Tankstellen außerhalb des Suchradius funktionieren ebenfalls.
 - Mit einem Key in den Optionen eines TankPuls-Eintrags springt Tankerkönig vor
   Mehr-Tanken für TankPuls ein. In der Umkreissuche wird der Key immer genutzt,

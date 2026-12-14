@@ -397,6 +397,10 @@ class _ExtraFuels:
 
     _extras: MehrTankenClient
 
+    def _lacks_open_24h(self) -> bool:
+        """True when the source misses the 24 hour flag for some stations."""
+        return False
+
     async def _add_extras(
         self,
         stations: dict[str, Station],
@@ -416,6 +420,8 @@ class _ExtraFuels:
                 for station in stations.values():
                     station.prices.pop(fuel, None)
                     station.price_since.pop(fuel, None)
+        if self._lacks_open_24h():
+            await self._extras.async_fill_open_24h(stations.values(), area)
 
 
 class TankPulsClient(_ExtraFuels):
@@ -438,6 +444,9 @@ class TankPulsClient(_ExtraFuels):
     def fallback(self) -> bool:
         """True while another source delivers the prices because TankPuls fails."""
         return bool(self.standin)
+
+    def _lacks_open_24h(self) -> bool:
+        return self.standin == "Tankerkönig"
 
     def __init__(
         self,
@@ -462,6 +471,7 @@ class TankPulsClient(_ExtraFuels):
         )
         # Name of the source that stands in while TankPuls fails, else empty.
         self.standin = ""
+        self._key_warned = False
         self._down_until = 0.0
 
     async def async_validate(self) -> None:
@@ -509,7 +519,11 @@ class TankPulsClient(_ExtraFuels):
             try:
                 stations = await self._tankerkoenig.async_search(search, *center)
             except TankeBilligerError as err:
-                _LOGGER.debug("Tankerkönig cannot stand in for TankPuls: %s", err)
+                if isinstance(err, TankAuthError) and not self._key_warned:
+                    self._key_warned = True
+                    _LOGGER.warning("Tankerkönig rejected the API key, check it in the options")
+                else:
+                    _LOGGER.debug("Tankerkönig cannot stand in for TankPuls: %s", err)
             else:
                 self._use_standin("Tankerkönig")
                 return stations
@@ -748,6 +762,10 @@ class TankerkoenigClient(_ExtraFuels):
 
     async def async_validate(self) -> None:
         await self.async_search(DE_FUELS, self._lat, self._lon, 1.0)
+
+    def _lacks_open_24h(self) -> bool:
+        # Mehr-Tanken stations already carry the flag while it stands in.
+        return not self.fallback
 
     async def _get(self, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
         if not _TANKERKOENIG_KEY.match(self._api_key):
@@ -1148,6 +1166,36 @@ class MehrTankenClient:
                     station = stations[mts_id] = _mehrtanken_station(entry, round(km, 2))
                 station.prices[fuel], station.price_since[fuel] = price
         return stations
+
+    async def async_fill_open_24h(
+        self, stations: Collection[Station], area: tuple[float, float, float]
+    ) -> None:
+        """Mark the 24 hour stations that the main source lists without opening hours.
+
+        One cached list request; a failure leaves the stations untouched.
+        """
+        gaps = [
+            s
+            for s in stations
+            if s.in_area
+            and not s.opening_hours
+            and not s.open_24h
+            and s.lat is not None
+            and s.lon is not None
+        ]
+        if not gaps:
+            return
+        lat, lon, search_km = area
+        radius = min(max(search_km + 0.2, 2.0), MEHRTANKEN_MAX_KM)
+        try:
+            entries = await self._search(MEHRTANKEN_MTSK_IDS["diesel"], lat, lon, radius)
+        except TankeBilligerError as err:
+            _LOGGER.debug("Mehr-Tanken 24 hour flags not read: %s", err)
+            return
+        by_id = {s.id: s for s in gaps}
+        for station_id, entry in match_mehrtanken(gaps, entries).items():
+            if entry.get("open247"):
+                by_id[station_id].open_24h = True
 
     async def async_enrich(
         self,

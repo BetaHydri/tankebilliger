@@ -75,8 +75,9 @@ are the same MTS-K prices (only MTS-K stations and prices, with their report
 time), but without opening hours and with the brand as the station name.
 TankPuls is asked again every 15 minutes. Tracked stations outside the search
 radius are not available meanwhile. A free Tankerkönig key avoids this: with it
-Tankerkönig stands in before Mehr-Tanken, with opening hours and tracked
-stations, see [API keys](api-keys.md). A key from TankPuls (admin@tankpuls.de)
+Tankerkönig stands in before Mehr-Tanken, with tracked stations and the
+opening hours it has (about half of the stations), see [API keys](api-keys.md).
+A key from TankPuls (admin@tankpuls.de)
 goes into the option **TankPuls API key**. The integration checks it directly
 with TankPuls.
 

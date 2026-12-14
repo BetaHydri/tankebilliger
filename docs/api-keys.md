@@ -25,7 +25,7 @@ the [documentation overview](README.md).
 | Extra fuels in Germany (Super 98, Super 100, premium diesel, HVO, LPG) | Yes, from Mehr-Tanken (unofficial, no key) | The same, a key does not change it |
 | Nearby search around a tracker, also abroad | Yes | Yes |
 | Map, card, sensors, automations | Yes | Yes |
-| Opening hours of German stations | Only while TankPuls answers. Not with InfraNode, and not while Mehr-Tanken stands in | Yes, for most stations (Tankerkönig key) |
+| Opening hours of German stations | Only while TankPuls answers. Not with InfraNode, and not while Mehr-Tanken stands in (it only knows 24/7 stations) | Only for the stations Tankerkönig has hours for, about half of them. 24/7 stations without hours are marked "24/7" with the help of Mehr-Tanken |
 | Tracked stations outside the search radius in Germany | Only while TankPuls answers | Yes, always (Tankerkönig key) |
 | Charging stations | Yes, OpenStreetMap and (Germany) Bundesnetzagentur | More sites (Open Charge Map key), official Nordic register (NOBIL key) |
 
@@ -68,15 +68,18 @@ Only Germany has a choice, so this is where a key matters.
   delivers the same MTS-K prices, but it is an unofficial web API that may
   change or stop without notice.
 - While Mehr-Tanken stands in there are no opening hours (only open or
-  closed), the station name is the brand, and tracked stations outside the
-  search radius are not available.
+  closed, and the "24/7" mark), the station name is the brand, and tracked
+  stations outside the search radius are not available.
 
 **With a Tankerkönig key**
 
 - Tankerkönig is a licensed distributor of the MTS-K data. It offers the free
   API under CC BY 4.0 for exactly this kind of use.
-- One request returns the stations with all fuels, with opening hours for most
-  of them and the open status.
+- One request returns the stations with all fuels and the open status. Opening
+  hours are only there for about half of the stations, because Tankerkönig
+  does not have them for the others. For 24/7 stations without hours the
+  integration reads the "24/7" mark from Mehr-Tanken (one extra request per
+  update). Other stations without hours show no opening times.
 - Tracked stations outside the search radius work as well.
 - With a key in the options of a TankPuls entry, Tankerkönig stands in for
   TankPuls before Mehr-Tanken does. In the nearby search the key is used

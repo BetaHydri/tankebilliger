@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.12.1] - 2026-12-14
+
+### Fixed
+
+- With Tankerkönig as the source, the "24/7" mark of the stations was gone.
+  Tankerkönig lists opening hours for only about half of the stations (48 of 93
+  around Munich) and has no 24 hour flag. Stations without hours are now
+  checked against Mehr-Tanken, which marks the 24 hour stations (one cached
+  extra request per update, never used for prices). A failure of Mehr-Tanken
+  leaves the stations as they are.
+- A rejected Tankerkönig key was hidden when it stood in for TankPuls, the
+  prices silently came from Mehr-Tanken. The log now says once that the key
+  was rejected.
+
+### Documentation
+
+- The API keys page and the news no longer say that most stations have
+  opening hours with Tankerkönig. It is about half of them.
+
 ## [0.12.0] - 2026-12-14
 
 ### Added

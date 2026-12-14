@@ -1216,7 +1216,10 @@ def test_tankpuls_chain_prefers_tankerkoenig_over_mehrtanken():
     client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
     data = asyncio.run(client.async_fetch(["diesel"], []))
     assert client.standin == "Tankerkönig" and client.fallback
-    assert list(data.stations) == ["tk-1"] and session.calls == []
+    assert list(data.stations) == ["tk-1"]
+    # Mehr-Tanken is only asked for the 24 hour flags, never for prices.
+    assert [call[1]["fuelType"] for call in session.calls] == ["4"]
+    assert data.stations["tk-1"].prices == {"diesel": 1.8}
     assert client.attribution == "Preise: MTS-K über Tankerkönig (CC BY 4.0)"
 
 
@@ -1257,3 +1260,90 @@ def test_tankpuls_without_a_tankerkoenig_key_never_asks_tankerkoenig():
         asyncio.run(client.async_fetch(["diesel"], []))
         assert client.standin == "Mehr-Tanken"
     assert all("tankerkoenig" not in url for url, _ in session.gets)
+
+
+def test_tankerkoenig_marks_24_hour_stations_it_lists_without_hours():
+    import asyncio
+
+    hours = [{"days": ["mon"], "times": [{"open": "06:00", "close": "22:00"}]}]
+    session = _TkSession(
+        listing=[
+            _mt_station("m1", "a", 48.781, 9.191, [_mtsk(4, "1.8")], open247=True),
+            _mt_station("m2", "b", 48.782, 9.192, [_mtsk(4, "1.8")], open247=True),
+            _mt_station("m3", "c", 48.783, 9.193, [_mtsk(4, "1.8")], open247=False),
+            _mt_station("m4", "d", 48.784, 9.194, [_mtsk(4, "1.8")], open247=True),
+        ],
+        stations=[
+            _tk_station("a", 48.781, 9.191, diesel=1.8),
+            _tk_station("b", 48.782, 9.192, diesel=1.8, openingTimes=hours),  # has hours already
+            _tk_station("c", 48.783, 9.193, diesel=1.8),
+        ],
+    )
+    client = api.TankerkoenigClient(session, 48.78, 9.19, 5.0, _TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert data.stations["a"].open_24h  # no hours in Tankerkoenig, 24 hours in Mehr-Tanken
+    assert not data.stations["b"].open_24h and data.stations["b"].opening_hours == [
+        {"days": ["mon"], "open": "06:00", "close": "22:00"}
+    ]
+    assert not data.stations["c"].open_24h  # Mehr-Tanken knows it is not a 24 hour station
+    assert "d" not in data.stations  # Mehr-Tanken only supplies the flag, never stations
+    assert [call[1]["fuelType"] for call in session.calls] == ["4"]
+
+
+def test_open_24h_fill_is_skipped_without_gaps_and_survives_a_failure():
+    import asyncio
+
+    hours = [{"days": ["mon"], "times": [{"open": "06:00", "close": "22:00"}]}]
+    session = _TkSession(stations=[_tk_station("a", 48.78, 9.19, diesel=1.8, openingTimes=hours)])
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 5.0, _TK_KEY)
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert session.calls == []  # every station has hours, nothing to ask
+
+    class _Down(_TkSession):
+        def post(self, *args, **kwargs):
+            raise api.aiohttp.ClientError("down")
+
+    down = _Down(stations=[_tk_station("a", 48.78, 9.19, diesel=1.8)])
+    data = asyncio.run(api.TankerkoenigClient(down, 48.8, 9.2, 5.0, _TK_KEY).async_fetch(["diesel"], []))
+    assert list(data.stations) == ["a"] and not data.stations["a"].open_24h
+
+
+def test_no_24_hour_lookup_while_mehrtanken_delivers_the_prices_itself():
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_station("m1", "uuid-1", 48.801, 9.201, [_mtsk(4, "1.7")], open247=True)], tankerkoenig=503
+    )
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 5.0, _TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.fallback and data.stations["uuid-1"].open_24h
+    assert len(session.calls) == 1  # only the price search, no extra flag lookup
+
+
+def test_tankpuls_itself_never_triggers_the_24_hour_lookup():
+    import asyncio
+
+    class _Working(_PostSession):
+        def get(self, url, params=None, headers=None, timeout=None):
+            item = {"id": "tp-1", "name": "A", "lat": 48.8, "lng": 9.2, "priceCents": 1699}
+            return _Resp(200, {"items": [item]})
+
+    session = _Working([])
+    client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert session.calls == [] and client.standin == ""
+
+
+def test_a_rejected_tankerkoenig_key_is_warned_about_once(caplog):
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_station("m1", "mt-1", 48.801, 9.201, [_mtsk(4, "1.599")])], tankerkoenig=401
+    )
+    client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
+    for _ in range(3):
+        client._down_until = 0.0
+        data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.standin == "Mehr-Tanken" and list(data.stations) == ["mt-1"]
+    warned = [r for r in caplog.records if "rejected the API key" in r.getMessage()]
+    assert len(warned) == 1 and _TK_KEY not in caplog.text

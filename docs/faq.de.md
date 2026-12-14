@@ -78,8 +78,9 @@ Preise aus der MTS-K, mit ihrem Meldezeitpunkt), aber ohne Öffnungszeiten und
 mit dem Markennamen als Stationsname. Alle 15 Minuten wird TankPuls erneut
 gefragt. Beobachtete Tankstellen außerhalb des Suchradius sind in dieser
 Zeit nicht verfügbar. Ein kostenloser Tankerkönig-Key vermeidet das: Mit ihm
-springt Tankerkönig vor Mehr-Tanken ein, mit Öffnungszeiten und beobachteten
-Tankstellen, siehe [API-Keys](api-keys.de.md). Einen Key von TankPuls
+springt Tankerkönig vor Mehr-Tanken ein, mit beobachteten Tankstellen und den
+Öffnungszeiten, die es hat (etwa die Hälfte der Tankstellen), siehe
+[API-Keys](api-keys.de.md). Einen Key von TankPuls
 (admin@tankpuls.de) trägst du in den Optionen bei **TankPuls-API-Key** ein. Die
 Integration prüft ihn dabei direkt bei TankPuls.
 
