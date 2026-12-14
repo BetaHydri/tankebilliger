@@ -74,9 +74,11 @@ search and roaming in Germany take E5, E10 and diesel from Mehr-Tanken. These
 are the same MTS-K prices (only MTS-K stations and prices, with their report
 time), but without opening hours and with the brand as the station name.
 TankPuls is asked again every 15 minutes. Tracked stations outside the search
-radius are not available meanwhile. If you got a key from TankPuls
-(admin@tankpuls.de), enter it in the options as **TankPuls API key**. The
-integration checks it directly with TankPuls.
+radius are not available meanwhile. A free Tankerkönig key avoids this: with it
+Tankerkönig stands in before Mehr-Tanken, with opening hours and tracked
+stations, see [API keys](api-keys.md). A key from TankPuls (admin@tankpuls.de)
+goes into the option **TankPuls API key**. The integration checks it directly
+with TankPuls.
 
 **Why does the price differ from the sign at the station?**
 The MTS-K receives prices from the operators. A few minutes can pass between a

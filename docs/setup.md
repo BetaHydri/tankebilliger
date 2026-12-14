@@ -41,8 +41,9 @@ the setup directly. Or do it by hand in the user interface:
 
 1. **Settings**, **Devices & services**, **Add integration**.
 2. Search for **TankeBilliger**.
-3. Choose the data source: **TankPuls**, **InfraNode** or **Other European
-   countries**.
+3. Choose the data source: **TankPuls**, **Tankerkönig** (needs a free key),
+   **InfraNode** or **Other European countries**. Which source needs a key and
+   what a key adds is explained on the [API keys](api-keys.md) page.
 4. Fill in the fields (see below) and submit.
 
 <!-- screenshot: images/config-flow-source.png (choose the data source) -->
@@ -61,6 +62,14 @@ an error you stay in the form and can correct your input.
 | Update interval | Minutes between requests (5 to 120, default 10). |
 
 <!-- screenshot: images/config-flow-tankpuls.png (TankPuls form) -->
+
+### Fields for Tankerkönig
+
+The same fields as for TankPuls (the radius is at most 25 km), plus:
+
+| Field | Meaning |
+| --- | --- |
+| Tankerkönig API key | Required. The free personal key from Tankerkönig. See [how to get the key](api-keys.md#how-to-get-the-tankerkönig-key). The key is checked when you submit. |
 
 ### Fields for InfraNode
 
@@ -172,6 +181,7 @@ You can change:
 | Nearby search radius | Radius around the tracker in km (1 to 25, default 5). |
 | Additional fuel types abroad | Optional. Fuels that are also searched around the tracker wherever the source of its country lists them, for example HVO or premium diesel. See [Fuel types abroad](nearby-search.md#how-it-behaves). |
 | Show charging stations | Optional, off by default. Shows [charging stations](charging-stations.md) around the tracker. Needs the tracker, no key. |
+| Tankerkönig API key | Required for entries of the type Tankerkönig, optional for the others. With a key, Tankerkönig stands in when TankPuls does not answer. See [how to get the key](api-keys.md#how-to-get-the-tankerkönig-key). The key is checked when you save. |
 | TankPuls API key | Optional. TankPuls blocked anonymous access, so Mehr-Tanken stands in meanwhile, see the [FAQ](faq.md#why-does-the-attribution-say-mehr-tanken-for-the-main-fuels). With a key from TankPuls the integration uses TankPuls again. The key is checked when you save. |
 | Open Charge Map API key | Optional, adds more sites. See [how to get the key](charging-stations.md#how-to-get-the-optional-api-key). |
 | NOBIL API key | Optional, adds the official Nordic register. See [how to get the NOBIL key](charging-stations.md#how-to-get-the-optional-nobil-key-nordic-countries). |

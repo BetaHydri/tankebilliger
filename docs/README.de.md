@@ -9,6 +9,7 @@ Seite gibt es auf Deutsch und auf Englisch.
 | --- | --- |
 | [Installation und Einrichtung](setup.de.md) | HACS, Integration hinzufügen, Felder, Optionen, Lieblingstankstellen |
 | [Länder und Datenquellen](countries.de.md) | Quellen, Kraftstoffarten, Aktualität, Grenzen je Land |
+| [API-Keys: ohne und mit](api-keys.de.md) | Was ohne Key geht, was ein Key ergänzt, Tankerkönig-Key beantragen |
 | [Umkreissuche rund um einen Tracker](nearby-search.de.md) | Ein Fahrzeug verfolgen, auch im Ausland, Wohnmobil-Beispiel |
 | [Ladestationen](charging-stations.de.md) | Quellen, optionale Keys (Open Charge Map, NOBIL), Kartenbereich |
 | [Entitäten](entities.de.md) | Sensoren, Attribute und Kartenmarker |

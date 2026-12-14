@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-14
+
+### Added
+
+- **Tankerkönig** as a data source for Germany, with a free personal API key.
+  Choose **Tankerkönig** when you add the integration, or enter the key in the
+  options of an existing entry. One request returns the stations with all
+  fuels, the open status and, for most stations, opening hours. Tracked
+  stations outside the search radius are fetched by id. While Tankerkönig is
+  rate limited or down, Mehr-Tanken stands in; a rejected key is shown as an
+  error. The key is sent as a query parameter, so error messages hide it.
+- The option **Tankerkönig API key** also works for TankPuls, InfraNode and
+  country entries: with a key, Tankerkönig stands in for TankPuls before
+  Mehr-Tanken, in the main search, the nearby search and when you travel in
+  Germany. Tracked stations outside the radius are then available again.
+- Documentation page **API keys** (English and German): what works without a
+  key, what a key adds, an overview by country, and how to request the
+  Tankerkönig key at onboarding.tankerkoenig.de.
+
+### Changed
+
+- Time stamps with a `T` separator and a short offset (`+01`) are converted
+  to ISO 8601 as well.
+
 ## [0.11.1] - 2026-12-14
 
 ### Fixed

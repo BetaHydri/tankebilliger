@@ -1032,3 +1032,228 @@ def test_tankpuls_fallback_fails_when_mehrtanken_fails_too():
     client = api.TankPulsClient(_Down([]), 50.95, 6.96, 5.0)
     with pytest.raises(api.TankConnectionError):
         asyncio.run(client.async_fetch(["diesel"], []))
+
+
+_TK_KEY = "00000000-0000-0000-0000-000000000002"
+
+
+def _tk_station(sid, lat, lon, e5=None, e10=None, diesel=None, **extra):
+    stamp = {"amount": -0.03, "timestamp": "2026-12-14T13:35:29+01"}
+    fuels = [
+        {"category": category, "name": name, "price": price, "lastChange": stamp}
+        for category, name, price in (
+            ("gasoline", "Super E5", e5),
+            ("gasoline", "Super E10", e10),
+            ("diesel", "Diesel", diesel),
+        )
+        if price is not None
+    ]
+    return {
+        "country": "de", "id": sid, "name": "Aral &amp; Co", "brand": "ARAL", "street": "Hauptstr. 1",
+        "postalCode": "70190", "place": "Stuttgart", "coords": {"lat": lat, "lng": lon},
+        "isOpen": True, "openingTimes": [], "dist": 1.25, "fuels": fuels, **extra,
+    }
+
+
+class _TkSession(_PostSession):
+    """Answers the Tankerkoenig GET requests by path; TankPuls is blocked, Mehr-Tanken works."""
+
+    def __init__(self, listing=(), stations=(), tankerkoenig=200, tankpuls=403, only_by_id=()):
+        super().__init__(list(listing))
+        self.stations, self.codes = list(stations), {"tk": tankerkoenig, "tp": tankpuls}
+        self.only_by_id = list(only_by_id)
+        self.gets = []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.gets.append((url, dict(params or {})))
+        if "tankerkoenig" in url:
+            status = self.codes["tk"]
+            body = {"stations": self.stations, "apiVersion": "4.0.7"} if status == 200 else None
+            if status == 200 and url.endswith("/stations/ids"):
+                wanted = params["ids"].split(",")
+                body = {"stations": [s for s in self.stations + self.only_by_id if s["id"] in wanted]}
+            return _Resp(status, body)
+        return _Resp(self.codes["tp"], None)
+
+
+def test_normalize_ts_accepts_t_separator_and_short_offset():
+    assert api.normalize_ts("2026-12-14T13:35:29+01") == "2026-12-14T13:35:29+01:00"
+    assert api.normalize_ts("2026-12-14 13:35:29+00") == "2026-12-14T13:35:29+00:00"
+    assert api.normalize_ts("2026-12-14T13:35:29+01:00") == "2026-12-14T13:35:29+01:00"
+
+
+def test_parse_tankerkoenig_keeps_the_data_as_delivered():
+    hours = [{"days": ["mon", "hol"], "times": [{"open": "05:00", "close": "00:00"}]}]
+    items = [
+        _tk_station("a", 48.78, 9.19, e5=1.829, e10=1.769, diesel=2.049, openingTimes=hours),
+        _tk_station("b", 48.79, 9.2, e10=1.7, isOpen=False),
+        _tk_station("c", 48.8, 9.2),  # no prices at all
+        {**_tk_station("d", 48.8, 9.2, e10=1.7), "fuels": [{"category": "cng", "name": "Erdgas", "price": 1.1}]},
+        {**_tk_station("e", 48.8, 9.2, e10=1.7), "fuels": [{"name": "Super E10", "price": 0}]},
+    ]
+    found = api._parse_tankerkoenig(items, ["e5", "e10", "diesel"])
+    assert sorted(found) == ["a", "b"]
+    a = found["a"]
+    assert a.prices == {"e5": 1.829, "e10": 1.769, "diesel": 2.049}
+    assert a.price_since["e10"] == "2026-12-14T13:35:29+01:00"
+    assert a.name == "Aral & Co" and a.brand == "ARAL" and a.postcode == "70190" and a.city == "Stuttgart"
+    assert (a.lat, a.lon, a.distance_km, a.in_area) == (48.78, 9.19, 1.25, True)
+    assert a.opening_hours == [{"days": ["mon", "hol"], "open": "05:00", "close": "00:00"}]
+    assert a.is_open and not found["b"].is_open
+    # Only the wanted fuels are taken.
+    assert api._parse_tankerkoenig(items[:1], ["diesel"])["a"].prices == {"diesel": 2.049}
+    assert not api._parse_tankerkoenig(items[:1], ["diesel"], in_area=False)["a"].in_area
+
+
+def test_tankerkoenig_search_sends_the_key_as_parameter_and_caps_the_radius():
+    import asyncio
+
+    session = _TkSession(stations=[_tk_station("a", 48.78, 9.19, e10=1.769)])
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 40.0, f" {_TK_KEY} ")
+    data = asyncio.run(client.async_fetch(["e10"], []))
+    url, params = session.gets[0]
+    assert url == f"{api.TANKERKOENIG_URL}/stations/search"
+    assert params == {"lat": "48.8", "lng": "9.2", "rad": "25.0", "apikey": _TK_KEY}
+    assert list(data.stations) == ["a"] and not client.fallback
+    assert client.attribution == "Preise: MTS-K über Tankerkönig (CC BY 4.0)"
+    assert client.provider == "tankerkoenig" and client.provider_name == "Tankerkönig"
+
+
+def test_tankerkoenig_rejects_a_malformed_key_without_asking():
+    import asyncio
+
+    for key in ("", "abc", "0000-0000"):
+        session = _TkSession()
+        with pytest.raises(api.TankAuthError):
+            asyncio.run(api.TankerkoenigClient(session, 48.8, 9.2, 5.0, key).async_validate())
+        assert session.gets == []
+
+
+def test_tankerkoenig_maps_status_codes_to_errors():
+    import asyncio
+
+    for status, error in ((401, api.TankAuthError), (503, api.TankRateLimitError), (429, api.TankRateLimitError)):
+        client = api.TankerkoenigClient(_TkSession(tankerkoenig=status), 48.8, 9.2, 5.0, _TK_KEY)
+        with pytest.raises(error):
+            asyncio.run(client.async_validate())
+
+
+def test_tankerkoenig_error_messages_do_not_contain_the_key():
+    import asyncio
+
+    class _Boom:
+        def get(self, url, params=None, headers=None, timeout=None):
+            raise api.aiohttp.ClientError(f"400, url='{url}?apikey={params['apikey']}&lat=1'")
+
+    client = api.TankerkoenigClient(_Boom(), 48.8, 9.2, 5.0, _TK_KEY)
+    with pytest.raises(api.TankConnectionError) as caught:
+        asyncio.run(client.async_validate())
+    assert _TK_KEY not in str(caught.value) and "apikey=***" in str(caught.value)
+
+
+def test_tankerkoenig_primary_falls_back_to_mehrtanken_when_rate_limited():
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_station("m1", "uuid-1", 48.801, 9.201, [_mtsk(4, "1.699")])], tankerkoenig=503
+    )
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 5.0, _TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.fallback and data.stations["uuid-1"].prices == {"diesel": 1.699}
+    assert "Mehr-Tanken" in client.attribution and "Tankerkönig" in client.attribution
+    asyncio.run(client.async_fetch(["diesel"], []))
+    assert len(session.gets) == 1  # paused, Tankerkoenig is not asked again at once
+    session.codes["tk"], session.stations = 200, [_tk_station("a", 48.8, 9.2, diesel=1.8)]
+    client._down_until = 0.0
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert not client.fallback and list(data.stations) == ["a"]
+
+
+def test_tankerkoenig_primary_does_not_hide_a_rejected_key():
+    import asyncio
+
+    client = api.TankerkoenigClient(_TkSession(tankerkoenig=401), 48.8, 9.2, 5.0, _TK_KEY)
+    with pytest.raises(api.TankAuthError):
+        asyncio.run(client.async_fetch(["diesel"], []))
+    assert not client.fallback
+
+
+def test_tankerkoenig_fetches_tracked_stations_outside_the_radius_by_id():
+    import asyncio
+
+    near = _tk_station("near", 48.8, 9.2, e10=1.7)
+    far = [_tk_station(f"far-{i}", 49.0, 9.5, e10=1.8, diesel=1.9) for i in range(12)]
+    session = _TkSession(stations=[near])
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 5.0, _TK_KEY)
+    session.stations = [near, *far]
+    found = asyncio.run(client.async_stations([s["id"] for s in far], 48.8, 9.2))
+    id_calls = [params for url, params in session.gets if url.endswith("/stations/ids")]
+    assert [len(p["ids"].split(",")) for p in id_calls] == [10, 2]
+    assert len(found) == 12 and not any(s.in_area for s in found.values())
+    assert found["far-0"].prices == {"e10": 1.8, "diesel": 1.9}
+
+
+def test_tankerkoenig_extras_and_nearby_use_mehrtanken_for_the_other_fuels():
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_entry("m1", 48.78, 9.19, None, [_fresh(35, "2.009")], mts_id="a")],
+        stations=[_tk_station("a", 48.78, 9.19, diesel=1.8)],
+    )
+    client = api.TankerkoenigClient(session, 48.8, 9.2, 5.0, _TK_KEY)
+    nearby = asyncio.run(client.async_fetch_nearby(["hvo"], 48.78, 9.19, 3.0, None))
+    assert nearby["a"].prices == {"hvo": 2.009}  # diesel was only searched to find the station
+    assert [params["rad"] for url, params in session.gets] == ["3.0"]
+
+
+def test_tankpuls_chain_prefers_tankerkoenig_over_mehrtanken():
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_station("m1", "mt-1", 48.801, 9.201, [_mtsk(4, "1.599")])],
+        stations=[_tk_station("tk-1", 48.78, 9.19, diesel=1.8)],
+    )
+    client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.standin == "Tankerkönig" and client.fallback
+    assert list(data.stations) == ["tk-1"] and session.calls == []
+    assert client.attribution == "Preise: MTS-K über Tankerkönig (CC BY 4.0)"
+
+
+def test_tankpuls_chain_fetches_tracked_stations_through_tankerkoenig():
+    import asyncio
+
+    far = _tk_station("far", 49.0, 9.5, diesel=1.9)
+    session = _TkSession(stations=[_tk_station("tk-1", 48.78, 9.19, diesel=1.8)], only_by_id=[far])
+    client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], ["far"]))
+    assert {"tk-1", "far"} <= set(data.stations)
+    assert not data.stations["far"].in_area and data.stations["far"].prices == {"diesel": 1.9}
+
+
+def test_tankpuls_chain_continues_with_mehrtanken_when_tankerkoenig_fails_too():
+    import asyncio
+
+    session = _TkSession(
+        listing=[_mt_station("m1", "mt-1", 48.801, 9.201, [_mtsk(4, "1.599")])], tankerkoenig=503
+    )
+    client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=_TK_KEY)
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.standin == "Mehr-Tanken" and list(data.stations) == ["mt-1"]
+    # A recovered TankPuls ends the stand-in.
+    working = _Session(200, {"items": [{"id": "tp-1", "name": "A", "lat": 48.8, "lng": 9.2, "priceCents": 1699}]})
+    client._session, client._down_until = working, 0.0
+    data = asyncio.run(client.async_fetch(["diesel"], []))
+    assert client.standin == "" and not client.fallback and list(data.stations) == ["tp-1"]
+
+
+def test_tankpuls_without_a_tankerkoenig_key_never_asks_tankerkoenig():
+    import asyncio
+
+    session = _TkSession(listing=[_mt_station("m1", "mt-1", 48.801, 9.201, [_mtsk(4, "1.599")])])
+    for key in (None, "", "   "):
+        client = api.TankPulsClient(session, 48.8, 9.2, 5.0, tankerkoenig_key=key)
+        assert client._tankerkoenig is None
+        asyncio.run(client.async_fetch(["diesel"], []))
+        assert client.standin == "Mehr-Tanken"
+    assert all("tankerkoenig" not in url for url, _ in session.gets)

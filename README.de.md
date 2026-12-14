@@ -47,9 +47,11 @@ Elektroautos.
 2. **Hinzufügen:** Klicke auf den zweiten Knopf oben, oder gehe zu
    **Einstellungen**, **Geräte & Dienste**, **Integration hinzufügen**,
    **TankeBilliger**.
-3. **Quelle wählen:** **TankPuls** (Standort und Radius) oder **InfraNode**
-   (Stadt) für Deutschland, **Andere europäische Länder** für den Rest. Keine
-   braucht eine Registrierung oder einen API-Key.
+3. **Quelle wählen:** **TankPuls** (Standort und Radius), **InfraNode**
+   (Stadt) oder **Tankerkönig** (braucht einen kostenlosen Key) für
+   Deutschland, **Andere europäische Länder** für den Rest. Alles außer
+   Tankerkönig funktioniert ohne Registrierung und ohne API-Key; was ein Key
+   ergänzt, steht unter [API-Keys](docs/api-keys.de.md).
 4. **Karte hinzufügen:** **Dashboard bearbeiten**, **Karte hinzufügen**,
    **TankeBilliger**.
 
@@ -59,7 +61,7 @@ Einzelheiten: [Installation und Einrichtung](docs/setup.de.md).
 
 | | |
 | --- | --- |
-| Deutschland | TankPuls oder InfraNode (MTS-K über Tankerkönig) |
+| Deutschland | TankPuls oder InfraNode ohne Key, Tankerkönig mit kostenlosem Key (alles MTS-K) |
 | Frankreich, Österreich, Italien, Portugal, Spanien, Kroatien, Dänemark | Amtliche Preisregister, ohne Key |
 | Schweden, Norwegen, Finnland | Keine Spritpreise (keine offene Quelle), Ladestationen über NOBIL |
 
@@ -83,6 +85,7 @@ Mehr unter [Neuigkeiten](docs/news.de.md) und im [Changelog](CHANGELOG.md).
 | --- | --- |
 | [Installation und Einrichtung](docs/setup.de.md) | HACS, Integration hinzufügen, Felder, Optionen, Lieblingstankstellen |
 | [Länder und Datenquellen](docs/countries.de.md) | Quellen, Kraftstoffarten, Aktualität, Grenzen |
+| [API-Keys: ohne und mit](docs/api-keys.de.md) | Was ohne Key geht, was ein Key ergänzt, Tankerkönig-Key beantragen |
 | [Umkreissuche rund um einen Tracker](docs/nearby-search.de.md) | Ein Fahrzeug verfolgen, auch im Ausland, Wohnmobil-Beispiel |
 | [Ladestationen](docs/charging-stations.de.md) | Quellen, optionale Keys (Open Charge Map, NOBIL), Kartenbereich |
 | [Entitäten](docs/entities.de.md) | Sensoren, Attribute und Kartenmarker |

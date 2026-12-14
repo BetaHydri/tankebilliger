@@ -9,6 +9,7 @@ exists in English and in German.
 | --- | --- |
 | [Installation and setup](setup.md) | HACS, adding the integration, fields, options, favourite stations |
 | [Countries and data sources](countries.md) | Sources, fuel types, freshness, limits per country |
+| [API keys: without and with](api-keys.md) | What works without a key, what a key adds, how to get the Tankerkönig key |
 | [Nearby search around a tracker](nearby-search.md) | Follow a vehicle, also abroad, motorhome example |
 | [Charging stations](charging-stations.md) | Sources, optional keys (Open Charge Map, NOBIL), card section |
 | [Entities](entities.md) | Sensors, attributes and map markers |

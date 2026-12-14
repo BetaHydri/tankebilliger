@@ -8,6 +8,7 @@ DOMAIN = "tankebilliger"
 
 CONF_PROVIDER = "provider"
 PROVIDER_TANKPULS = "tankpuls"
+PROVIDER_TANKERKOENIG = "tankerkoenig"
 PROVIDER_INFRANODE = "infranode"
 PROVIDER_COUNTRY = "country"
 
@@ -26,6 +27,7 @@ CONF_SHOW_CHARGERS = "show_chargers"
 CONF_OCM_KEY = "ocm_api_key"
 CONF_NOBIL_KEY = "nobil_api_key"
 CONF_TANKPULS_KEY = "tankpuls_api_key"
+CONF_TANKERKOENIG_KEY = "tankerkoenig_api_key"
 CONF_API_KEY = "api_key"
 
 DEFAULT_RADIUS = 5.0
@@ -50,6 +52,8 @@ MIN_SCAN_INTERVAL = 5
 MAX_SCAN_INTERVAL = 120
 
 PRICE_UNIT = "€/L"
+
+TANKERKOENIG_KEY_URL = "https://onboarding.tankerkoenig.de"
 
 CARD_URL_PATH = "/tankebilliger"
 CARD_FILE = "tankebilliger-card.js"

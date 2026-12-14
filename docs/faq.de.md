@@ -77,8 +77,10 @@ Diesel von Mehr-Tanken. Es sind dieselben MTS-K-Preise (nur Tankstellen und
 Preise aus der MTS-K, mit ihrem Meldezeitpunkt), aber ohne Öffnungszeiten und
 mit dem Markennamen als Stationsname. Alle 15 Minuten wird TankPuls erneut
 gefragt. Beobachtete Tankstellen außerhalb des Suchradius sind in dieser
-Zeit nicht verfügbar. Hast du von TankPuls (admin@tankpuls.de) einen Key
-bekommen, trage ihn in den Optionen bei **TankPuls-API-Key** ein. Die
+Zeit nicht verfügbar. Ein kostenloser Tankerkönig-Key vermeidet das: Mit ihm
+springt Tankerkönig vor Mehr-Tanken ein, mit Öffnungszeiten und beobachteten
+Tankstellen, siehe [API-Keys](api-keys.de.md). Einen Key von TankPuls
+(admin@tankpuls.de) trägst du in den Optionen bei **TankPuls-API-Key** ein. Die
 Integration prüft ihn dabei direkt bei TankPuls.
 
 **Warum weicht der Preis von der Anzeige an der Tankstelle ab?**

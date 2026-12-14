@@ -44,9 +44,11 @@ charging stations for electric cars.
    Assistant. Home Assistant 2025.1 or newer is required.
 2. **Add it:** click the second button above, or go to **Settings**,
    **Devices & services**, **Add integration**, **TankeBilliger**.
-3. **Choose the source:** **TankPuls** (location and radius) or **InfraNode**
-   (city) for Germany, **Other European countries** for the rest. None needs a
-   registration or an API key.
+3. **Choose the source:** **TankPuls** (location and radius), **InfraNode**
+   (city) or **Tankerkönig** (needs a free key) for Germany, **Other European
+   countries** for the rest. Everything except Tankerkönig works without a
+   registration or an API key; see [API keys](docs/api-keys.md) for what a key
+   adds.
 4. **Add the card:** **Edit dashboard**, **Add card**, **TankeBilliger**.
 
 Details: [Installation and setup](docs/setup.md).
@@ -55,7 +57,7 @@ Details: [Installation and setup](docs/setup.md).
 
 | | |
 | --- | --- |
-| Germany | TankPuls or InfraNode (MTS-K via Tankerkönig) |
+| Germany | TankPuls or InfraNode without a key, Tankerkönig with a free key (all MTS-K) |
 | France, Austria, Italy, Portugal, Spain, Croatia, Denmark | Official price registers, no key |
 | Sweden, Norway, Finland | No fuel prices (no open source), charging stations via NOBIL |
 
@@ -79,6 +81,7 @@ More in [News](docs/news.md) and in the [changelog](CHANGELOG.md).
 | --- | --- |
 | [Installation and setup](docs/setup.md) | HACS, adding the integration, fields, options, favourite stations |
 | [Countries and data sources](docs/countries.md) | Sources, fuel types, freshness, limits |
+| [API keys: without and with](docs/api-keys.md) | What works without a key, what a key adds, how to get the Tankerkönig key |
 | [Nearby search around a tracker](docs/nearby-search.md) | Follow a vehicle, also abroad, motorhome example |
 | [Charging stations](docs/charging-stations.md) | Sources, optional keys (Open Charge Map, NOBIL), card section |
 | [Entities](docs/entities.md) | Sensors, attributes and map markers |

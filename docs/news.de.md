@@ -6,6 +6,14 @@ Die letzten Änderungen in Kürze. Alle Änderungen stehen im
 [Changelog](../CHANGELOG.md). Zurück zur
 [Dokumentationsübersicht](README.de.md).
 
+- **Neu in 0.12.0: Tankerkönig als Quelle und eine Seite zu API-Keys.**
+  Tankerkönig liefert die MTS-K-Preise für Deutschland mit einem kostenlosen
+  persönlichen Key. Es ist ein neuer Eintragstyp, und mit einem Key in den
+  Optionen springt es auch vor Mehr-Tanken für TankPuls ein. Das bringt
+  Öffnungszeiten und beobachtete Tankstellen außerhalb des Radius zurück. Die
+  neue Seite [API-Keys](api-keys.de.md) zeigt, was ohne Key geht, was ein Key
+  ergänzt und wie du den Tankerkönig-Key beantragst.
+
 - **Neu in 0.11.0: Mehr-Tanken springt ein, wenn TankPuls gesperrt ist.**
   TankPuls hat den anonymen Zugriff am 14. Dezember 2026 gesperrt (HTTP 403
   bei jeder Anfrage). TankPuls-Einträge, die Umkreissuche und das Roaming in

@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .api import InfraNodeClient, TankPulsClient
+from .api import InfraNodeClient, TankerkoenigClient, TankPulsClient
 from .const import (
     CARD_FILE,
     CARD_URL_PATH,
@@ -22,10 +22,12 @@ from .const import (
     CONF_COUNTRY,
     CONF_PROVIDER,
     CONF_RADIUS,
+    CONF_TANKERKOENIG_KEY,
     CONF_TANKPULS_KEY,
     DEFAULT_RADIUS,
     DOMAIN,
     PROVIDER_COUNTRY,
+    PROVIDER_TANKERKOENIG,
     PROVIDER_TANKPULS,
     station_device_id,
 )
@@ -62,6 +64,15 @@ async def async_setup_entry(
             entry.data[CONF_LONGITUDE],
             entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
             api_key=entry.options.get(CONF_TANKPULS_KEY),
+            tankerkoenig_key=entry.options.get(CONF_TANKERKOENIG_KEY),
+        )
+    elif entry.data[CONF_PROVIDER] == PROVIDER_TANKERKOENIG:
+        client = TankerkoenigClient(
+            session,
+            entry.data[CONF_LATITUDE],
+            entry.data[CONF_LONGITUDE],
+            entry.options.get(CONF_RADIUS, DEFAULT_RADIUS),
+            api_key=entry.options.get(CONF_TANKERKOENIG_KEY),
         )
     elif entry.data[CONF_PROVIDER] == PROVIDER_COUNTRY:
         client = create_country_client(

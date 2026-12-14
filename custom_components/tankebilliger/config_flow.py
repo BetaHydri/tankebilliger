@@ -41,6 +41,7 @@ from .api import (
     TankDataError,
     TankNotFoundError,
     TankeBilligerError,
+    TankerkoenigClient,
     TankPulsClient,
     TankRateLimitError,
     async_get_infranode_cities,
@@ -60,6 +61,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_SHOW_CHARGERS,
     CONF_STATIONS,
+    CONF_TANKERKOENIG_KEY,
     CONF_TANKPULS_KEY,
     CONF_TRAVEL_FUELS,
     DEFAULT_MAP_STATIONS,
@@ -75,7 +77,9 @@ from .const import (
     MIN_SCAN_INTERVAL,
     PROVIDER_COUNTRY,
     PROVIDER_INFRANODE,
+    PROVIDER_TANKERKOENIG,
     PROVIDER_TANKPULS,
+    TANKERKOENIG_KEY_URL,
 )
 from .coordinator import TankeBilligerConfigEntry
 from .countries import (
@@ -140,7 +144,72 @@ class TankeBilligerConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         return self.async_show_menu(
             step_id="user",
-            menu_options=[PROVIDER_TANKPULS, PROVIDER_INFRANODE, PROVIDER_COUNTRY],
+            menu_options=[
+                PROVIDER_TANKPULS,
+                PROVIDER_TANKERKOENIG,
+                PROVIDER_INFRANODE,
+                PROVIDER_COUNTRY,
+            ],
+        )
+
+    async def async_step_tankerkoenig(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            lat = user_input[CONF_LOCATION][CONF_LATITUDE]
+            lon = user_input[CONF_LOCATION][CONF_LONGITUDE]
+            radius = float(user_input[CONF_RADIUS])
+            key = str(user_input.get(CONF_TANKERKOENIG_KEY) or "").strip()
+            if not user_input[CONF_FUELS]:
+                errors["base"] = "no_fuel"
+            else:
+                await self.async_set_unique_id(
+                    f"{PROVIDER_TANKERKOENIG}_{lat:.3f}_{lon:.3f}_{slugify(user_input[CONF_NAME])}"
+                )
+                self._abort_if_unique_id_configured()
+                client = TankerkoenigClient(
+                    async_get_clientsession(self.hass), lat, lon, radius, key
+                )
+                try:
+                    await client.async_validate()
+                except TankAuthError:
+                    errors[CONF_TANKERKOENIG_KEY] = "invalid_tankerkoenig_key"
+                except TankRateLimitError:
+                    errors["base"] = "rate_limited"
+                except TankeBilligerError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data={
+                            CONF_PROVIDER: PROVIDER_TANKERKOENIG,
+                            CONF_LATITUDE: lat,
+                            CONF_LONGITUDE: lon,
+                        },
+                        options={
+                            CONF_FUELS: user_input[CONF_FUELS],
+                            CONF_RADIUS: radius,
+                            CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                            CONF_STATIONS: [],
+                            CONF_TANKERKOENIG_KEY: key,
+                        },
+                    )
+
+        defaults = user_input or {}
+        schema = self._search_schema(defaults, _FUEL_SELECTOR, "e10").extend(
+            {
+                vol.Required(
+                    CONF_TANKERKOENIG_KEY,
+                    description={"suggested_value": defaults.get(CONF_TANKERKOENIG_KEY)},
+                ): _KEY_SELECTOR
+            }
+        )
+        return self.async_show_form(
+            step_id=PROVIDER_TANKERKOENIG,
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"key_url": TANKERKOENIG_KEY_URL},
         )
 
     async def async_step_tankpuls(
@@ -390,6 +459,25 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             return {"base": "cannot_connect"}
         return {}
 
+    async def _check_tankerkoenig_key(self, key: str) -> dict[str, str]:
+        """Ask Tankerkönig for stations near home; the errors, or empty."""
+        client = TankerkoenigClient(
+            async_get_clientsession(self.hass),
+            self.hass.config.latitude,
+            self.hass.config.longitude,
+            1.0,
+            key,
+        )
+        try:
+            await client.async_validate()
+        except TankAuthError:
+            return {CONF_TANKERKOENIG_KEY: "invalid_tankerkoenig_key"}
+        except TankRateLimitError:
+            return {"base": "rate_limited"}
+        except TankeBilligerError:
+            return {"base": "cannot_connect"}
+        return {}
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -399,9 +487,19 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             key = str(user_input.get(CONF_OCM_KEY) or "").strip()
             nobil_key = str(user_input.get(CONF_NOBIL_KEY) or "").strip()
             tankpuls_key = str(user_input.get(CONF_TANKPULS_KEY) or "").strip()
+            tankerkoenig_key = str(user_input.get(CONF_TANKERKOENIG_KEY) or "").strip()
             if not user_input[CONF_FUELS]:
                 errors["base"] = "no_fuel"
+            elif (
+                entry.data[CONF_PROVIDER] == PROVIDER_TANKERKOENIG
+                and not tankerkoenig_key
+            ):
+                errors[CONF_TANKERKOENIG_KEY] = "invalid_tankerkoenig_key"
             elif tankpuls_key and (error := await self._check_tankpuls_key(tankpuls_key)):
+                errors.update(error)
+            elif tankerkoenig_key and (
+                error := await self._check_tankerkoenig_key(tankerkoenig_key)
+            ):
                 errors.update(error)
             elif user_input.get(CONF_SHOW_CHARGERS):
                 # OpenStreetMap needs no key; a given Open Charge Map or NOBIL key is checked.
@@ -439,6 +537,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 user_input[CONF_OCM_KEY] = key
                 user_input[CONF_NOBIL_KEY] = nobil_key
                 user_input[CONF_TANKPULS_KEY] = tankpuls_key
+                user_input[CONF_TANKERKOENIG_KEY] = tankerkoenig_key
                 return self.async_create_entry(data=user_input)
 
         options = user_input if user_input is not None else entry.options
@@ -453,7 +552,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 CONF_FUELS, default=options.get(CONF_FUELS, [fuels[0]])
             ): _fuel_selector(fuels),
         }
-        if provider in (PROVIDER_TANKPULS, PROVIDER_COUNTRY):
+        if provider in (PROVIDER_TANKPULS, PROVIDER_TANKERKOENIG, PROVIDER_COUNTRY):
             schema[
                 vol.Required(CONF_RADIUS, default=options.get(CONF_RADIUS, DEFAULT_RADIUS))
             ] = _RADIUS_SELECTOR
@@ -492,6 +591,13 @@ class TankeBilligerOptionsFlow(OptionsFlow):
                 default=bool(options.get(CONF_SHOW_CHARGERS, False)),
             )
         ] = BooleanSelector()
+        key_field = vol.Required if provider == PROVIDER_TANKERKOENIG else vol.Optional
+        schema[
+            key_field(
+                CONF_TANKERKOENIG_KEY,
+                description={"suggested_value": options.get(CONF_TANKERKOENIG_KEY)},
+            )
+        ] = _KEY_SELECTOR
         schema[
             vol.Optional(
                 CONF_TANKPULS_KEY,
@@ -526,6 +632,7 @@ class TankeBilligerOptionsFlow(OptionsFlow):
             description_placeholders={
                 "ocm_url": "https://openchargemap.org/profile/applications",
                 "nobil_url": "https://info.nobil.no/api",
+                "key_url": TANKERKOENIG_KEY_URL,
             },
         )
 

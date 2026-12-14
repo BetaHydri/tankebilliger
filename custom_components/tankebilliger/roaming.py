@@ -84,12 +84,14 @@ class Roamer:
         radius_km: float,
         api_key: str | None = None,
         tankpuls_key: str | None = None,
+        tankerkoenig_key: str | None = None,
     ) -> None:
         self._session = session
         self._anchor = anchor
         self._radius = radius_km
         self._api_key = (api_key or "").strip() or None
         self._tankpuls_key = tankpuls_key
+        self._tankerkoenig_key = tankerkoenig_key
         country = getattr(home, "country", None)
         self.home_country: str = country.code if country is not None else "DE"
         # InfraNode only knows its city; TankPuls searches around any point in Germany.
@@ -103,7 +105,12 @@ class Roamer:
             lat, lon = self._anchor
             if code == "DE":
                 client = TankPulsClient(
-                    self._session, lat, lon, self._radius, self._tankpuls_key
+                    self._session,
+                    lat,
+                    lon,
+                    self._radius,
+                    api_key=self._tankpuls_key,
+                    tankerkoenig_key=self._tankerkoenig_key,
                 )
             else:
                 client = create_country_client(

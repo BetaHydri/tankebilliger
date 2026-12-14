@@ -6,6 +6,13 @@ The latest changes in short. All changes are listed in the
 [changelog](../CHANGELOG.md). Back to the
 [documentation overview](README.md).
 
+- **New in 0.12.0: Tankerkönig as a source, and a page on API keys.**
+  Tankerkönig delivers the MTS-K prices for Germany through a free personal
+  key. It is a new entry type, and with a key in the options it also stands in
+  for TankPuls before Mehr-Tanken. That brings back opening hours and tracked
+  stations outside the radius. The new page [API keys](api-keys.md) shows what
+  works without a key, what a key adds, and how to request the Tankerkönig key.
+
 - **New in 0.11.0: Mehr-Tanken stands in when TankPuls is blocked.** TankPuls
   blocked anonymous access on 14 December 2026 (HTTP 403 for every request).
   TankPuls entries, the nearby search and roaming in Germany now take the

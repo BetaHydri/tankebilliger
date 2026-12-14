@@ -19,6 +19,12 @@ Where the data comes from and under which terms you may use it. Back to the
   documentation is no longer public. An API key from TankPuls
   (admin@tankpuls.de) can be entered in the options; the integration sends
   it as given and does not work around the block.
+- **Tankerkönig (optional, with a key):** The free API under CC BY 4.0. You
+  need a personal key (see [API keys](api-keys.md)). The terms of the MTS-K
+  apply: no use by the mineral oil industry or its IT service providers.
+  Tankerkönig limits the search to 25 km and to about one request per minute
+  and runs the free API on a best-effort basis. The key is sent to Tankerkönig
+  only.
 - **Mehr-Tanken (stand-in for TankPuls, and extra fuels in Germany):** Used
   while TankPuls does not answer, taking only MTS-K stations and MTS-K prices
   of E5, E10 and diesel, and when you select Super 98, Super 100, premium

@@ -18,6 +18,12 @@ Zurück zur [Dokumentationsübersicht](README.de.md).
   Dokumentation ist nicht mehr öffentlich. Ein API-Key von TankPuls
   (admin@tankpuls.de) lässt sich in den Optionen eintragen; die Integration
   sendet ihn wie angegeben und umgeht die Sperre nicht.
+- **Tankerkönig (optional, mit Key):** Die kostenlose API unter CC BY 4.0. Du
+  brauchst einen persönlichen Key (siehe [API-Keys](api-keys.de.md)). Es
+  gelten die Bedingungen der MTS-K: keine Nutzung durch die Mineralölwirtschaft
+  oder deren IT-Dienstleister. Tankerkönig begrenzt die Suche auf 25 km und
+  etwa eine Anfrage pro Minute und betreibt die freie API nach bestem
+  Bemühen. Der Key wird nur an Tankerkönig gesendet.
 - **Mehr-Tanken (Ersatz für TankPuls und Zusatzsorten in Deutschland):** Wird
   genutzt, solange TankPuls nicht antwortet (nur MTS-K-Tankstellen und
   MTS-K-Preise für E5, E10 und Diesel), und wenn du Super 98, Super 100,

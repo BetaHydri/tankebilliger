@@ -6,6 +6,7 @@
         "description": "Wähle die Datenquelle für die Spritpreise.",
         "menu_options": {
           "tankpuls": "TankPuls (Standort und Radius)",
+          "tankerkoenig": "Tankerkönig (Standort und Radius, kostenloser API-Key)",
           "infranode": "InfraNode (Stadt)",
           "country": "Weitere europäische Länder (amtliche Quellen)"
         }
@@ -22,6 +23,24 @@
         "data_description": {
           "fuels": "Eine oder mehrere Kraftstoffarten, z. B. für mehrere Fahrzeuge.",
           "scan_interval": "Preiserhöhungen gibt es nur einmal täglich um 12 Uhr; sehr kurze Intervalle sind nicht sinnvoll."
+        }
+      },
+      "tankerkoenig": {
+        "title": "Tankerkönig",
+        "description": "Die Preise kommen von der MTS-K über die kostenlose Tankerkönig-API. Du brauchst einen persönlichen API-Key: Beantrage ihn auf [onboarding.tankerkoenig.de]({key_url}) mit Vor- und Nachname, E-Mail, einer Kategorie und der Bestätigung, dass du nicht in der Mineralölbranche arbeitest. Tankerkönig prüft den Antrag von Hand und schickt den Key per E-Mail.",
+        "data": {
+          "name": "Name",
+          "location": "Standort",
+          "radius": "Suchradius",
+          "fuels": "Kraftstoffarten",
+          "scan_interval": "Aktualisierungsintervall",
+          "tankerkoenig_api_key": "Tankerkönig-API-Key"
+        },
+        "data_description": {
+          "radius": "Tankerkönig sucht bis 25 km.",
+          "fuels": "Eine oder mehrere Kraftstoffarten, z. B. für mehrere Fahrzeuge.",
+          "scan_interval": "Die kostenlose API erlaubt etwa eine Anfrage pro Minute. Preiserhöhungen gibt es nur einmal täglich um 12 Uhr; sehr kurze Intervalle sind nicht sinnvoll.",
+          "tankerkoenig_api_key": "Der Key aus der E-Mail von Tankerkönig, in der Form xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx."
         }
       },
       "infranode": {
@@ -61,6 +80,7 @@
       "cannot_connect": "Verbindung zum Dienst fehlgeschlagen.",
       "rate_limited": "Anfragelimit erreicht, bitte später erneut versuchen.",
       "unknown_city": "Unbekannte Stadt.",
+      "invalid_tankerkoenig_key": "Tankerkönig hat den API-Key abgelehnt. Prüfe, ob du den ganzen Key kopiert hast.",
       "no_fuel": "Bitte mindestens eine Kraftstoffart wählen.",
       "no_stations": "Im gewählten Land wurden um diesen Standort keine Tankstellen gefunden."
     },
@@ -73,7 +93,7 @@
     "step": {
       "init": {
         "title": "TankeBilliger-Optionen",
-        "description": "**Ladestationen (optional):** Sie kommen von OpenStreetMap und brauchen keinen Key. Ein Open-Charge-Map-API-Key ist optional und ergänzt weitere Standorte. Einen kostenlosen Key bekommst du auf [openchargemap.org/profile/applications]({ocm_url}): anmelden (ein kostenloses Konto genügt), unter *My API Keys* auf *Register an Application* klicken, das Formular ausfüllen und den API-Key kopieren. Für Norwegen, Schweden und Finnland ergänzt ein NOBIL-Key das offizielle nordische Register: Fordere ihn mit dem Formular *Ask for an API-key* auf [info.nobil.no/api]({nobil_url}) an und verwende den Key, den du nach der Registrierung von NOBIL bekommst.",
+        "description": "**Ladestationen (optional):** Sie kommen von OpenStreetMap und brauchen keinen Key. Ein Open-Charge-Map-API-Key ist optional und ergänzt weitere Standorte. Einen kostenlosen Key bekommst du auf [openchargemap.org/profile/applications]({ocm_url}): anmelden (ein kostenloses Konto genügt), unter *My API Keys* auf *Register an Application* klicken, das Formular ausfüllen und den API-Key kopieren. Für Norwegen, Schweden und Finnland ergänzt ein NOBIL-Key das offizielle nordische Register: Fordere ihn mit dem Formular *Ask for an API-key* auf [info.nobil.no/api]({nobil_url}) an und verwende den Key, den du nach der Registrierung von NOBIL bekommst. **Tankerkönig (optional):** Den kostenlosen API-Key beantragst du auf [onboarding.tankerkoenig.de]({key_url}); Tankerkönig prüft den Antrag von Hand und schickt den Key per E-Mail.",
         "data": {
           "fuels": "Kraftstoffarten",
           "radius": "Suchradius",
@@ -83,6 +103,7 @@
           "nearby_radius": "Umkreis der Suche",
           "travel_fuels": "Zusätzliche Kraftstoffe im Ausland",
           "show_chargers": "Ladestationen anzeigen",
+          "tankerkoenig_api_key": "Tankerkönig-API-Key",
           "tankpuls_api_key": "TankPuls-API-Key",
           "ocm_api_key": "Open-Charge-Map-API-Key",
           "nobil_api_key": "NOBIL-API-Key",
@@ -94,6 +115,7 @@
           "nearby_radius": "Umkreis um den Tracker in km. Wird nur verwendet, wenn ein Tracker gewählt ist.",
           "travel_fuels": "Optional. Wird in der Umkreissuche zusätzlich gesucht, überall wo die Quelle des Landes, in dem der Tracker ist, sie führt, z. B. HVO oder Premium-Diesel. Führt die Heimatquelle sie nicht, bleibt der Sensor zu Hause leer.",
           "show_chargers": "Optional. Zeigt Ladestationen für Elektroautos rund um den Tracker, ohne Preise. Braucht einen Tracker. Daten von OpenStreetMap, kein Key nötig.",
+          "tankerkoenig_api_key": "Pflicht bei Tankerkönig-Einträgen, bei den anderen optional: Mit Key springt Tankerkönig ein, wenn TankPuls nicht erreichbar ist. Den kostenlosen Key beantragst du über den Link oben.",
           "tankpuls_api_key": "Optional. TankPuls hat den anonymen Zugriff gesperrt. Solange keine Anfrage durchgeht, holt die Integration die Preise automatisch von Mehr-Tanken. Mit einem Key von TankPuls (admin@tankpuls.de) nutzt sie wieder TankPuls.",
           "ocm_api_key": "Optional. Ergänzt Open Charge Map zu OpenStreetMap. Kostenloser Key: auf openchargemap.org/profile/applications anmelden, unter My API Keys auf Register an Application klicken und den API-Key hier einfügen.",
           "nobil_api_key": "Optional. Ergänzt das offizielle nordische Ladestationsregister NOBIL (Norwegen, Schweden, Finnland). Einen kostenlosen Key mit dem Formular auf info.nobil.no/api anfordern und hier einfügen.",
@@ -105,6 +127,7 @@
       "no_fuel": "Bitte mindestens eine Kraftstoffart wählen.",
       "tracker_required": "Für Ladestationen einen Tracker für die Umkreissuche wählen.",
       "invalid_ocm_key": "Open Charge Map hat den API-Key abgelehnt.",
+      "invalid_tankerkoenig_key": "Tankerkönig hat den API-Key abgelehnt. Prüfe, ob du den ganzen Key kopiert hast.",
       "invalid_tankpuls_key": "TankPuls hat den API-Key abgelehnt.",
       "invalid_nobil_key": "NOBIL hat den API-Key abgelehnt.",
       "cannot_connect": "Verbindung zum Dienst fehlgeschlagen.",
