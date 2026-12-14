@@ -384,6 +384,15 @@ def test_open_charge_map_client_rejects_bad_key():
             asyncio.run(client.async_validate())
 
 
+def test_tankpuls_search_stays_within_the_api_limit():
+    import asyncio
+
+    session = _Session(200, {"items": []})
+    client = api.TankPulsClient(session, 48.18, 11.63, 10.0)
+    asyncio.run(client._search("diesel"))
+    assert int(session.calls[0][1]["limit"]) == api.TANKPULS_MAX_LIMIT == 100
+
+
 class _Source:
     def __init__(self, result=None, error=None):
         self.result, self.error = result, error
@@ -778,7 +787,7 @@ def test_tankpuls_searches_e10_when_only_extra_fuels_are_wanted():
     import asyncio
 
     class _TankPuls(api.TankPulsClient):
-        async def _search(self, fuel, limit=500, center=None):
+        async def _search(self, fuel, limit=api.TANKPULS_MAX_LIMIT, center=None):
             self.searched = getattr(self, "searched", []) + [fuel]
             return [{"id": "tp-1", "name": "A", "status": "open", "lat": 50.95, "lng": 6.96, "priceCents": 1749}]
 

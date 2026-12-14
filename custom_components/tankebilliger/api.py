@@ -49,6 +49,8 @@ DE_EXTRA_FUELS = ("petrol98", "petrol100", "diesel_premium", "hvo", "lpg")
 DE_ALL_FUELS = tuple(f for f in FUELS if f in DE_FUELS or f in DE_EXTRA_FUELS)
 
 TANKPULS_URL = "https://api.tankpuls.de"
+# TankPuls answers HTTP 400 for a larger `limit`.
+TANKPULS_MAX_LIMIT = 100
 INFRANODE_URL = "https://infranode.dev/api/v1"
 MEHRTANKEN_URL = "https://page-api.auto-motor-und-sport.de/mt"
 # Mehr-Tanken fuel ids per fuel key: Super Plus, RON 100+ brands, premium diesel brands, HVO100, Autogas.
@@ -398,7 +400,7 @@ class TankPulsClient:
     async def _search(
         self,
         fuel: str,
-        limit: int = 500,
+        limit: int = TANKPULS_MAX_LIMIT,
         center: tuple[float, float, float] | None = None,
     ) -> list[dict[str, Any]]:
         lat, lon, radius = center or (self._lat, self._lon, self._radius)

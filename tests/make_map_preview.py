@@ -38,7 +38,7 @@ def load_marker():
 def fetch_stations() -> list[dict]:
     url = (
         "https://api.tankpuls.de/api/stations/search"
-        f"?lat={HOME[0]}&lng={HOME[1]}&rad=4&fuel={FUEL}&limit=500"
+        f"?lat={HOME[0]}&lng={HOME[1]}&rad=4&fuel={FUEL}&limit=100"
     )
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=20) as response:

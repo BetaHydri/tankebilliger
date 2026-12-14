@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.8] - 2026-12-14
+
+### Fixed
+
+- TankPuls: the search asked for up to 500 stations, and TankPuls now
+  rejects every `limit` above 100 with HTTP 400. The setup failed with
+  "Bad Request" and kept retrying. The search now asks for 100, the
+  maximum TankPuls accepts. TankPuls returns the nearest stations first, so
+  in very dense areas only the 100 nearest stations per fuel are listed.
+
 ## [0.10.7] - 2026-12-08
 
 ### Fixed
