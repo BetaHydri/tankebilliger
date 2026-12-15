@@ -24,8 +24,9 @@ Elektroautos.
   Portugal, Spanien, Kroatien und Dänemark aus ihren amtlichen
   Preisregistern, ohne Key. [Mehr](docs/countries.de.md)
 - **Ladestationen (optional):** Leistung in kW und Steckertypen rund um den
-  Tracker, von OpenStreetMap und der Bundesnetzagentur ohne Key, dazu
-  optional Open Charge Map und NOBIL (nordische Länder) mit Key.
+  Tracker, filterbar nach Leistung und Steckertyp, von OpenStreetMap und der
+  Bundesnetzagentur ohne Key, dazu optional Open Charge Map und NOBIL
+  (nordische Länder) mit Key.
   [Mehr](docs/charging-stations.de.md)
 - **Pro Kraftstoff:** günstigster Preis mit Name, Adresse und Entfernung
   sowie der Durchschnittspreis. Beliebige Kombination aus Super E5, E10 und

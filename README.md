@@ -23,8 +23,9 @@ charging stations for electric cars.
   Croatia and Denmark from their official price registers, without any key.
   [More](docs/countries.md)
 - **Charging stations (optional):** power in kW and connector types around the
-  tracker, from OpenStreetMap and the Bundesnetzagentur without a key, plus
-  optional Open Charge Map and NOBIL (Nordic countries) keys.
+  tracker, filterable by power and connector type, from OpenStreetMap and the
+  Bundesnetzagentur without a key, plus optional Open Charge Map and NOBIL
+  (Nordic countries) keys.
   [More](docs/charging-stations.md)
 - **Per fuel type:** cheapest price with name, address and distance, plus the
   average price. Any combination of Super E5, E10 and Diesel, plus Super 98,

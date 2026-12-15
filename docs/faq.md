@@ -48,9 +48,10 @@ A free Open Charge Map API key is optional and adds more sites, see
 
 **Why do I not see a charging station?**
 Check that **Show charging stations** is on, a tracker is selected and the
-sensor is in the `chargers` list of the card. Lower `charger_min_power` or
-increase `charger_count` and the radius. Unreachable sources are named in the
-log as a warning, see [Troubleshooting](#troubleshooting).
+sensor is in the `chargers` list of the card. Lower `charger_min_power`, empty
+or widen `charger_types` (it hides sites without a connector of these types),
+or increase `charger_count` and the radius. Unreachable sources are named in
+the log as a warning, see [Troubleshooting](#troubleshooting).
 
 **Can I see Super Plus, premium diesel, LPG or CNG?**
 In Germany yes, except CNG. By law, stations only report Super E5, Super E10

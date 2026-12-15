@@ -116,7 +116,9 @@ charger_min_power: 50
   with distance, power (AC or DC), connector types, number of points and a
   navigation icon. `charger_count` sets how many sites are shown (1 to 10,
   default 3). `charger_min_power` hides slower sites, for example `50` shows
-  fast chargers only.
+  fast chargers only. `charger_types` only lists sites with at least one
+  connector of the given types, for example `CCS` and `Type 2`, see
+  [Connector types](card.md#connector-types).
 
 ## Good to know
 

@@ -121,6 +121,9 @@ charger_min_power: 50
   Ladepunkte und einem Navigations-Symbol. `charger_count` legt fest, wie viele
   Standorte erscheinen (1 bis 10, Standard 3). `charger_min_power` blendet
   langsamere Standorte aus, zum Beispiel zeigt `50` nur Schnelllader.
+  `charger_types` listet nur Standorte mit mindestens einem Anschluss der
+  angegebenen Typen, zum Beispiel `CCS` und `Type 2`, siehe
+  [Steckertypen](card.de.md#steckertypen).
 
 ## Gut zu wissen
 

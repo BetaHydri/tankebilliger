@@ -50,9 +50,11 @@ Standorte, siehe
 
 **Warum sehe ich eine Ladestation nicht?**
 Prüfe, ob **Ladestationen anzeigen** an ist, ein Tracker gewählt ist und der
-Sensor in der Liste `chargers` der Karte steht. Senke `charger_min_power` oder
-erhöhe `charger_count` und den Umkreis. Nicht erreichbare Quellen stehen als
-Warnung im Log, siehe [Fehlerbehebung](#fehlerbehebung).
+Sensor in der Liste `chargers` der Karte steht. Senke `charger_min_power`,
+leere oder erweitere `charger_types` (die Option blendet Standorte ohne einen
+Anschluss dieser Typen aus) oder erhöhe `charger_count` und den Umkreis. Nicht
+erreichbare Quellen stehen als Warnung im Log, siehe
+[Fehlerbehebung](#fehlerbehebung).
 
 **Kann ich Super Plus, Premium-Diesel, Autogas oder Erdgas sehen?**
 In Deutschland ja, außer Erdgas. Die Tankstellen melden gesetzlich nur Super
