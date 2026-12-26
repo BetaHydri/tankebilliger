@@ -50,6 +50,20 @@ const out = cases.map((c) => {
     card._hass = { states: c.render.states, language: c.render.language || "en", locale: { language: c.render.language || "en" } };
     return card._chargersSection();
   }
+  if (c.detail !== undefined) {
+    const card = new TankeBilligerCard();
+    card.setConfig({ chargers: [] });
+    card._lang = "en";
+    card._hass = { states: { "geo_location.x": { state: "1", attributes: c.detail } } };
+    let panel;
+    sandbox.document.createElement = () => (panel = {
+      innerHTML: "", querySelector: () => ({ addEventListener() {} }), addEventListener() {},
+    });
+    const dialog = { querySelector: () => null, appendChild() {} };
+    card._dialog = { querySelector: () => dialog };
+    card._showDetail("geo_location.x");
+    return panel.innerHTML;
+  }
   if (c.config !== undefined) {
     const card = new TankeBilligerCard();
     try { card.setConfig(c.config); } catch (err) { return "error: " + err.message; }
@@ -221,6 +235,12 @@ def test_the_charger_list_says_so_when_the_type_filter_hides_everything():
     assert "Keine Ladestation mit diesen Steckertypen unter den nächsten" in german
     # Without a filter, or without any station, the old message stays.
     assert "No charging station within the radius" in nofilter
+
+
+def test_the_detail_panel_escapes_the_number_of_points():
+    page = _run([{"detail": {"charger": True, "name": "A", "points": "<img src=x>"}}])[0]
+    assert "&lt;img src=x&gt;" in page
+    assert "<img" not in page
 
 
 def test_the_type_filter_works_together_with_the_minimum_power():

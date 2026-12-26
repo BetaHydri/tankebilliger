@@ -1346,6 +1346,15 @@ class MehrTankenClient:
         apply_mehrtanken_prices(station, items, wanted, datetime.now(UTC))
 
 
+def _count(value: Any) -> int | None:
+    """A positive whole number from a feed; None for anything else."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if number > 0 else None
+
+
 def parse_ocm_poi(raw: dict[str, Any]) -> Charger | None:
     """Convert an Open Charge Map site; None for unusable or non-operational sites."""
     address = raw.get("AddressInfo") or {}
@@ -1363,7 +1372,7 @@ def parse_ocm_poi(raw: dict[str, Any]) -> Charger | None:
                 "type": (conn.get("ConnectionType") or {}).get("Title"),
                 "power_kw": float(power) if power else None,
                 "current": (conn.get("CurrentType") or {}).get("Title"),
-                "quantity": conn.get("Quantity") or 1,
+                "quantity": _count(conn.get("Quantity")) or 1,
             }
         )
     powers = [c["power_kw"] for c in connectors if c["power_kw"]]
@@ -1378,7 +1387,7 @@ def parse_ocm_poi(raw: dict[str, Any]) -> Charger | None:
         lat=float(lat),
         lon=float(lon),
         max_power_kw=max(powers) if powers else None,
-        points=raw.get("NumberOfPoints") or None,
+        points=_count(raw.get("NumberOfPoints")),
         usage=(raw.get("UsageType") or {}).get("Title"),
         cost=raw.get("UsageCost") or None,
         connectors=connectors,

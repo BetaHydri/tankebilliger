@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.13.1] - 2026-12-26
+
+### Fixed
+
+- The price lists of Portugal and Denmark were parsed on the event loop, which
+  reads time zone data from disk and holds up the rest of Home Assistant. They
+  are now parsed in a thread, as is the plausibility check of all country
+  lists.
+
+### Security
+
+- The detail panel of a charging site escapes the number of charging points,
+  and only whole numbers are taken over from Open Charge Map.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

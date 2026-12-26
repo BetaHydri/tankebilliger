@@ -311,6 +311,15 @@ def test_parse_ocm_poi():
     assert charger.connectors[1]["quantity"] == 1
 
 
+def test_parse_ocm_poi_keeps_only_numbers_as_counts():
+    hostile = "<img src=x onerror=alert(1)>"
+    raw = {**_POI, "NumberOfPoints": hostile, "Connections": [{"Quantity": hostile}]}
+    charger = api.parse_ocm_poi(raw)
+    assert charger.points is None
+    assert charger.connectors[0]["quantity"] == 1
+    assert api.parse_ocm_poi({**_POI, "NumberOfPoints": "4"}).points == 4
+
+
 def test_parse_ocm_poi_skips_unusable():
     broken = {**_POI, "StatusType": {"IsOperational": False}}
     assert api.parse_ocm_poi(broken) is None

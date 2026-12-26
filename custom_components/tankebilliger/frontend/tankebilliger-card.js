@@ -1056,7 +1056,7 @@ class TankeBilligerCard extends HTMLElement {
         line("", a.address ? esc(a.address) : ""),
         line("", km),
         line("kW", power),
-        line(t.points, a.points ? String(a.points) : ""),
+        line(t.points, a.points ? esc(a.points) : ""),
         line(t.connectorsLabel, connectors),
         line(t.costLabel, a.cost ? esc(a.cost) : ""),
         line(t.accessLabel, a.usage ? esc(a.usage) : ""),

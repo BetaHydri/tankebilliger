@@ -351,7 +351,7 @@ class _BulkClient(CountryClient):
         if cache and cache[0] == key and time.monotonic() - cache[1] < BULK_TTL:
             return cache[2]
         stations = await self._load_all(fuels)
-        stations = drop_implausible(stations)
+        stations = await asyncio.to_thread(drop_implausible, stations)
         self._cache = (key, time.monotonic(), stations)
         return stations
 
@@ -675,7 +675,7 @@ class PortugalClient(_BulkClient):
         ids = [_PT_IDS[f] for f in fuels if f in _PT_IDS]
         if not ids:
             return []
-        body = await _get_json(
+        text = await _get_text(
             self._session,
             PT_URL,
             {
@@ -689,10 +689,15 @@ class PortugalClient(_BulkClient):
             },
             timeout=BULK_TIMEOUT,
         )
+        # Parsing reads time zone data from disk and takes long for the whole country.
+        try:
+            body = await asyncio.to_thread(json.loads, text.lstrip("\ufeff"))
+        except ValueError as err:
+            raise TankDataError("Invalid response of DGEG") from err
         rows = body.get("resultado") if isinstance(body, dict) else None
         if not isinstance(rows, list):
             raise TankDataError("Unexpected response of DGEG")
-        return self.parse(rows)
+        return await asyncio.to_thread(self.parse, rows)
 
 
 class SpainClient(_BulkClient):
@@ -1100,15 +1105,15 @@ class DenmarkClient(_BulkClient):
             fuel_type: await _get_json(self._session, DK_OIL_URL, {"fuelType": fuel_type})
             for fuel_type in _DK_OIL
         }
-        return self.parse_oil(bodies)
+        return await asyncio.to_thread(self.parse_oil, bodies)
 
     async def _ok(self) -> list[Station]:
-        return self.parse_ok(
-            await _get_json(self._session, DK_OK_URL, timeout=BULK_TIMEOUT)
-        )
+        body = await _get_json(self._session, DK_OK_URL, timeout=BULK_TIMEOUT)
+        return await asyncio.to_thread(self.parse_ok, body)
 
     async def _shell(self) -> list[Station]:
-        return self.parse_shell(await _get_json(self._session, DK_SHELL_URL))
+        body = await _get_json(self._session, DK_SHELL_URL)
+        return await asyncio.to_thread(self.parse_shell, body)
 
     async def _goon(self) -> list[Station]:
         assert self._api_key is not None
@@ -1160,7 +1165,7 @@ async def async_fetch_goon(session: aiohttp.ClientSession, api_key: str) -> list
     body = await _get_json(
         session, DK_GOON_URL, headers={"Authorization": f"Bearer {api_key}"}
     )
-    stations = DenmarkClient.parse_goon(body)
+    stations = await asyncio.to_thread(DenmarkClient.parse_goon, body)
     _GOON_CACHE[api_key] = (time.monotonic(), stations)
     return stations
 

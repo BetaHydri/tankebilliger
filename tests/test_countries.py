@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import json
 from pathlib import Path
 import sys
+import threading
 import types
 
 import pytest
@@ -116,6 +118,50 @@ def test_denmark_parsers():
     oil = countries.DenmarkClient.parse_oil(OIL_BODY)
     assert oil[0].prices == {"petrol95": 13.5}
     assert (oil[0].lat, oil[0].lon) == (55.70, 12.60)
+
+
+def test_time_zone_parsers_run_off_the_event_loop(monkeypatch):
+    threads = []
+    zone = countries._zone
+
+    def spy(name):
+        threads.append(threading.current_thread())
+        return zone(name)
+
+    async def portugal(*args, **kwargs):
+        row = {
+            "Id": 1,
+            "Combustivel": next(iter(countries._PT_NAMES)),
+            "Preco": "1,599 EUR",
+            "Latitude": 38.7,
+            "Longitude": -9.1,
+            "DataAtualizacao": "2026-12-03 10:00",
+        }
+        return json.dumps({"resultado": [row]})
+
+    async def goon(*args, **kwargs):
+        item = {
+            "productName": next(iter(countries._DK_GOON)),
+            "price": 13.5,
+            "lastUpdated": "2026-12-03T10:00:00",
+        }
+        coordinates = {"latitude": 55.65, "longitude": 12.54}
+        return {"stations": [{"stationId": 1, "coordinates": coordinates, "prices": [item]}]}
+
+    monkeypatch.setattr(countries, "_zone", spy)
+    _patch_dk(monkeypatch)
+    _run(_denmark().async_fetch(("petrol95", "diesel", "diesel_premium"), []))
+    assert len(threads) >= 2  # Shell and OIL!
+
+    monkeypatch.setattr(countries, "_get_text", portugal)
+    client = countries.PortugalClient(None, 38.7, -9.1, 10)
+    assert _run(client.async_fetch(countries.PortugalClient.country.fuels, [])).stations
+
+    monkeypatch.setattr(countries, "_get_json", goon)
+    assert _run(countries.async_fetch_goon(None, "off-loop-test"))
+
+    assert len(threads) >= 4
+    assert threading.main_thread() not in threads
 
 
 def test_denmark_all_chains(monkeypatch):
