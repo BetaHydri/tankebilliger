@@ -14,16 +14,17 @@ Optionen änderst. Zurück zur [Dokumentationsübersicht](README.de.md).
 
 ## Installation
 
-### Über HACS (benutzerdefiniertes Repository)
+### Über HACS
 
-Am schnellsten geht es mit dem ersten Knopf oben auf der
-[Hauptseite](../README.de.md). Er öffnet das Repository im HACS deines Home
-Assistant. Oder manuell:
+TankeBilliger gehört zum Standard-Angebot von HACS, du musst also kein
+benutzerdefiniertes Repository eintragen.
 
-1. HACS öffnen und oben rechts **Benutzerdefinierte Repositories** wählen.
-2. `https://github.com/BetaHydri/tankebilliger` eintragen und als Kategorie
-   **Integration** wählen.
-3. **TankeBilliger** suchen, herunterladen und Home Assistant neu starten.
+1. HACS öffnen.
+2. Nach **TankeBilliger** suchen und den Eintrag öffnen.
+3. Herunterladen und Home Assistant neu starten.
+
+Der erste Knopf oben auf der [Hauptseite](../README.de.md) öffnet
+TankeBilliger direkt im HACS deines Home Assistant.
 
 ### Manuell
 

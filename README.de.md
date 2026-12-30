@@ -40,11 +40,9 @@ Elektroautos.
 
 ## Schnellstart
 
-1. **HACS:** Klicke auf den ersten Knopf oben, oder trage
-   `https://github.com/BetaHydri/tankebilliger` als benutzerdefiniertes
-   Repository der Kategorie **Integration** ein, lade **TankeBilliger**
-   herunter und starte Home Assistant neu. Voraussetzung ist Home Assistant
-   2025.1 oder neuer.
+1. **HACS:** Öffne HACS, suche nach **TankeBilliger**, lade die Integration
+   herunter und starte Home Assistant neu (oder beginne mit dem ersten Knopf
+   oben). Voraussetzung ist Home Assistant 2025.1 oder neuer.
 2. **Hinzufügen:** Klicke auf den zweiten Knopf oben, oder gehe zu
    **Einstellungen**, **Geräte & Dienste**, **Integration hinzufügen**,
    **TankeBilliger**.

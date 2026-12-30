@@ -39,10 +39,9 @@ charging stations for electric cars.
 
 ## Quick start
 
-1. **HACS:** click the first button above, or add
-   `https://github.com/BetaHydri/tankebilliger` as a custom repository of the
-   category **Integration**, download **TankeBilliger** and restart Home
-   Assistant. Home Assistant 2025.1 or newer is required.
+1. **HACS:** open HACS, search for **TankeBilliger**, download it and restart
+   Home Assistant (or start with the first button above). Home Assistant
+   2025.1 or newer is required.
 2. **Add it:** click the second button above, or go to **Settings**,
    **Devices & services**, **Add integration**, **TankeBilliger**.
 3. **Choose the source:** **TankPuls** (location and radius), **InfraNode**
