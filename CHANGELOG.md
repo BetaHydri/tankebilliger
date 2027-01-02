@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.13.2] - 2027-01-02
+
+### Fixed
+
+- Home Assistant no longer warns about the deprecated `via_device` of the station
+  devices, or about how devices of removed stations are deleted. Both would have
+  stopped working in Home Assistant 2027.8. Older versions keep working.
+
 ## [0.13.1] - 2026-12-26
 
 ### Fixed

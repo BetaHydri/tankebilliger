@@ -77,6 +77,7 @@ class TankClient(Protocol):
 
 class TankeBilligerCoordinator(DataUpdateCoordinator[TankData]):
     config_entry: TankeBilligerConfigEntry
+    area_device_id: str
 
     def __init__(
         self, hass: HomeAssistant, entry: TankeBilligerConfigEntry, client: TankClient

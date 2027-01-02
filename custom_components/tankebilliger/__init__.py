@@ -93,6 +93,18 @@ async def async_setup_entry(
         entry.async_on_unload(coordinator.async_track_tracker())
 
     _async_remove_stale_devices(hass, entry, coordinator.tracked)
+    # Station devices link to this one by id, so it has to exist before the platforms
+    coordinator.area_device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer=client.provider_name,
+            entry_type=dr.DeviceEntryType.SERVICE,
+        )
+        .id
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
@@ -126,6 +138,4 @@ def _async_remove_stale_devices(
     registry = dr.async_get(hass)
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if not device.identifiers & valid:
-            registry.async_update_device(
-                device.id, remove_config_entry_id=entry.entry_id
-            )
+            registry.async_remove_device(device.id)

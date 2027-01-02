@@ -9,6 +9,9 @@ from .api import Station
 from .const import DOMAIN, station_device_id
 from .coordinator import TankeBilligerCoordinator
 
+# via_device_id exists since HA 2026.8, via_device stops working in 2027.8
+_HAS_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
+
 
 class TankeBilligerEntity(CoordinatorEntity[TankeBilligerCoordinator]):
     _attr_has_entity_name = True
@@ -40,12 +43,17 @@ class TankeBilligerStationEntity(TankeBilligerEntity):
         self.station_id = station_id
         entry = coordinator.config_entry
         station = self.station
+        parent = (
+            {"via_device_id": coordinator.area_device_id}
+            if _HAS_VIA_DEVICE_ID
+            else {"via_device": (DOMAIN, entry.entry_id)}
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, station_device_id(entry.entry_id, station_id))},
             name=station.name if station else station_id,
             manufacturer=station.brand if station else None,
             model="Tankstelle",
-            via_device=(DOMAIN, entry.entry_id),
+            **parent,
         )
 
     @property
